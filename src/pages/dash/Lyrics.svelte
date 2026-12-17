@@ -61,14 +61,14 @@
 </script>
 
 <div class="lyrics-panel">
-  <div class="lyrics-backdrop" style:background-color={color}>
+  <div
+    class="lyrics-backdrop"
+    style="--lyr-color: {color}; --lyr-secondary: {secondary};"
+  >
     {#if image}
       <div class="lyrics-art" style:background-image="url('{image}')"></div>
     {/if}
-    <div
-      class="lyrics-tint"
-      style:background="linear-gradient(180deg, {secondary}cc, {color}f2)"
-    ></div>
+    <div class="lyrics-tint"></div>
   </div>
 
   <h3 class="lyrics-title">
@@ -98,9 +98,11 @@
 
 <style>
   .lyrics-panel { position: relative; width: 95dvw; height: fit-content; padding: 0.5rem 0.5rem 0; border-radius: 0.5rem 0.5rem 0 0; overflow: hidden; margin-top: 1.25rem; isolation: isolate; }
-  .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  @property --lyr-color { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
+  @property --lyr-secondary { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
+  .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background-color: var(--lyr-color); transition: --lyr-color 2.5s ease, --lyr-secondary 2.5s ease; }
   .lyrics-art { position: absolute; inset: -20%; background-size: cover; background-position: center; filter: blur(28px) saturate(1.3); transform: scale(1.1); opacity: 0.75; }
-  .lyrics-tint { position: absolute; inset: 0; }
+  .lyrics-tint { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lyr-secondary) 80%, transparent), color-mix(in srgb, var(--lyr-color) 95%, transparent)); }
   .lyrics-title { position: relative; font-size: 1.25rem; }
   .powered-badge { font-size: 0.5rem; color: rgba(0,0,0,0.8); background: rgba(0,0,0,0.05); padding: 0.125rem; border-radius: 0.125rem; }
   :global(.dark) .powered-badge { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }

@@ -127,24 +127,35 @@ export const usePlayer = {
 
       url = url.replace("http://", "https://");
 
-      PlayerInfo.meta = { ...PlayerInfo.meta, ...meta };
+      const previousColors = PlayerInfo.meta.colors;
+      PlayerInfo.meta = { ...PlayerInfo.meta, ...meta, colors: previousColors };
 
       // set color meta
       {
         const img = new Image();
+        const trackId = meta.id;
 
         img.addEventListener("load", async function () {
-          const ColorThiefMod = await import("colorthief");
-          // @ts-ignore
-          const colorThief = new ColorThiefMod.default();
-          const RGB: [number, number, number] = colorThief.getColor(img, 5);
-          let HSL = colorHelpers.rgb.toHsl(...RGB);
+          try {
+            const ColorThiefMod = await import("colorthief");
+            // @ts-ignore
+            const colorThief = new ColorThiefMod.default();
+            const RGB: [number, number, number] = colorThief.getColor(img, 5);
+            let HSL = colorHelpers.rgb.toHsl(...RGB);
 
-          PlayerInfo.meta.colors.secondary = colorHelpers.hsl.toHex(...HSL);
+            const secondary = colorHelpers.hsl.toHex(...HSL);
 
-          HSL[2] = 0.3;
-          const HEX = colorHelpers.hsl.toHex(...HSL);
-          PlayerInfo.meta.colors.primary = HEX;
+            HSL[2] = 0.3;
+            const primary = colorHelpers.hsl.toHex(...HSL);
+
+            // Ignore results for a track that is no longer playing.
+            if (PlayerInfo.meta.id !== trackId) return;
+
+            PlayerInfo.meta = {
+              ...PlayerInfo.meta,
+              colors: { primary, secondary },
+            };
+          } catch {}
         });
 
         img.crossOrigin = "Anonymous";

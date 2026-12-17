@@ -597,7 +597,7 @@
   .ctrl-btn.disabled { color: rgba(0,0,0,0.25); }
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-icon { width: 100%; height: 100%; margin-right: 1ch; }
-  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; }
+  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; transition: background-color 2.5s ease; }
   :global(.dark) .track-view { background: #000; }
   .track-view-inner { width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; }
   .track-view-top { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
