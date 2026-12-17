@@ -13,49 +13,66 @@
 
   <title>Get Started - Svara</title>
 </svelte:head>
-<main class="w-screen h-[100dvh] overflow-y-scroll" bind:this={mainEle}>
-  <div
-    class="w-screen h-[100dvh] bg-linear-to-b from-white to-purple-700 dark:from-black dark:to-purple-900 text-white overflow-y-clip flex flex-col items-center justify-center px-5"
-  >
-    <div class="flex flex-row items-center justify-center space-x-2">
-      <SvaraLogo class="h-[5em] aspect-square -mb-[1ch]" />
-      <h1
-        class="text-[5em] font-black bg-clip-text bg-linear-to-b from-black to:violet-200 dark:from-violet-200 dark:to-black from-60% to-90% text-transparent"
-      >
-        Svara.
-      </h1>
+<main class="home-main" bind:this={mainEle}>
+  <div class="home-hero">
+    <div class="logo-row">
+      <SvaraLogo class="logo" />
+      <h1 class="title">Svara.</h1>
     </div>
-    <h2 class="-mt-[1ch] text-center text-black dark:text-white">
+    <h2 class="subtitle">
       Blazingly performant, light-weight, feature loaded music application for
       all your needs.
     </h2>
-    <div class="flex flex-row space-x-2 mt-[1ch]">
+    <div class="btn-row">
+      <button class="btn-install" onclick={() => (visible = true)}>install</button>
       <button
-        class="bg-green-400 text-black rounded-md mt-[5ch] font-semibold"
-        onclick={() => (visible = true)}>install</button
-      >
-      <button
-        class="bg-black/50 dark:bg-black/50 text-blue-400 dark:text-blue-400 rounded-md mt-[5ch] font-semibold"
+        class="btn-more"
         onclick={() => {
-          mainEle.scrollTo({
-            behavior: "smooth",
-            top: mainEle.clientHeight,
-          });
+          mainEle.scrollTo({ behavior: "smooth", top: mainEle.clientHeight });
         }}>read more</button
       >
     </div>
-    <p
-      class="font-mono w-full text-sm text-center absolute bottom-0 text-zinc-100 backdrop-blur-xs"
-      style="text-shadow: 1px 1px 0px rgba(0,0,0,1);"
-    >
-      Built by <a
-        href="https://github.com/reold"
-        target="_blank"
-        class="after:content-['_↗'] dark:text-blue-400 text-blue-600 font-black bg-black/50"
-        >@reold</a
-      >. <i>Performance is key.</i>
+    <p class="footnote">
+      Built by <a href="https://github.com/reold" target="_blank" class="footnote-link">@reold</a>.
+      <i>Performance is key.</i>
     </p>
     <Entry bind:visible></Entry>
   </div>
   <EntryInfoExp />
 </main>
+
+<style>
+  .home-main { width: 100%; height: 100dvh; overflow-y: auto; }
+  .home-hero {
+    width: 100%; height: 100dvh;
+    background: linear-gradient(to bottom, #fff, #7c3aed);
+    color: #fff;
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 1.25rem 0;
+  }
+  :global(.dark) .home-hero { background: linear-gradient(to bottom, #000, #581c87); }
+  .logo-row { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.5rem; }
+  :global(.logo) { height: 5em; aspect-ratio: 1; margin-bottom: -1ch; }
+  .title {
+    font-size: 5em; font-weight: 900;
+    background: linear-gradient(to bottom, #000, #c4b5fd);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  :global(.dark) .title { background: linear-gradient(to bottom, #c4b5fd, #000); -webkit-background-clip: text; background-clip: text; }
+  .subtitle { margin-top: -1ch; text-align: center; color: #000; }
+  :global(.dark) .subtitle { color: #fff; }
+  .btn-row { display: flex; flex-direction: row; gap: 0.5rem; margin-top: 1ch; }
+  .btn-install { background: #4ade80; color: #000; border-radius: 0.375rem; margin-top: 5ch; font-weight: 600; padding: 0.25rem 0.75rem; border: none; cursor: pointer; }
+  .btn-more { background: rgba(0,0,0,0.5); color: #60a5fa; border-radius: 0.375rem; margin-top: 5ch; font-weight: 600; padding: 0.25rem 0.75rem; border: none; cursor: pointer; }
+  :global(.dark) .btn-more { background: rgba(0,0,0,0.5); color: #60a5fa; }
+  .footnote {
+    font-family: ui-monospace, monospace; width: 100%; font-size: 0.875rem; text-align: center;
+    position: absolute; bottom: 0; color: #f4f4f5;
+    text-shadow: 1px 1px 0 rgba(0,0,0,1);
+    backdrop-filter: blur(2px);
+  }
+  .footnote-link { color: #2563eb; font-weight: 900; }
+  :global(.dark) .footnote-link { color: #60a5fa; }
+  .footnote-link::after { content: " ↗"; }
+</style>

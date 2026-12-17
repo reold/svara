@@ -2,17 +2,29 @@
   let {
     content,
     color,
+    secondary = color,
+    image = "",
     time = $bindable(0),
     handleSeek,
   }: {
     content: { time: number; text: string }[];
     time: number;
     color: string;
+    secondary?: string;
+    image?: string;
     handleSeek: (time: number) => void;
   } = $props();
 
   let previousLyricEle = $state();
   let container = $state({} as HTMLUListElement);
+
+  let activeIndex = $derived(
+    content.findIndex(
+      (block, i) =>
+        time >= block.time &&
+        time < (content[i + 1]?.time ?? Number.POSITIVE_INFINITY),
+    ),
+  );
 
   $effect(() => {
     time;
@@ -21,21 +33,13 @@
     if (previousLyricEle == lyricEle) return;
     if (!lyricEle) return;
 
-    // console.table({
-    //   sY: lyricEle.clientTop,
-    //   // y: lyricEle.getBoundingClientRect().,
-    //   top: container.clientTop,
-    //   mid: container.clientHeight / 2,
-    // });
-
     if (
       Math.abs(
         lyricEle.getBoundingClientRect().y -
           container.clientTop -
-          container.clientHeight / 2
+          container.clientHeight / 2,
       ) < 250
     ) {
-      // console.info("focusing");
       lyricEle.scrollIntoView({
         behavior: "smooth",
         block: "center",
@@ -45,34 +49,38 @@
     previousLyricEle = lyricEle;
   });
 
-  // console.log(color);
+  function lineStyle(i: number) {
+    const d = activeIndex < 0 ? 99 : Math.abs(i - activeIndex);
+    if (d === 0) return "opacity: 1; filter: none; transform: scale(1.04);";
+    if (d === 1)
+      return "opacity: 0.58; filter: blur(0.4px); transform: scale(1);";
+    if (d === 2)
+      return "opacity: 0.4; filter: blur(0.9px); transform: scale(0.98);";
+    return "opacity: 0.28; filter: blur(1.6px); transform: scale(0.96);";
+  }
 </script>
 
-<div
-  class="relative w-[95dvw] h-fit p-2 pb-0 rounded-t-md overflow-hidden mt-5"
-  style="background-color: {color};"
->
-  <h3 class="text-xl">
-    Lyrics <span
-      class="text-[8px] text-black/80 dark:text-white/80 bg-black/5 dark:bg-white/5 p-0.5 rounded-xs"
-      >Powered by LRCLIB</span
-    >
+<div class="lyrics-panel">
+  <div class="lyrics-backdrop" style:background-color={color}>
+    {#if image}
+      <div class="lyrics-art" style:background-image="url('{image}')"></div>
+    {/if}
+    <div
+      class="lyrics-tint"
+      style:background="linear-gradient(180deg, {secondary}cc, {color}f2)"
+    ></div>
+  </div>
+
+  <h3 class="lyrics-title">
+    Lyrics <span class="powered-badge">Powered by LRCLIB</span>
   </h3>
 
-  <div
-    class="absolute w-full h-[20px] left-0"
-    style="background: linear-gradient(to bottom, {color}, {color}00);"
-  ></div>
-  <ul
-    class="max-h-[75dvh] px-2 space-y-2 overflow-y-scroll py-[20px]"
-    bind:this={container}
-  >
-    {#each content as block, bi}
-      {@const isCurrent =
-        (time >= block.time && time < content[bi + 1]?.time) || 0}
-      <li class={isCurrent ? "" : "text-black/50 dark:text-white/30"}>
+  <ul class="lyrics-list" bind:this={container}>
+    {#each content as block, bi (bi)}
+      {@const isCurrent = bi === activeIndex}
+      <li class="lyric-item" style={lineStyle(bi)}>
         <button
-          class="m-0 p-0 text-left text-current leading-[25px] text-[20px] font-semibold"
+          class="lyric-btn"
           id={isCurrent ? "current-lyric" : ""}
           onclick={() => {
             handleSeek(block.time);
@@ -80,17 +88,30 @@
         >
       </li>
     {:else}
-      <li class="dark:text-white/50 text-black/80">
-        Currently not available. You can contribute lyrics through <a
-          class="dark:text-blue-400 text-blue-600 after:content-['_↗']"
-          href="https://lrclib.net/"
-          target="_blank">LRCLIB</a
-        >
+      <li class="lyric-empty">
+        Currently not available. You can contribute lyrics through
+        <a class="lyric-link" href="https://lrclib.net/" target="_blank">LRCLIB</a>
       </li>
     {/each}
   </ul>
-  <div
-    class="absolute w-full h-[20px] bottom-0 left-0"
-    style="background: linear-gradient(to top, {color}, {color}00);"
-  ></div>
 </div>
+
+<style>
+  .lyrics-panel { position: relative; width: 95dvw; height: fit-content; padding: 0.5rem 0.5rem 0; border-radius: 0.5rem 0.5rem 0 0; overflow: hidden; margin-top: 1.25rem; isolation: isolate; }
+  .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .lyrics-art { position: absolute; inset: -20%; background-size: cover; background-position: center; filter: blur(28px) saturate(1.3); transform: scale(1.1); opacity: 0.75; }
+  .lyrics-tint { position: absolute; inset: 0; }
+  .lyrics-title { position: relative; font-size: 1.25rem; }
+  .powered-badge { font-size: 0.5rem; color: rgba(0,0,0,0.8); background: rgba(0,0,0,0.05); padding: 0.125rem; border-radius: 0.125rem; }
+  :global(.dark) .powered-badge { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }
+  .lyrics-list { position: relative; max-height: 75dvh; padding: 0 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; overflow-x: hidden; padding-top: 1.25rem; padding-bottom: 1.25rem;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
+  .lyric-item { transition: opacity 320ms ease, filter 320ms ease, transform 320ms ease; will-change: opacity, filter, transform; }
+  .lyric-btn { margin: 0; padding: 0; text-align: center; color: inherit; line-height: 1.5625rem; font-size: 1.25rem; font-weight: 600; background: transparent; border: none; cursor: pointer; width: 100%; }
+  .lyric-empty { color: rgba(0,0,0,0.8); text-align: center; }
+  :global(.dark) .lyric-empty { color: rgba(255,255,255,0.5); }
+  .lyric-link { color: #2563eb; }
+  :global(.dark) .lyric-link { color: #60a5fa; }
+  .lyric-link::after { content: " ↗"; }
+</style>

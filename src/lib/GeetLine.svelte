@@ -4,22 +4,30 @@
   let editMode = $state(false);
 </script>
 
+<style>
+  .geet-line { font-size: 1rem; text-align: center; padding: 0.5rem 0; width: 100%; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .geet-btn-add { background: rgba(34,197,94,0.5); color: #000; border-radius: 0.375rem; padding: 0.25rem; cursor: pointer; border: none; }
+  .geet-input { background: rgba(255,255,255,0.05); min-width: 70dvw; max-width: 80dvw; border: none; outline: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.2); margin: 0 0.5rem; padding: 0.25rem; color: #fff; border-radius: 0.375rem; }
+  .geet-btn-del { background: #ef4444; color: #000; border-radius: 0.375rem; padding: 0.25rem; cursor: pointer; border: none; }
+</style>
+
+
 <li
-  class="text-md text-center py-2 w-full border-b border-white/10"
+  class="geet-line"
   onclick={() => (editMode = true)}
 >
-  <button class="bg-green-500/50 text-black rounded-md p-1">+</button>
-  <button class="bg-green-500/50 text-black rounded-md p-1">dup</button>
+  <button class="geet-btn-add">+</button>
+  <button class="geet-btn-add">dup</button>
 
   {#if editMode}
     <input
       type="text"
       placeholder="edit this line"
-      class="bg-white/5 min-w-[70dvw] max-w-[80dwv] focus:outline-hidden ring-1 ring-white/20 mx-2"
+      class="geet-input"
       bind:value={block.content}
     />
   {:else}
     <span>{block.t != -1 ? block.t : ""}</span>{block.content}
   {/if}
-  <button class="bg-red-500 rounded-md text-black p-1">delete</button>
+  <button class="geet-btn-del">delete</button>
 </li>

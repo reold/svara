@@ -20,12 +20,22 @@
 
   let view = $state(false);
 
-  $effect(() => {
-    console.log("view", view);
-  });
 </script>
 
-<p class="text-white">
+<style>
+  .exp-text-white { color: #fff; }
+  .exp-bg-white { background: #fff; color: #000; border: none; padding: 0.25rem 0.5rem; cursor: pointer; border-radius: 0.25rem; }
+  .exp-progress-wrap { height: 2.5rem; display: flex; flex-direction: column; justify-content: center; width: min-content; margin: -0.75rem 0; }
+  .exp-progress-track { min-height: 5px; width: 95dvw; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; position: relative; }
+  :global(.dark) .exp-progress-track { background: rgba(255,255,255,0.05); }
+  .exp-progress-fetch { height: 100%; background: rgba(0,0,0,0.2); position: absolute; }
+  :global(.dark) .exp-progress-fetch { background: rgba(255,255,255,0.2); }
+  .exp-progress-bar { height: 100%; background: #ef4444; position: absolute; z-index: 10; }
+  :global(.dark) .exp-progress-bar { background: #7f1d1d; }
+</style>
+
+
+<p class="exp-text-white">
   Welcome to experiment page. Basic backend loaded for isolated sandbox.
 </p>
 
@@ -36,7 +46,7 @@
 {#if jamType == "join"}
   <input type="text" placeholder="room url" bind:value={roomUrl} />
 {/if}
-<button onclick={() => (view = true)} class="bg-white">continue</button>
+<button onclick={() => (view = true)} class="exp-bg-white">continue</button>
 {#if view}
   <JamEntryExp
     visible={true}
@@ -50,7 +60,7 @@
 {/if}
 <!-- info={{ create: false, roomId: "c07a2ac0-42e1-42a6-85a9-07c48bd7ef56" }} -->
 <div
-  class="h-10 flex flex-col justify-center w-min -my-3"
+  class="exp-progress-wrap"
   onpointerdown={(e) => {
     progressDrag.dragging = true;
     progressDrag.startX = e.clientX;
@@ -60,8 +70,6 @@
     if (!progressDrag.dragging) return;
 
     const dx = e.clientX - progressDrag.startX;
-    console.log("dragging", dx / progressDrag.clientWidth);
-    console.log(dx);
     progressDrag.current = Math.min(
       Math.max(progressDrag.initial + dx / progressDrag.clientWidth, 0),
       1
@@ -74,17 +82,17 @@
   role="progressbar"
 >
   <div
-    class="min-h-[5px] w-[95dvw] bg-black/5 dark:bg-white/5 rounded-full overflow-hidden relative"
+    class="exp-progress-track"
     bind:clientWidth={progressDrag.clientWidth}
   >
     {#if playerInfo.fetch != 0}
       <div
-        class="h-full bg-black/20 dark:bg-white/20 absolute"
+        class="exp-progress-fetch"
         style="width: {playerInfo.fetch}%;"
       ></div>
     {/if}
     <div
-      class="h-full bg-red-500 dark:bg-red-900 absolute z-10"
+      class="exp-progress-bar"
       style="width: {progressDrag.dragging
         ? progressDrag.current * 100
         : (playerInfo.t / playerInfo.dur) * 100}%;"

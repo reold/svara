@@ -84,13 +84,10 @@
   };
 
   onMount(() => {
-    const tempCSource = JSON.parse(localStorage.getItem("temp"));
+    const tempCSource = JSON.parse(localStorage.getItem("temp") ?? "null");
 
     if (tempCSource) {
       cSource = tempCSource;
-      console.info("using cached cSource");
-    } else {
-      console.info("not found in memory");
     }
   });
 
@@ -155,29 +152,39 @@
   });
 </script>
 
+<style>
+  .geet-title { padding: 10px 0 0 0.5rem; background: #8b5cf6; font-weight: 900; }
+  .geet-btn { background: rgba(255,255,255,0.1); color: #60a5fa; border: none; padding: 0.25rem 0.5rem; cursor: pointer; border-radius: 0.25rem; }
+  .geet-root { display: flex; flex-direction: column; gap: 0.25rem; align-items: center; background: rgba(255,255,255,0.1); color: #fff; }
+  .geet-card { position: relative; background: rgba(139,92,246,0.75); max-height: 90dvh; width: 100%; }
+  .geet-ol { max-height: 90dvh; overflow: auto; position: relative; padding-bottom: 10dvh; list-style: decimal; }
+  .geet-fade { position: absolute; background: linear-gradient(to bottom, rgba(0,0,0,0), #000); width: 100%; height: 10dvh; bottom: 0; left: 0; pointer-events: none; }
+</style>
+
+
 <svelte:head>
   <title>Geet Builder - Svara</title>
 </svelte:head>
 
-<h1 class="pl-2 bg-purple-500 font-black">Geet Builder(Standalone)</h1>
+<h1 class="geet-title">Geet Builder(Standalone)</h1>
 {#if cSource.length == 0}
   <textarea
     placeholder="enter raw lyrics to start with"
     bind:value={helpers.rawLyrics}
   ></textarea>
-  <button class="bg-white/10 text-blue-400" onclick={helpers.parseRawLyrics}
+  <button class="geet-btn" onclick={helpers.parseRawLyrics}
     >continue</button
   >
 {/if}
-<div class="flex flex-col space-y-1 items-center bg-white/10 text-white">
-  <div class="relative bg-violet-500/75 max-h-[90dvh] w-full">
-    <ol class="max-h-[90dvh] overflow-scroll relative pb-[10dvh]">
+<div class="geet-root">
+  <div class="geet-card">
+    <ol class="geet-ol">
       {#each cSource as block, bi}
         <GeetLine bind:block={cSource[bi]}></GeetLine>
       {/each}
     </ol>
     <div
-      class="absolute bg-linear-to-b from-black/0 to-black w-full h-[10dvh] bottom-0 left-0"
+      class="geet-fade"
     ></div>
   </div>
 </div>

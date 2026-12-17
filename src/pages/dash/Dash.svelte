@@ -6,6 +6,7 @@
   import { usePlayer } from "../../player.svelte";
   import SelectPlaylist from "./SelectPlaylist.svelte";
   import TrackActions from "./TrackActions.svelte";
+  import Queue from "./Queue.svelte";
 
   import { ViewInfo, TabEnum } from "../../store.svelte";
   import { stringHelpers } from "../../utils.svelte";
@@ -110,7 +111,7 @@
   <meta property="theme-color" content="#000" />
   <title>{stringHelpers.capitalize($ViewInfo.tab)} - Svara</title>
 </svelte:head>
-<div class="w-[100dwv] h-dvh bg-white dark:bg-black text-black dark:text-white">
+<div class="dash-root">
   <!-- {#await tab.views[$ViewInfo.tab].component()} -->
   {#each Object.keys(tab.views) as viewItem}
     {#if tab.views[viewItem].component}
@@ -121,17 +122,17 @@
 
   {#if tab.loading}
     <div
-      class="backdrop-blur-lg backdrop-brightness-40 absolute top-0 left-0 h-full w-full flex flex-col items-center justify-center"
+      class="loading-overlay"
       transition:fade={{ duration: 150, delay: 100 }}
     >
-      <h1 class="text-2xl font-medium text-center mt-8">
+      <h1 class="loading-title">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
           stroke-width="1.5"
           stroke="currentColor"
-          class="size-[1em] mr-2 animate-spin inline"
+          class="loading-spinner"
           style="animation-duration: 750ms;"
         >
           <path
@@ -142,7 +143,7 @@
         </svg>Loading...
       </h1>
       <p
-        class="text-black/80 dark:text-white/50 text-center text-sm max-w-[75%]"
+        class="loading-sub"
       >
         Svara loads pages on-demand, so you only get what you need
       </p>
@@ -153,28 +154,28 @@
   {/await} -->
   <!-- bottom transition gradient -->
   <div
-    class="absolute h-[15dvh] -bottom-[0dvh] w-screen bg-linear-to-b from-white/0 dark:from-black/0 to-40% to-white dark:to-black"
+    class="bottom-gradient"
   ></div>
   <div
     transition:fly={{ duration: 250, y: 100 }}
-    class="absolute max-h-[19dvh] space-y-[1dvh] w-screen -bottom-[0dvh] flex flex-col items-center"
+    class="bottom-bar"
   >
     {#if usePlayer.info.init}
       <div
-        class="h-[8dvh] w-[95dvw] ring-1 ring-black/10 dark:ring-white/10 bg-black/5 dark:bg-white/5 rounded-md backdrop-brightness-80 dark:backdrop-brightness-20 backdrop-blur-lg flex flex-row items-center px-[0.5dvh] pt-[0.5dvh] border-t border-white/5 dark:border-white/5 overflow-hidden"
+        class="miniplayer"
       >
         <div
-          class="h-[2px] inset-0 w-full bg-black/5 dark:bg-white/5 absolute top-0 rounded-full overflow-hidden"
+          class="progress-track"
           transition:fade={{ duration: 250 }}
         >
           {#if usePlayer.info.fetch != 0}
             <div
-              class="h-full bg-black/20 dark:bg-white/20 absolute"
+              class="progress-fetch"
               style="width: {usePlayer.info.fetch}%;"
             ></div>
           {/if}
           <div
-            class="h-full bg-red-500 dark:bg-red-900 absolute z-10"
+            class="progress-played"
             style="width: {(usePlayer.info.t / usePlayer.info.dur) * 100}%;"
           ></div>
         </div>
@@ -184,30 +185,25 @@
             src={usePlayer.info.meta.img}
             alt="song thumbnail"
             id="player-thumbnail"
-            class="h-[6dvh] aspect-square rounded-md col-span-2 text-xs"
+            class="player-thumb"
             style="view-transition-name: player-thumbnail;"
           />
         {/if}
-        <div class="grid grid-cols-10">
+        <div class="title-grid">
           {#if !$ViewInfo.sheets.track}
             <button
-              class="p-0 m-0 col-span-8 pl-2"
+              class="title-btn"
               onclick={() => {
-                if (!document.startViewTransition)
-                  $ViewInfo.sheets.track = true;
-                else
-                  document.startViewTransition(
-                    () => ($ViewInfo.sheets.track = true)
-                  );
+                $ViewInfo.sheets.track = true;
               }}
             >
               <p
-                class="font-medium text-md text-left truncate"
+                class="player-title"
                 style="view-transition-name: player-title;"
               >
                 {@html usePlayer.info.meta.title}
                 <span
-                  class="font-normal text-sm text-black/80 dark:text-white/80 block"
+                  class="player-artist"
                   style="view-transition-name: player-artist"
                   >{@html usePlayer.info.meta.artist}</span
                 >
@@ -215,26 +211,8 @@
             >
           {/if}
 
-          <!-- <button
-          onclick={() => (showJAM = true)}
-          aria-label="start jam session"
-          class="p-0 m-0 col-span-1"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            class="size-full"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M9 4.5a.75.75 0 0 1 .721.544l.813 2.846a3.75 3.75 0 0 0 2.576 2.576l2.846.813a.75.75 0 0 1 0 1.442l-2.846.813a3.75 3.75 0 0 0-2.576 2.576l-.813 2.846a.75.75 0 0 1-1.442 0l-.813-2.846a3.75 3.75 0 0 0-2.576-2.576l-2.846-.813a.75.75 0 0 1 0-1.442l2.846-.813A3.75 3.75 0 0 0 7.466 7.89l.813-2.846A.75.75 0 0 1 9 4.5ZM18 1.5a.75.75 0 0 1 .728.568l.258 1.036c.236.94.97 1.674 1.91 1.91l1.036.258a.75.75 0 0 1 0 1.456l-1.036.258c-.94.236-1.674.97-1.91 1.91l-.258 1.036a.75.75 0 0 1-1.456 0l-.258-1.036a2.625 2.625 0 0 0-1.91-1.91l-1.036-.258a.75.75 0 0 1 0-1.456l1.036-.258a2.625 2.625 0 0 0 1.91-1.91l.258-1.036A.75.75 0 0 1 18 1.5ZM16.5 15a.75.75 0 0 1 .712.513l.394 1.183c.15.447.5.799.948.948l1.183.395a.75.75 0 0 1 0 1.422l-1.183.395c-.447.15-.799.5-.948.948l-.395 1.183a.75.75 0 0 1-1.422 0l-.395-1.183a1.5 1.5 0 0 0-.948-.948l-1.183-.395a.75.75 0 0 1 0-1.422l1.183-.395c.447-.15.799-.5.948-.948l.395-1.183A.75.75 0 0 1 16.5 15Z"
-              clip-rule="evenodd"
-            />
-          </svg>
-        </button> -->
           <button
-            class="p-0 m-0 col-span-1"
+            class="ctrl-btn"
             onclick={() => {
               if (usePlayer.info.playing) usePlayer.playback.pause();
               else usePlayer.playback.resume();
@@ -244,7 +222,7 @@
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="size-full mr-[1ch]"
+              class="ctrl-icon"
             >
               {#if usePlayer.info.playing}
                 <path
@@ -264,7 +242,7 @@
             </svg></button
           >
           <button
-            class="p-0 m-0 col-span-1 disabled:text-black/25 dark:disabled:text-white/25"
+            class="ctrl-btn disabled"
             disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
             onclick={() => {
               usePlayer.playback.next();
@@ -275,7 +253,7 @@
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="size-full mr-[1ch]"
+              class="ctrl-icon"
             >
               <path
                 fill-rule="evenodd"
@@ -295,74 +273,84 @@
     <div
       in:fly={{ duration: 500, y: 750 }}
       out:fly={{ duration: 500, y: 750 }}
-      class="absolute top-0 left-0 w-dvw h-dvh backdrop-blur-lg overflow-y-scroll no-scrollbar"
+      class="track-view"
       style="background-color: {usePlayer.info.meta.colors.secondary}85;"
     >
       <!-- bg-white/85 dark:bg-zinc-900/85 -->
-      <div class="w-full flex flex-col items-center relative">
-        <div
-          class="flex flex-row justify-between w-full py-[2.5dvw] px-[2.5dvw] sticky top-0 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-md z-10"
-        >
+      <div class="track-view-inner">
+        <div class="track-view-top">
           <button
             onclick={() => ($ViewInfo.sheets.track = false)}
-            aria-label="close sheet"
-            class="p-0 m-0"
+            aria-label="close player"
+            class="icon-btn glass"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              class="size-7 dark:fill-white/50 fill-black/50"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M5.47 5.47a.75.75 0 0 1 1.06 0L12 10.94l5.47-5.47a.75.75 0 1 1 1.06 1.06L13.06 12l5.47 5.47a.75.75 0 1 1-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 0 1-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 0 1 0-1.06Z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </button><button
-            onclick={() => {
-              $ViewInfo.sheets.actions = true;
-            }}
-            aria-label="close sheet"
-            class="p-0 m-0"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              class="size-7 dark:fill-white/50 fill-black/50"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M10.5 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z"
-                clip-rule="evenodd"
-              />
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="header-icon">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
+          <div class="top-actions">
+            <button
+              onclick={() => {
+                $ViewInfo.sheets.queue = true;
+              }}
+              aria-label="open queue"
+              class="icon-btn glass"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="header-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12m0 0-2.25-2.25M12 17.25l-2.25 2.25" />
+              </svg>
+            </button>
+            <button
+              onclick={() => {
+                $ViewInfo.select.track =
+                  usePlayer.info.queue[usePlayer.info.qi] ?? {
+                    meta: usePlayer.info.meta,
+                    url: "",
+                  };
+                $ViewInfo.sheets.actions = true;
+              }}
+              aria-label="more options"
+              class="icon-btn glass"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="header-icon">
+                <path fill-rule="evenodd" d="M10.5 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div
-          class="w-[80dvw] max-w-[500px] max-h-[70dvh] rounded-md mt-[10dvh] overflow-hidden flex items-center justify-center"
+          class="track-thumb-wrap"
         >
           <img
             style="view-transition-name: player-thumbnail;"
             src={usePlayer.info.meta.img}
             alt="song thumbnail"
-            class="w-full h-full object-contain rounded-md shadow-white dark:shadow-black shadow-xs"
+            class="track-thumb"
           />
         </div>
-        <div class="-space-y-1 mt-4 px-[2.5dvw] flex flex-col items-center">
-          <h1 class="text-2xl font-bold line-clamp-1">
+        <div class="track-info">
+          <h1 class="track-title">
             {@html usePlayer.info.meta.title}
           </h1>
-          <p style="view-transition-name: player-artist">
-            <span class="text-black/50 dark:text-white/50">by</span>
+          <p class="track-artist" style="view-transition-name: player-artist">
             {@html usePlayer.info.meta.artist}
           </p>
+          <div class="track-meta">
+            {#if usePlayer.info.meta.album}
+              <span class="meta-chip">{@html usePlayer.info.meta.album}</span>
+            {/if}
+            {#if usePlayer.info.queue.length > 0}
+              <span class="meta-text">
+                Track {usePlayer.info.qi + 1} of {usePlayer.info.queue.length}
+              </span>
+            {/if}
+          </div>
         </div>
 
-        <div class="mt-12">
+        <div style="margin-top: 3rem;">
           <div
-            class="h-10 flex flex-col justify-center w-min -my-3"
+            class="seek-wrap-inner"
             onpointerdown={(e) => {
               dragProg.is = true;
               dragProg.startX = e.clientX;
@@ -384,19 +372,17 @@
             role="progressbar"
           >
             <div
-              class="{dragProg.is
-                ? 'h-[10px]'
-                : 'min-h-[5px]'} w-[95dvw] bg-black/5 dark:bg-white/5 rounded-full overflow-hidden relative transition-transform duration-200"
+              class="seek-bar {dragProg.is ? 'seek-active' : ''}"
               bind:clientWidth={dragProg.clientWidth}
             >
               {#if usePlayer.info.fetch != 0}
                 <div
-                  class="h-full bg-black/20 dark:bg-white/20 absolute"
+                  class="progress-fetch"
                   style="width: {usePlayer.info.fetch}%;"
                 ></div>
               {/if}
               <div
-                class="h-full bg-red-500 dark:bg-red-900 absolute"
+                class="played-fill"
                 style="width: {dragProg.is
                   ? dragProg.current * 100
                   : (usePlayer.info.t / usePlayer.info.dur) * 100}%;"
@@ -404,7 +390,7 @@
             </div>
           </div>
 
-          <div class="flex flex-row justify-between items-center text-sm">
+          <div class="time-row">
             <p>
               {new Date(
                 dragProg.is
@@ -419,12 +405,10 @@
             </p>
           </div>
         </div>
-        <div class="flex flex-row items-center justify-evenly w-[95dvw] mt-4">
+        <div class="controls-row">
           <!-- shuffle -->
           <button
-            class="p-0 m-0 w-6 {usePlayer.info.controls.shuffle
-              ? 'text-violet-500 dark:text-violet-600'
-              : ''}"
+            class="ctrl-btn-sm {usePlayer.info.controls.shuffle ? 'active' : ''}"
             aria-label="next song"
             onclick={() => {
               usePlayer.info.controls.shuffle =
@@ -437,7 +421,7 @@
               viewBox="0 0 24 24"
               stroke-width="1.75"
               stroke="currentColor"
-              class="size-full"
+              class="ctrl-icon"
             >
               <path
                 stroke-linecap="round"
@@ -449,7 +433,7 @@
 
           <!-- previous -->
           <button
-            class="p-0 m-0 w-8 disabled:text-black/25 dark:disabled:text-white/25"
+            class="ctrl-btn-md disabled"
             aria-label="previous song"
             disabled={usePlayer.info.qi < 1}
             onclick={() => {
@@ -461,7 +445,7 @@
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="size-full"
+              class="ctrl-icon"
             >
               <path
                 fill-rule="evenodd"
@@ -472,7 +456,7 @@
           </button>
           <!-- pause/play -->
           <button
-            class="p-0 m-0 w-12"
+            class="ctrl-btn-lg"
             onclick={() => {
               if (usePlayer.info.playing) usePlayer.playback.pause();
               else usePlayer.playback.resume();
@@ -482,7 +466,7 @@
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="size-full"
+              class="ctrl-icon"
             >
               {#if usePlayer.info.playing}
                 <path
@@ -503,7 +487,7 @@
           >
           <!-- next -->
           <button
-            class="p-0 m-0 w-8 disabled:text-black/25 dark:disabled:text-white/25"
+            class="ctrl-btn-md disabled"
             aria-label="next song"
             disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
             onclick={() => {
@@ -514,7 +498,7 @@
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="size-full"
+              class="ctrl-icon"
             >
               <path
                 fill-rule="evenodd"
@@ -525,9 +509,7 @@
           </button>
           <!-- loop -->
           <button
-            class="p-0 m-0 w-6 {usePlayer.info.controls.loop
-              ? 'text-violet-500 dark:text-violet-600'
-              : ''}"
+            class="ctrl-btn-sm {usePlayer.info.controls.loop ? 'active' : ''}"
             aria-label="next song"
             onclick={() => {
               usePlayer.info.controls.loop = !usePlayer.info.controls.loop;
@@ -536,7 +518,7 @@
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
-              class="size-full"
+              class="ctrl-icon"
               viewBox="0 0 24 24"
               stroke-width="1.75"
               stroke="currentColor"
@@ -549,13 +531,12 @@
             </svg>
           </button>
         </div>
-        <!-- <div class="w-[90dvw] h-[5px] bg-red-500">
-        <div></div>
-      </div> -->
 
         {#if usePlayer.info.meta.lyrics}
           <Lyrics
             color={usePlayer.info.meta.colors.primary}
+            secondary={usePlayer.info.meta.colors.secondary}
+            image={usePlayer.info.meta.img}
             content={usePlayer.info.meta.lyrics.content}
             bind:time={usePlayer.info.t}
             handleSeek={(time: number) => {
@@ -566,78 +547,11 @@
       </div>
     </div>
   {/if}
-  <!-- <Sheet bind:visible={$ViewInfo.sheets.track}>
-    {#snippet title()}
-      <h1
-        class=" truncate max-w-[80%]"
-        style="view-transition-name: player-title;"
-      >
-        {@html usePlayer.info.meta.title}
-      </h1>
-    {/snippet}
-    {#snippet body()}
-      <div class="overflow-y-scroll">
-        <div class="flex flex-col items-center justify-center">
-          <img
-            src={usePlayer.info.meta.img}
-            alt="song thumbnail"
-            class="w-[50dvw] rounded-md shadow-white dark:shadow-black shadow-xl"
-            style="view-transition-name: player-thumbnail;"
-          />
-          <p
-            class=" mt-[5dvh]"
-            style="view-transition-name: player-artist"
-          >
-            by <b>{@html usePlayer.info.meta.artist}</b>
-          </p>
-          <p class="text-black/50 dark:text-white/50 italic">
-            @{usePlayer.info.t}s for id:{usePlayer.info.meta.id}
-          </p>
-        </div>
-        {#if usePlayer.info.meta.lyrics}
-          <div
-            class="bg-black/5 dark:bg-white/5  w-[95dvw] h-fit p-2 rounded-t-md overflow-hidden"
-          >
-            <h3 class="text-xl">
-              Lyrics <span
-                class="text-[8px] text-black/80 dark:text-white/80 bg-black/5 dark:bg-white/5 p-0.5 rounded-xs"
-                >Powered by LRCLIB</span
-              >
-            </h3>
-            <ul class="max-h-full px-2 text-md space-y-2">
-              {#each usePlayer.info.meta.lyrics.content as block}
-                <li
-                  class={usePlayer.info.t >= block.time
-                    ? ""
-                    : "text-black/80 dark:text-white/50"}
-                >
-                  <button
-                    class="m-0 p-0 text-left text-current"
-                    onclick={() => {
-                      usePlayer.info.audioElm.currentTime = block.time;
-                    }}>{block.text}</button
-                  >
-                </li>
-              {:else}
-                <li class="dark:text-white/50 text-black/80">
-                  Currently not available. You can contribute lyrics through <a
-                    class="dark:text-blue-400 text-blue-600 after:content-['_↗']"
-                    href="https://lrclib.net/"
-                    target="_blank">LRCLIB</a
-                  >
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-      </div>
-    {/snippet}
-  </Sheet> -->
   {#if $ViewInfo.sheets.actions || $ViewInfo.sheets.selectPlaylist}
     <div
       in:fade={{ duration: 250 }}
       out:fade={{ duration: 250, delay: 100 }}
-      class="absolute top-0 h-dvh w-dvw backdrop-brightness-15 bg-transparent"
+      class="sheet-overlay"
     >
       {#if $ViewInfo.sheets.selectPlaylist}
         <SelectPlaylist />
@@ -647,5 +561,79 @@
     </div>
   {/if}
 
+  <Queue />
+
   <JamEntry bind:visible={$ViewInfo.sheets.jam} info={jamInfo} />
 </div>
+
+<style>
+  .dash-root { width: 100%; height: 100dvh; background: #fff; color: #000; position: relative; overflow: hidden; }
+  :global(.dark) .dash-root { background: #000; color: #fff; }
+  .loading-overlay { backdrop-filter: blur(8px) brightness(0.4); position: absolute; top: 0; left: 0; height: 100%; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .loading-title { font-size: 1.5rem; font-weight: 500; text-align: center; margin-top: 2rem; }
+  .loading-spinner { width: 1em; height: 1em; margin-right: 0.5rem; animation: spin 750ms linear infinite; display: inline; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-sub { color: rgba(0,0,0,0.8); text-align: center; font-size: 0.875rem; max-width: 75%; }
+  :global(.dark) .loading-sub { color: rgba(255,255,255,0.5); }
+  .bottom-gradient { position: absolute; height: 15dvh; bottom: 0; width: 100%; background: linear-gradient(to bottom, transparent, #fff); }
+  :global(.dark) .bottom-gradient { background: linear-gradient(to bottom, transparent, #000); }
+  .bottom-bar { position: absolute; max-height: 19dvh; width: 100%; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 1dvh; }
+  .miniplayer { height: 8dvh; width: 95dvw; border: 1px solid rgba(0,0,0,0.1); background: rgba(0,0,0,0.05); border-radius: 0.375rem; backdrop-filter: brightness(0.8) blur(8px); display: flex; flex-direction: row; align-items: center; padding: 0 0.5dvh 0.5dvh 0.5dvh; border-top: 1px solid rgba(255,255,255,0.05); overflow: hidden; }
+  :global(.dark) .miniplayer { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); backdrop-filter: brightness(0.2) blur(8px); }
+  .miniplayer.anim-pause { }
+  .progress-track { height: 2px; position: absolute; inset: 0; width: 100%; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; top: 0; }
+  :global(.dark) .progress-track { background: rgba(255,255,255,0.05); }
+  .progress-fetch { height: 100%; background: rgba(0,0,0,0.2); position: absolute; }
+  :global(.dark) .progress-fetch { background: rgba(255,255,255,0.2); }
+  .progress-played { height: 100%; background: #ef4444; position: absolute; z-index: 10; }
+  :global(.dark) .progress-played { background: #7f1d1d; }
+  .player-thumb { height: 6dvh; aspect-ratio: 1; border-radius: 0.375rem; font-size: 0.75rem; }
+  .title-grid { display: grid; grid-template-columns: repeat(10, 1fr); width: 100%; }
+  .title-btn { padding: 0; margin: 0; grid-column: span 8; padding-left: 0.5rem; text-align: left; background: transparent; border: none; cursor: pointer; touch-action: manipulation; }
+  .player-title { font-weight: 500; font-size: 1rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-artist { font-weight: 400; font-size: 0.875rem; color: rgba(0,0,0,0.8); display: block; }
+  :global(.dark) .player-artist { color: rgba(255,255,255,0.8); }
+  .ctrl-btn { padding: 0; margin: 0; grid-column: span 1; background: transparent; border: none; cursor: pointer; }
+  .ctrl-btn.disabled { color: rgba(0,0,0,0.25); }
+  :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
+  .ctrl-icon { width: 100%; height: 100%; margin-right: 1ch; }
+  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; }
+  :global(.dark) .track-view { background: #000; }
+  .track-view-inner { width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .track-view-top { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
+  .top-actions { display: flex; gap: 0.5rem; }
+  .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }
+  .icon-btn.glass { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; color: #111; background: rgba(255,255,255,0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+  :global(.dark) .icon-btn.glass { color: #fff; background: rgba(255,255,255,0.14); }
+  .header-icon { width: 1.35rem; height: 1.35rem; }
+  .track-thumb-wrap { width: 78dvw; max-width: 460px; max-height: 52dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 10dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+  .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem; }
+  .track-info { width: 90%; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
+  .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.dark) .track-artist { color: rgba(255,255,255,0.65); }
+  .track-meta { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
+  .meta-chip { font-size: 0.7rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgba(0,0,0,0.08); color: rgba(0,0,0,0.65); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.dark) .meta-chip { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
+  .meta-text { font-size: 0.72rem; color: rgba(0,0,0,0.5); }
+  :global(.dark) .meta-text { color: rgba(255,255,255,0.5); }
+  .seek-wrap-inner { width: 95dvw; cursor: pointer; }
+  .seek-bar { height: 0.3125rem; width: 95dvw; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; position: relative; transition: transform 200ms; }
+  .seek-bar.seek-active { height: 0.625rem; }
+  :global(.dark) .seek-bar { background: rgba(255,255,255,0.05); }
+  .played-fill { height: 100%; background: #ef4444; position: absolute; }
+  :global(.dark) .played-fill { background: #7f1d1d; }
+  .time-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.875rem; width: 95dvw; margin-top: 0.25rem; }
+  .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: 95dvw; margin-top: 1rem; }
+  .ctrl-btn-sm { padding: 0; margin: 0; width: 1.5rem; background: transparent; border: none; cursor: pointer; }
+  .ctrl-btn-sm.active { color: #8b5cf6; }
+  :global(.dark) .ctrl-btn-sm.active { color: #7c3aed; }
+  .ctrl-btn-md { padding: 0; margin: 0; width: 2.3rem; height: 2.3rem; background: transparent; border: none; cursor: pointer; color: rgba(255,255,255,0.9); }
+  .ctrl-btn-md.disabled { color: rgba(255,255,255,0.3); cursor: default; }
+  .ctrl-btn-md:not(.disabled) { color: #fff; }
+  :global(.dark) .ctrl-btn-md.disabled { color: rgba(255,255,255,0.25); }
+  .ctrl-btn-lg { padding: 0.75rem; margin: 0; width: 4rem; height: 4rem; border-radius: 999px; background: transparent; color: #7c3aed; border: none; cursor: pointer; }
+  :global(.dark) .ctrl-btn-lg { color: #8b5cf6; }
+  .ctrl-icon { width: 100%; height: 100%; }
+  .sheet-overlay { position: absolute; top: 0; height: 100dvh; width: 100%; background: transparent; z-index: 100; }
+</style>

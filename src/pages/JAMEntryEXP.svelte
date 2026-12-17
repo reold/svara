@@ -89,7 +89,6 @@
     }
 
     P2PInfo.user.name = form.username;
-    console.log("joining room", info.roomId);
     p2pServices.join();
   };
 
@@ -104,7 +103,7 @@
 
   const handleShare = () => {
     navigator.clipboard.writeText(
-      `${window.location.host + window.location.pathname}#join${P2PInfo.room.id}`
+      `${window.location.host + window.location.pathname}#join${P2PInfo.room.id}`,
     );
     P2PInfo.room.messages = [
       ...P2PInfo.room.messages,
@@ -119,16 +118,62 @@
   let messageContent = $state("");
 </script>
 
-<Sheet bind:visible>
+<style>
+  .je-input-left { background: transparent; border: none; outline: none; box-shadow: none; width: 100%; padding: 0.25rem 0 0.25rem 0.5rem; }
+  .je-input-right { background: transparent; border: none; outline: none; box-shadow: none; width: 100%; padding: 0.25rem 0.5rem 0.25rem 0; }
+  .je-input-room { background: rgba(255,255,255,0.05); border: none; outline: none; box-shadow: none; border-radius: 0.375rem; padding: 0.25rem 0.5rem; color: #fff; }
+  .je-form { display: flex; flex-direction: column; gap: 0.5rem; width: 95dvw; margin-top: 5dvh; }
+  .je-icon-sm { height: 0.8em; display: inline; margin-right: -0.25rem; }
+  .je-icon-ml { height: 1.2em; margin-left: 0.5rem; }
+  .je-icon-mr { height: 1.2em; margin-right: 0.5rem; }
+  .je-icon-inline { height: 1em; display: inline; }
+  .je-btn-send { padding: 0; margin: 0; user-select: none; background: transparent; border: none; cursor: pointer; }
+  .je-msg-text { padding: 0 0.5rem; color: #fff; margin-top: -0.2em; font-size: 1rem; }
+  .je-bubble { border-radius: 0.5rem; padding: 0.25rem; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: fit-content; min-width: 20dvw; max-width: 80dvw; }
+  .je-bubble-own { margin-left: auto; margin-right: 0.25rem; border-bottom-right-radius: 0; }
+  .je-bubble-other { margin-left: 0.25rem; border-bottom-left-radius: 0; }
+  .je-bubble-tight { margin-top: 0.25em; }
+  .je-bubble-loose { margin-top: 0.5em; }
+  .je-username { font-size: 1.125rem; font-weight: 500; padding: 0 0.25rem; border-radius: 0 0 0.375rem 0; display: inline-block; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .je-username-server { color: #f87171; }
+  .je-username-user { color: #c084fc; }
+  .je-sticky { position: sticky; top: 0; display: flex; flex-direction: row; justify-content: flex-end; border-bottom: none; width: 100%; height: 5dvh; }
+  .je-muted-inline { color: rgba(0,0,0,0.5); }
+  :global(.dark) .je-muted-inline { color: rgba(255,255,255,0.5); }
+  .je-muted { color: rgba(0,0,0,0.5); }
+  :global(.dark) .je-muted { color: rgba(255,255,255,0.5); }
+  .je-muted-sm { color: rgba(0,0,0,0.5); font-size: 0.875rem; }
+  :global(.dark) .je-muted-sm { color: rgba(255,255,255,0.5); }
+  .je-title { color: #000; user-select: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80dvw; }
+  :global(.dark) .je-title { color: #fff; }
+  .je-sub { color: #000; font-size: 0.875rem; user-select: none; }
+  :global(.dark) .je-sub { color: #fff; }
+  .je-warn { color: #ef4444; font-size: 0.75rem; }
+  .je-logo { color: #8b5cf6; aspect-ratio: 1; padding: 0.1em; height: 2em; display: inline-block; }
+  .je-btn-create { color: #fff; background: #8b5cf6; border-radius: 0.375rem; font-weight: 700; user-select: none; padding: 0.25rem 0.5rem; border: none; cursor: pointer; }
+  .je-btn-create:disabled { filter: brightness(0.75); }
+  .je-input-row { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; }
+  .je-input-row-wide { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; width: 95dvw; background: #ef4444; }
+  .je-xs { font-size: 0.75rem; }
+  .je-xs-auto { font-size: 0.75rem; margin-left: auto; }
+  .je-typing { color: #71717a; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; height: 2ch; overflow: hidden; }
+  .je-typing-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 75dvw; display: inline-block; font-size: 0.75rem; }
+  .je-cover { width: 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0 0 0 0.375rem; overflow: hidden; padding: 0; margin: 0; max-height: 3em; user-select: none; background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.05)); backdrop-filter: blur(24px); }
+  :global(.dark) .je-cover { background: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); }
+  .je-msgs { width: 100%; height: 80dvh; max-height: 70dvh; overflow-y: auto; overflow-x: hidden; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); margin-bottom: 0.5rem; }
+</style>
+
+
+<Sheet bind:visible id="jam-entry-exp">
   {#snippet title()}
-    <h1 class="text-black dark:text-white select-none truncate max-w-[80dvw]">
+    <h1 class="je-title">
       {#if !P2PInfo.connected}
-        <span class="text-black/50 dark:text-white/50">
+        <span class="je-muted">
           {!info.create ? "Join:" : "Create:"}
         </span>
         JAM Session
       {:else}
-        <span class="text-black/50 dark:text-white/50 text-sm">
+        <span class="je-muted-sm">
           {P2PInfo.room.activity}
         </span>
         {P2PInfo.room.name}
@@ -137,28 +182,28 @@
   {/snippet}
   {#snippet body()}
     {#if !P2PInfo.connected}
-      <p class="text-black dark:text-white text-sm select-none">
+      <p class="je-sub">
         JAM Sessions let you and your friends enjoy music together, no matter
         where you are in the world. <span
-          class=" text-black/50 dark:text-white/50"
+          class="je-muted-inline"
         >
           Your client ID is unique to your browser. If you switch browsers,
           you'll need to start a new session, as your previous one cannot be
           resumed.
         </span>
       </p>
-      <div class="flex flex-col space-y-2 w-[95dvw] mt-[5dvh]">
-        <p class="text-red-500 text-xs">
+      <div class="je-form">
+        <p class="je-warn">
           {form.warning}
         </p>
         <div
-          class="text-white flex flex-row items-center bg-white/5 rounded-md"
+          class="je-input-row"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="h-[1.2em] ml-2"
+            class="je-icon-ml"
           >
             <path
               fill-rule="evenodd"
@@ -173,7 +218,7 @@
             id="username"
             bind:value={form.username}
             placeholder="Username"
-            class="bg-transparent ring-0 focus:outline-hidden w-full py-1 pr-2"
+            class="je-input-right"
             autocomplete="username"
           />
         </div>
@@ -184,21 +229,21 @@
             id="room title"
             bind:value={form.sessionName}
             placeholder="Session Name, e.g., Varun's Party Music"
-            class="bg-white/5 ring-0 focus:outline-hidden rounded-md py-1 px-2 text-white"
+            class="je-input-room"
             autocomplete="off"
           />
         {/if}
         <p
-          class="text-zinc-500 flex flex-row items-center space-x-2 h-[2ch] overflow-hidden"
+          class="je-typing"
         >
-          <span class="text-xs">room-id: </span>
+          <span class="je-xs">room-id: </span>
           <span
-            class="truncate w-[75dvw] inline-block text-xs whitespace-nowrap"
+            class="je-typing-text"
             >{P2PInfo.room.id}</span
           >
         </p>
         <button
-          class="text-white bg-purple-500 rounded-md font-bold select-none"
+          class="je-btn-create"
           onclick={() => {
             if (info.create) {
               handleCreate();
@@ -211,7 +256,7 @@
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="h-[1em] inline"
+            class="je-icon-inline"
           >
             <path
               fill-rule="evenodd"
@@ -224,22 +269,22 @@
       </div>
     {:else}
       <div
-        class="w-dvw h-[80dvh] max-h-[70dvh] overflow-y-scroll overflow-x-hidden text-white ring-1 ring-white/5 mb-2"
+        class="je-msgs"
         bind:this={msgsDiv}
       >
         <div
-          class="sticky top-0 flex flex-row justify-end border-b-0 w-dvw h-[5dvh]"
+          class="je-sticky"
         >
           <button
             aria-label="copy session invite link"
-            class="w-[15%] flex flex-col items-center justify-center rounded-bl-md overflow-hidden p-0 m-0 max-h-[3em] select-none bg-linear-to-b from-black/10 dark:from-white/10 to-black/5 dark:to-white/5 backdrop-blur-3xl"
+            class="je-cover"
             onclick={() => handleShare()}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              class="text-violet-500 aspect-square p-[0.1em] h-[2em] inline-block"
+              class="je-logo"
             >
               <path
                 fill-rule="evenodd"
@@ -251,24 +296,17 @@
         </div>
         {#each P2PInfo.room.messages as msg, mi}
           <div
-            class="{msg.username == P2PInfo.user.name
-              ? 'ml-auto rounded-br-none mr-1'
-              : 'rounded-bl-none ml-1'} {mi - 1 !== -1 &&
-            P2PInfo.room.messages[mi - 1]['username'] === msg['username']
-              ? 'mt-[0.25em]'
-              : 'mt-[0.5em]'} rounded-lg p-1 bg-white/5 flex flex-col items-start justify-center w-fit min-w-[20dvw] max-w-[80dvw]"
+            class="je-bubble {msg.username == P2PInfo.user.name ? 'je-bubble-own' : 'je-bubble-other'} {mi - 1 !== -1 && P2PInfo.room.messages[mi - 1]['username'] === msg['username'] ? 'je-bubble-tight' : 'je-bubble-loose'}"
           >
             {#if P2PInfo.room.messages[mi - 1]?.username !== msg.username}
               <p
-                class="{['server', 'svara'].includes(msg.username)
-                  ? 'text-red-400'
-                  : 'text-purple-400'} text-lg font-medium px-0.5 rounded-r-md inline-block max-w-[95%] truncate"
+                class="je-username {['server', 'svara'].includes(msg.username) ? 'je-username-server' : 'je-username-user'}"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="currentColor"
-                  class="h-[0.8em] inline -mr-1"
+                  class="je-icon-sm"
                 >
                   <path
                     fill-rule="evenodd"
@@ -280,16 +318,16 @@
               </p>
             {/if}
 
-            <p class="px-2 text-white -mt-[0.2em] text-base">{msg.content}</p>
+            <p class="je-msg-text">{msg.content}</p>
             {#if msg.time}
-              <p class="text-xs ml-auto">
+              <p class="je-xs-auto">
                 {new Date(Number(msg.time) * 1000).toLocaleTimeString(
                   undefined,
                   {
                     hour: "numeric",
                     minute: "2-digit",
                     hour12: true,
-                  }
+                  },
                 )}
               </p>
             {/if}
@@ -297,7 +335,7 @@
         {/each}
       </div>
       <div
-        class="text-white flex flex-row items-center bg-white/5 rounded-md w-[95dvw] bg-red-500"
+        class="je-input-row-wide"
       >
         <input
           type="text"
@@ -306,7 +344,7 @@
           placeholder="send a message"
           autocomplete="off"
           bind:value={messageContent}
-          class="bg-transparent ring-0 focus:outline-hidden w-full py-1 pl-2"
+          class="je-input-left"
           onkeyup={(e: KeyboardEvent) => {
             if (e.key == "Enter") {
               handleSendMessage();
@@ -314,7 +352,7 @@
           }}
         />
         <button
-          class="p-0 m-0 select-none"
+          class="je-btn-send"
           aria-label="send message"
           onclick={() => handleSendMessage()}
         >
@@ -322,7 +360,7 @@
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="h-[1.2em] mr-2"
+            class="je-icon-mr"
           >
             <path
               d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"
