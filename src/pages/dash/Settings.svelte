@@ -141,19 +141,6 @@
           </div>
           <span class="chevron" aria-hidden="true">›</span>
         </button>
-        <div class="divider"></div>
-        <button class="row-btn" onclick={() => { showToast("Spotify is not connected yet."); }}>
-          <span class="row-icon spotify-icon" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.55 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.57-1.04 8.52-.59 11.66 1.34.36.22.47.69.25 1.03Zm1.2-2.86a.94.94 0 0 1-1.29.31c-3.22-1.98-8.13-2.56-11.95-1.4a.94.94 0 1 1-.54-1.8c4.36-1.32 9.76-.68 13.48 1.6.44.27.58.85.3 1.29Zm.11-2.97C14.06 8.3 7.84 8.07 4.66 9.04a1.12 1.12 0 1 1-.65-2.15c3.66-1.12 10.55-.85 14.73 1.63a1.12 1.12 0 0 1-1.15 1.93Z" />
-            </svg>
-          </span>
-          <div class="row-text">
-            <p class="row-title">Spotify</p>
-            <p class="row-desc">Not connected</p>
-          </div>
-          <span class="chevron" aria-hidden="true">›</span>
-        </button>
       </div>
     </section>
 
@@ -214,7 +201,6 @@
   .row-icon svg { width: 1.25rem; height: 1.25rem; }
   .jam-icon { background: linear-gradient(135deg, #d946ef, #f43f5e); }
   .jio-icon { background: #1ECCB0; }
-  .spotify-icon { background: linear-gradient(135deg, #22c55e, #15803d); }
   .notif-icon { background: linear-gradient(135deg, #a855f7, #6d28d9); }
   .row-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
   .row-title { font-size: 0.95rem; font-weight: 600; }
