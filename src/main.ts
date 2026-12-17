@@ -30,7 +30,13 @@ const app = mount(App, {
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   const base = import.meta.env.BASE_URL;
   let reloading = false;
+  let hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // First install after a force update: no need to reload again.
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
     if (reloading) return;
     reloading = true;
     window.location.reload();

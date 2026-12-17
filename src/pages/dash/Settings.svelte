@@ -48,22 +48,33 @@
   const forceUpdate = async () => {
     if (forceUpdating) return;
     forceUpdating = true;
-    showToast("Checking for the latest version…");
-    try {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((reg) => reg.unregister()));
+
+    const clear = (async () => {
+      try {
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((reg) => reg.unregister()));
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+      } catch {
+        /* still reload */
       }
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((key) => caches.delete(key)));
-      }
-    } catch {
-      /* still reload */
-    }
+    })();
+
+    // Never wait forever on a stuck browser API. Reload after 900ms max.
+    await Promise.race([clear, new Promise((r) => setTimeout(r, 900))]);
+
     const url = new URL(window.location.href);
     url.searchParams.set("v", String(Date.now()));
     window.location.replace(url.toString());
+
+    // Safety net: if the reload did not happen, release the button.
+    window.setTimeout(() => {
+      forceUpdating = false;
+    }, 3000);
   };
 </script>
 
