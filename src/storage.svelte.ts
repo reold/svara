@@ -214,6 +214,18 @@ export const useLibrary = {
         },
       }));
     },
+    reorder: (id: string, tracks: TrackT[]) => {
+      const playlists = get(config).library.playlists;
+      config.update((prev) => ({
+        ...prev,
+        library: {
+          ...prev.library,
+          playlists: playlists.map((playlist) =>
+            playlist.id === id ? { ...playlist, tracks } : playlist
+          ),
+        },
+      }));
+    },
     add: (id: string, track: TrackT) => {
       const playlists = get(config).library.playlists;
       config.update((prev) => ({

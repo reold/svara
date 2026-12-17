@@ -37,6 +37,16 @@
   let selectedId = $state<string | null>(null);
   let parallax = $state(0);
 
+  let editMode = $state(false);
+  let editList = $state<TrackT[]>([]);
+  let plDrag = $state({
+    active: false,
+    index: -1,
+    startY: 0,
+    offsetY: 0,
+    height: 0,
+  });
+
   let selectedPlaylist = $derived(
     library.carter.playlists.find((p) => p.id === selectedId) ?? null,
   );
@@ -80,6 +90,116 @@
     plSwipe.open = null;
     selectedId = null;
     parallax = 0;
+    editMode = false;
+    editList = [];
+  };
+
+  const toggleEdit = () => {
+    if (!selectedPlaylist) return;
+    if (editMode) {
+      useLibrary.playlist.reorder(selectedPlaylist.id, editList);
+      editMode = false;
+      editList = [];
+    } else {
+      plSwipe.open = null;
+      editList = [...selectedPlaylist.tracks];
+      editMode = true;
+    }
+  };
+
+  const removeInEdit = (track: TrackT) => {
+    if (!selectedPlaylist) return;
+    removeTrack(selectedPlaylist.id, track);
+    editList = editList.filter(
+      (item) => !(item.meta.id === track.meta.id && item.url === track.url),
+    );
+  };
+
+  let plReorderMove: ((e: PointerEvent) => void) | null = null;
+  let plReorderUp: (() => void) | null = null;
+  let plReorderCancel: (() => void) | null = null;
+
+  const stopReorderListeners = () => {
+    if (plReorderMove) window.removeEventListener("pointermove", plReorderMove);
+    if (plReorderUp) {
+      window.removeEventListener("pointerup", plReorderUp);
+      window.removeEventListener("pointercancel", plReorderUp);
+    }
+    plReorderMove = null;
+    plReorderUp = null;
+    plReorderCancel = null;
+  };
+
+  const startReorder = (e: PointerEvent, index: number) => {
+    if (!editMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const row = (e.currentTarget as HTMLElement).closest("li");
+    const height = row?.getBoundingClientRect().height ?? 56;
+
+    plDrag.active = true;
+    plDrag.index = index;
+    plDrag.startY = e.clientY;
+    plDrag.offsetY = 0;
+    plDrag.height = height;
+    try {
+      navigator.vibrate?.(6);
+    } catch {}
+
+    plReorderMove = (ev: PointerEvent) => {
+      if (!plDrag.active) return;
+      ev.preventDefault();
+      plDrag.offsetY = ev.clientY - plDrag.startY;
+
+      const half = plDrag.height / 2;
+      if (plDrag.offsetY > half && plDrag.index < editList.length - 1) {
+        const from = plDrag.index;
+        const next = [...editList];
+        [next[from], next[from + 1]] = [next[from + 1], next[from]];
+        editList = next;
+        plDrag.index = from + 1;
+        plDrag.startY += plDrag.height;
+        plDrag.offsetY = ev.clientY - plDrag.startY;
+        try {
+          navigator.vibrate?.(4);
+        } catch {}
+      } else if (plDrag.offsetY < -half && plDrag.index > 0) {
+        const from = plDrag.index;
+        const next = [...editList];
+        [next[from], next[from - 1]] = [next[from - 1], next[from]];
+        editList = next;
+        plDrag.index = from - 1;
+        plDrag.startY -= plDrag.height;
+        plDrag.offsetY = ev.clientY - plDrag.startY;
+        try {
+          navigator.vibrate?.(4);
+        } catch {}
+      }
+    };
+
+    plReorderUp = () => {
+      if (!plDrag.active) return;
+      plDrag.active = false;
+      plDrag.index = -1;
+      plDrag.offsetY = 0;
+      stopReorderListeners();
+      if (selectedPlaylist) {
+        useLibrary.playlist.reorder(selectedPlaylist.id, editList);
+      }
+    };
+
+    window.addEventListener("pointermove", plReorderMove, { passive: false });
+    window.addEventListener("pointerup", plReorderUp);
+    window.addEventListener("pointercancel", plReorderUp);
+  };
+
+  const openAddSongs = () => {
+    editMode = false;
+    editList = [];
+    addQuery = "";
+    addResults = [];
+    addOpen = true;
   };
 
   const playTracks = (tracks: TrackT[], shuffle: boolean) => {
@@ -112,10 +232,6 @@
   const removeTrack = (playlistId: string, track: TrackT) => {
     useLibrary.playlist.remove(playlistId, track.meta.id);
     showToast(`Removed <i>${track.meta.title}</i>`, 1500, "check");
-  };
-
-  const moveTrack = (playlist: PlaylistT, from: number, to: number) => {
-    useLibrary.playlist.move(playlist.id, from, to);
   };
 
   const queueTrack = async (track: TrackT) => {
@@ -315,6 +431,22 @@
           </p>
         </div>
         <button
+          class="pl-edit-fab {editMode ? 'active' : ''}"
+          aria-label={editMode ? "done editing" : "edit playlist"}
+          title={editMode ? "Done" : "Edit"}
+          onclick={toggleEdit}
+        >
+          {#if editMode}
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+            </svg>
+          {:else}
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 2.651 2.651M19.5 4.5a2.121 2.121 0 0 1 3 3L7.5 22.5l-4.5 1.5 1.5-4.5L19.5 4.5Z" transform="translate(-2 -3) scale(0.92)" />
+            </svg>
+          {/if}
+        </button>
+        <button
           class="pl-play-fab"
           aria-label="play playlist"
           title="Play"
@@ -327,14 +459,60 @@
         </button>
       </div>
 
-      {#if selectedPlaylist.tracks.length === 0}
+      {#if (editMode ? editList : selectedPlaylist.tracks).length === 0}
         <div class="pl-empty">
           <p>No songs here yet.</p>
           <p class="pl-empty-sub">Tap Add songs to search and add tracks.</p>
         </div>
+      {:else if editMode}
+        <ul class="pl-tracks editing">
+          {#each editList as track, i (track.meta.id + "-" + track.url)}
+            {@const key = track.meta.id + "-" + track.url}
+            <li class="pl-swipe-wrap">
+              <div
+                class="pl-track edit {plDrag.active && plDrag.index === i ? 'lifted' : ''}"
+                style={plDrag.active && plDrag.index === i
+                  ? `transform: translateY(${plDrag.offsetY}px); transition: none; z-index: 6;`
+                  : ""}
+              >
+                <button
+                  class="pl-remove-btn"
+                  aria-label="remove track"
+                  onclick={() => removeInEdit(track)}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" d="M7 7l10 10M17 7 7 17" />
+                  </svg>
+                </button>
+                <span class="pl-track-index">{i + 1}</span>
+                {#if track.meta.img}
+                  <img src={track.meta.img} alt="" class="pl-track-cover" loading="lazy" />
+                {/if}
+                <div class="pl-track-info">
+                  <p class="pl-track-title">{@html track.meta.title}</p>
+                  <p class="pl-track-artist">{@html track.meta.artist}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
+                </div>
+                <span
+                  class="pl-drag-handle"
+                  role="button"
+                  tabindex="0"
+                  aria-label="drag to reorder"
+                  title="Drag to reorder"
+                  onpointerdown={(e) => startReorder(e, i)}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="4" y="6" width="16" height="2" rx="1" />
+                    <rect x="4" y="11" width="16" height="2" rx="1" />
+                    <rect x="4" y="16" width="16" height="2" rx="1" />
+                  </svg>
+                </span>
+              </div>
+            </li>
+          {/each}
+        </ul>
       {:else}
         <ul class="pl-tracks">
-          {#each selectedPlaylist.tracks as track, i (track.meta.id + "-" + i)}
+          {#each selectedPlaylist.tracks as track, i (track.meta.id + "-" + track.url)}
             {@const key = track.meta.id + "-" + i}
             <li
               class="pl-swipe-wrap"
@@ -376,25 +554,6 @@
                   <p class="pl-track-title">{@html track.meta.title}</p>
                   <p class="pl-track-artist">{@html track.meta.artist}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
                 </div>
-                <div class="pl-track-actions">
-                  <button
-                    class="pl-mini-btn"
-                    aria-label="move up"
-                    disabled={i === 0}
-                    onclick={() => { if (!plSuppressClick) moveTrack(selectedPlaylist, i, i - 1); }}
-                  >↑</button>
-                  <button
-                    class="pl-mini-btn"
-                    aria-label="move down"
-                    disabled={i === selectedPlaylist.tracks.length - 1}
-                    onclick={() => { if (!plSuppressClick) moveTrack(selectedPlaylist, i, i + 1); }}
-                  >↓</button>
-                  <button
-                    class="pl-mini-btn remove"
-                    aria-label="remove track"
-                    onclick={() => { if (!plSuppressClick) removeTrack(selectedPlaylist.id, track); }}
-                  >×</button>
-                </div>
               </div>
             </li>
           {/each}
@@ -418,7 +577,7 @@
             class="pl-dock-btn"
             aria-label="add songs"
             title="Add songs"
-            onclick={() => { addQuery = ""; addResults = []; addOpen = true; }}
+            onclick={openAddSongs}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
@@ -536,17 +695,23 @@
   .pl-splash-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.15), transparent 35%, rgba(0,0,0,0.7)); }
   .pl-back { position: absolute; top: 0.75rem; left: 0.75rem; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 999px; border: none; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,0.35); backdrop-filter: blur(10px); cursor: pointer; }
   .pl-back svg { width: 1.35rem; height: 1.35rem; }
-  .pl-splash-info { position: absolute; left: 1rem; right: 5.4rem; bottom: 0.9rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+  .pl-splash-info { position: absolute; left: 1rem; right: 9.4rem; bottom: 1rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
   .pl-splash-title { font-size: 1.5rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pl-splash-meta { font-size: 0.8125rem; opacity: 0.9; }
-  .pl-play-fab { position: absolute; right: 1rem; bottom: 0.8rem; width: 3.4rem; height: 3.4rem; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.22); color: #fff; backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,0.25); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms, background-color 150ms; }
+  .pl-play-fab { position: absolute; right: 1rem; bottom: 0.8rem; width: 4.25rem; height: 4.25rem; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.22); color: #fff; backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,0.25); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms, background-color 150ms; }
   .pl-play-fab:active { transform: scale(0.93); background: rgba(255,255,255,0.34); }
   .pl-play-fab:disabled { opacity: 0.4; cursor: default; }
-  .pl-play-fab svg { width: 1.5rem; height: 1.5rem; margin-left: 0.15rem; }
+  .pl-play-fab svg { width: 1.85rem; height: 1.85rem; margin-left: 0.18rem; }
   :global(.dark) .pl-play-fab { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.28); }
-  .pl-dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10.75dvh + env(safe-area-inset-bottom)); width: 100%; max-width: 420px; display: flex; justify-content: center; pointer-events: none; z-index: 30; transition: bottom 200ms; }
+  .pl-edit-fab { position: absolute; right: 5.85rem; bottom: 1.42rem; width: 3rem; height: 3rem; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 6px 18px rgba(0,0,0,0.2); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms, background-color 150ms; }
+  .pl-edit-fab svg { width: 1.3rem; height: 1.3rem; }
+  .pl-edit-fab:active { transform: scale(0.93); background: rgba(255,255,255,0.32); }
+  .pl-edit-fab.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  :global(.dark) .pl-edit-fab { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.26); }
+  :global(.dark) .pl-edit-fab.active { background: #8b5cf6; border-color: #8b5cf6; }
+  .pl-dock { position: fixed; left: 50%; margin-left: calc(min(100vw, 420px) / 2 - 1rem); transform: translateX(-100%); bottom: calc(10.75dvh + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; pointer-events: none; z-index: 30; transition: bottom 200ms; }
   .pl-dock.raised { bottom: calc(19.75dvh + env(safe-area-inset-bottom)); }
-  .pl-dock-panel { pointer-events: auto; display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem; border-radius: 1.25rem; background: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.7); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
+  .pl-dock-panel { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.4rem; border-radius: 1.25rem; background: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.7); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
   :global(.dark) .pl-dock-panel { background: rgba(24,24,27,0.86); border-color: rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
   .pl-dock-btn { width: 3.3rem; height: 3.3rem; padding: 0; display: grid; place-items: center; border-radius: 0.95rem; border: none; background: transparent; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 150ms, transform 150ms, color 150ms; }
   .pl-dock-btn svg { width: 1.55rem; height: 1.55rem; }
@@ -576,12 +741,17 @@
   .pl-track-title { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pl-track-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.dark) .pl-track-artist { color: rgba(255,255,255,0.55); }
-  .pl-track-actions { display: flex; gap: 0.2rem; flex-shrink: 0; }
-  .pl-mini-btn { width: 1.85rem; height: 1.85rem; padding: 0; display: grid; place-items: center; border-radius: 999px; border: none; background: rgba(0,0,0,0.06); color: inherit; font-size: 0.95rem; cursor: pointer; }
-  :global(.dark) .pl-mini-btn { background: rgba(255,255,255,0.1); }
-  .pl-mini-btn:disabled { opacity: 0.3; cursor: default; }
-  .pl-mini-btn.remove { color: #ef4444; font-size: 1.1rem; }
-  :global(.dark) .pl-mini-btn.remove { color: #f87171; }
+  .pl-track.edit { padding: 0.45rem 0.15rem 0.45rem 0.1rem; }
+  .pl-track.lifted { background: rgba(255,255,255,0.98); border-radius: 0.75rem; box-shadow: 0 10px 26px rgba(0,0,0,0.18); position: relative; }
+  :global(.dark) .pl-track.lifted { background: #18181b; box-shadow: 0 10px 26px rgba(0,0,0,0.55); }
+  .pl-remove-btn { width: 1.55rem; height: 1.55rem; flex: none; padding: 0; display: grid; place-items: center; border-radius: 999px; border: none; background: #ef4444; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms; }
+  .pl-remove-btn:active { transform: scale(0.9); }
+  .pl-remove-btn svg { width: 0.85rem; height: 0.85rem; }
+  .pl-drag-handle { flex: none; width: 2.1rem; height: 2.6rem; display: grid; place-items: center; color: rgba(0,0,0,0.38); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .pl-drag-handle:active { cursor: grabbing; color: rgba(0,0,0,0.6); }
+  .pl-drag-handle svg { width: 1.35rem; height: 1.35rem; }
+  :global(.dark) .pl-drag-handle { color: rgba(255,255,255,0.4); }
+  :global(.dark) .pl-drag-handle:active { color: rgba(255,255,255,0.65); }
 
   /* Add songs sheet */
   .add-title { font-size: 1.125rem; font-weight: 700; }
