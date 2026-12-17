@@ -9,6 +9,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: `${base}`,
+    define: {
+      __SW_BUILD__: JSON.stringify(String(Date.now())),
+      __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
     plugins: [
       svelte(),
       VitePWA({
@@ -473,8 +477,26 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
+        injectRegister: null,
         workbox: {
+          cacheId: "svara-v11",
           globPatterns: ["**/*.{js,css,html,ico,png,svg,ttf}"],
+          globIgnores: ["**/windows11/**", "**/android/**", "**/ios/**"],
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          importScripts: ["force-update.js"],
+          runtimeCaching: [
+            {
+              urlPattern: /\.(?:png|svg|ico|webp)$/i,
+              handler: "NetworkFirst",
+              options: {
+                cacheName: "svara-images",
+                networkTimeoutSeconds: 3,
+                expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 },
+              },
+            },
+          ],
         },
         registerType: "autoUpdate",
         strategies: "generateSW",
