@@ -1,8 +1,8 @@
-import crypto from "node-forge";
 
 import { dataFetch, PROXY_URL } from "./services.svelte";
 import type { TrackT } from "./player.svelte";
 import { AudioQuality } from "./library/constants";
+import { lazyProp } from "./utils.svelte";
 
 const BaseSource = {
   host: "" as string,
@@ -17,7 +17,7 @@ const BaseSource = {
 const JioSaavnSource = Object.create(BaseSource);
 
 JioSaavnSource.host = `${PROXY_URL}${encodeURIComponent(
-  "https://www.jiosaavn.com/api.php"
+  "https://www.jiosaavn.com/api.php",
 )}`;
 
 JioSaavnSource.headers = {
@@ -35,17 +35,18 @@ JioSaavnSource.headers = {
   // "ssid=did_v1_79D9162F-4F77-4B42-8D86-5EC214467860.1741341828.673173; _pl=iphoneapp-",
 };
 
-JioSaavnSource.helpers.decryptURL = (
-  encryptedMediaUrl: string
-): { quality: string; url: string }[] => {
+JioSaavnSource.helpers.decryptURL = async (
+  encryptedMediaUrl: string,
+): Promise<{ quality: string; url: string }[]> => {
   if (!encryptedMediaUrl) return [];
 
+  const crypto = (await import("node-forge")).default;
   const key = "38346591";
   const iv = "00000000";
   const encrypted = crypto.util.decode64(encryptedMediaUrl);
   const decipher = crypto.cipher.createDecipher(
     "DES-ECB",
-    crypto.util.createBuffer(key)
+    crypto.util.createBuffer(key),
   );
 
   decipher.start({ iv: crypto.util.createBuffer(iv) });
@@ -63,7 +64,7 @@ JioSaavnSource.helpers.decryptURL = (
 };
 
 JioSaavnSource.helpers.toTrackT = async (
-  track: any
+  track: any,
 ): Promise<TrackT | undefined> => {
   const mediaURLs = await JioSaavnSource.getDownloadableURLs(track);
 
@@ -77,10 +78,11 @@ JioSaavnSource.helpers.toTrackT = async (
     meta: {
       id: track.id,
       title: track.title,
-      img: track.image.replace("http://", "https://"),
+      img: track.image.replace("150x150", "500x500"),
       artist: track.more_info.artistMap.primary_artists[0].name || "",
       album: track.more_info.album || "",
-      color: "#7008e7",
+      colors: { primary: "#7008e7", secondary: "#7008e7" },
+      lyrics: { type: "plain", content: [], id: 0 },
     },
     url: highestQURL,
   };
@@ -89,45 +91,83 @@ JioSaavnSource.helpers.toTrackT = async (
 JioSaavnSource.helpers.fetchPlaylist = async (id: string) => {
   let data = await dataFetch(
     `${JioSaavnSource.host}${encodeURIComponent(
-      `?p=1&listid=${id}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=playlist.getDetails`
+      `?p=1&listid=${id}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=playlist.getDetails`,
     )}`,
-    JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" })
+    JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" }),
   );
   return data;
 };
 
 JioSaavnSource.query = async (
   query: string,
-  opt: { kind: "track" | "playlist" } = { kind: "track" }
+  opt: { kind: "track" | "playlist" } = { kind: "track" },
 ) => {
   let data;
   switch (opt.kind) {
     case "track":
       data = await dataFetch(
         `${JioSaavnSource.host}${encodeURIComponent(
-          `?p=1&q=${query}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=search.getResults`
+          `?p=1&q=${query}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=search.getResults`,
         )}`,
-        JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" })
+        JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" }),
       );
-      return data;
+
+      break;
     case "playlist":
       data = await dataFetch(
         `${JioSaavnSource.host}${encodeURIComponent(
-          `?p=1&q=${query}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=search.getPlaylistResults`
+          `?p=1&q=${query}&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=30&__call=search.getPlaylistResults`,
         )}`,
-        JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" })
+        JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" }),
       );
-      return data;
+
+      break;
     default:
       throw new Error("Invalid query kind");
   }
+
+  return JioSaavnSource.enhancements.responses.query(data, opt.kind);
+};
+
+JioSaavnSource.enhancements = {
+  responses: {
+    query: (data: any, kind: "track" | "playlist" = "track") => {
+      switch (kind) {
+        case "track":
+          data.results = data.results.map((track: any) => {
+            track.image = track.image.replace("http://", "https://");
+
+            lazyProp(track, "urls", async () => {
+              const mediaURLs = await JioSaavnSource.getDownloadableURLs(track);
+
+              if (mediaURLs.length == 0) {
+                console.error("no media url found for track");
+                return;
+              }
+
+              return mediaURLs;
+            });
+
+            return track;
+          });
+          return data;
+        case "playlist":
+          data.results = data.results.map((track: any) => {
+            track.image = track.image.replace("http://", "https://");
+
+            return track;
+          });
+          return data;
+      }
+    },
+  },
 };
 
 JioSaavnSource.getDownloadableURLs = async (
-  track: any
+  track: any,
 ): Promise<{ quality: string; url: string }[]> => {
-  const mediaURLs = JioSaavnSource.helpers.decryptURL(
-    track.more_info.encrypted_media_url
+  const mediaURLs = await JioSaavnSource.helpers.decryptURL(
+    track.more_info.encrypted_media_url,
   );
 
   return mediaURLs;

@@ -1,9 +1,6 @@
-import crypto from "node-forge";
-// @ts-ignore
-import ColorThief from "colorthief";
 import { colorHelpers } from "./utils.svelte";
-
-const colorThief = new ColorThief();
+import { P2PInfo } from "./store.svelte";
+import { p2pServices } from "./services.svelte";
 
 interface MetaT {
   id: string;
@@ -79,11 +76,11 @@ export const usePlayer = {
 
       navigator.mediaSession.setActionHandler(
         "previoustrack",
-        usePlayer.playback.previous
+        usePlayer.playback.previous,
       );
       navigator.mediaSession.setActionHandler(
         "nexttrack",
-        usePlayer.playback.next
+        usePlayer.playback.next,
       );
 
       navigator.mediaSession.setActionHandler("stop", () => {
@@ -119,6 +116,13 @@ export const usePlayer = {
       if (immediate) {
         PlayerInfo.queue = [...PlayerInfo.queue, { url, meta }];
         PlayerInfo.qi = PlayerInfo.queue.length - 1;
+
+        // Sync queue to JAM state and broadcast
+        if (P2PInfo.jam.active) {
+          P2PInfo.jam.queue = PlayerInfo.queue;
+          P2PInfo.jam.currentTrackIndex = PlayerInfo.qi;
+          p2pServices.playback.broadcastQueueUpdate(PlayerInfo.queue);
+        }
       }
 
       url = url.replace("http://", "https://");
@@ -129,14 +133,16 @@ export const usePlayer = {
       {
         const img = new Image();
 
-        img.addEventListener("load", function () {
+        img.addEventListener("load", async function () {
+          const ColorThiefMod = await import("colorthief");
+          // @ts-ignore
+          const colorThief = new ColorThiefMod.default();
           const RGB: [number, number, number] = colorThief.getColor(img, 5);
           let HSL = colorHelpers.rgb.toHsl(...RGB);
 
           PlayerInfo.meta.colors.secondary = colorHelpers.hsl.toHex(...HSL);
 
           HSL[2] = 0.3;
-          // const darkHSL = colorHelpers.hsl.darken(HSL, 0.1);
           const HEX = colorHelpers.hsl.toHex(...HSL);
           PlayerInfo.meta.colors.primary = HEX;
         });
@@ -150,15 +156,26 @@ export const usePlayer = {
       PlayerInfo.audioElm.pause();
       PlayerInfo.audioElm.src = url;
       PlayerInfo.audioElm.controls = true;
-      PlayerInfo.fetch = 0; // Reset fetch progress
-      PlayerInfo.dur = 0; // Reset duration
-      PlayerInfo.t = 0; // Reset time
+      PlayerInfo.fetch = 0;
+      PlayerInfo.dur = 0;
+      PlayerInfo.t = 0;
 
       // Add metadata handler
       PlayerInfo.audioElm.onloadedmetadata = () => {
         PlayerInfo.dur = PlayerInfo.audioElm.duration;
-        // load lyrics after meta
         usePlayer.playback.loadLyrics();
+
+        // Sync playback state to JAM (only broadcast, don't set isSyncing)
+        if (P2PInfo.jam.active) {
+          P2PInfo.jam.currentTrackIndex = PlayerInfo.qi;
+          P2PInfo.jam.duration = PlayerInfo.dur;
+          P2PInfo.jam.playing = true;
+          p2pServices.playback.broadcastTrackChange(
+            PlayerInfo.queue[PlayerInfo.qi],
+            PlayerInfo.qi,
+            PlayerInfo.dur,
+          );
+        }
       };
 
       // Enable progressive playback
@@ -167,9 +184,14 @@ export const usePlayer = {
         .catch((err) => console.error("Playback failed:", err));
       PlayerInfo.audioElm.currentTime = 0;
 
-      // Progress tracking
+      // REMOVED: Periodic time broadcasting - now handled by heartbeat
       PlayerInfo.audioElm.ontimeupdate = () => {
         PlayerInfo.t = PlayerInfo.audioElm.currentTime;
+
+        // Update local JAM state only (no broadcasting)
+        if (P2PInfo.jam.active) {
+          P2PInfo.jam.currentTime = PlayerInfo.t;
+        }
       };
 
       PlayerInfo.audioElm.onprogress = () => {
@@ -177,7 +199,6 @@ export const usePlayer = {
         const duration = PlayerInfo.audioElm.duration;
 
         if (buffered.length > 0 && duration > 0) {
-          // Get latest buffered end point
           const bufferedEnd = buffered.end(buffered.length - 1);
           PlayerInfo.fetch = (bufferedEnd / duration) * 100;
         }
@@ -191,11 +212,18 @@ export const usePlayer = {
       usePlayer.meta.sync();
     },
 
-    seekTo: (time: number) => {
+    seekTo: (time: number, broadcast: boolean = true) => {
       if (time < 0) time = 0;
       if (time > PlayerInfo.dur) time = PlayerInfo.dur;
+
       PlayerInfo.audioElm.currentTime = time;
       PlayerInfo.t = time;
+
+      // Broadcast user-initiated seeks (not syncs from peers)
+      if (P2PInfo.jam.active && broadcast && !P2PInfo.jam.isSyncing) {
+        P2PInfo.jam.currentTime = time;
+        p2pServices.playback.broadcastSeek(time);
+      }
     },
 
     appendQueue: async (
@@ -206,15 +234,24 @@ export const usePlayer = {
         artist: string;
         album: string;
       },
-      url: string
+      url: string,
     ) => {
       url = url.replace("http://", "https://");
-      PlayerInfo.queue = [...PlayerInfo.queue, { url, meta }];
+      const fullMeta = {
+        colors: { primary: "#7008e7", secondary: "#7008e7" },
+        lyrics: { type: "plain" as const, content: [], id: 0 },
+        ...meta,
+      } as MetaT;
+      PlayerInfo.queue = [...PlayerInfo.queue, { url, meta: fullMeta }];
+
+      // Sync queue to JAM state and broadcast
+      if (P2PInfo.jam.active) {
+        P2PInfo.jam.queue = PlayerInfo.queue;
+        p2pServices.playback.broadcastQueueUpdate(PlayerInfo.queue);
+      }
     },
 
     loadLyrics: () => {
-      // `https://lrclib.net/api/search?track_name=${PlayerInfo.meta.title}&album_name=${PlayerInfo.meta.album}`
-      //&album_name=${PlayerInfo.meta.album}&artist_name=${PlayerInfo.meta.artist}
       const metaTitle = PlayerInfo.meta.title
         ? PlayerInfo.meta.title.trim().toLowerCase()
         : "";
@@ -227,8 +264,8 @@ export const usePlayer = {
 
       fetch(
         `https://lrclib.net/api/search?track_name=${encodeURIComponent(
-          PlayerInfo.meta.title
-        )}`
+          PlayerInfo.meta.title,
+        )}`,
       )
         .then((res) => res.json())
         .then((data) => {
@@ -237,17 +274,15 @@ export const usePlayer = {
             return;
           }
 
-          // Filter out candidates that don't have synced lyrics.
           const validCandidates = data.filter(
             (candidate) =>
-              candidate.syncedLyrics && candidate.syncedLyrics.trim() !== ""
+              candidate.syncedLyrics && candidate.syncedLyrics.trim() !== "",
           );
           if (validCandidates.length === 0) {
             console.warn("No candidates with synced lyrics found.");
             return;
           }
 
-          // Try to filter for candidates that exactly match title, album, and artist.
           const exactCandidates = validCandidates.filter((candidate) => {
             const candidateTitle = (
               candidate.title ||
@@ -287,19 +322,17 @@ export const usePlayer = {
 
           let bestCandidate;
           if (exactCandidates.length > 0) {
-            // From the exact matches, choose the one with the closest duration.
             bestCandidate = exactCandidates.reduce((best, candidate) =>
               Math.abs(candidate.duration - PlayerInfo.dur) <
               Math.abs(best.duration - PlayerInfo.dur)
                 ? candidate
-                : best
+                : best,
             );
           } else {
-            // Fallback: use a weighted scoring system among valid candidates.
             const DURATION_WEIGHT = 1;
-            const ALBUM_PENALTY = 20; // Strong penalty if album doesn't match
-            const ARTIST_PENALTY = 20; // Strong penalty for artist mismatch
-            const TITLE_PENALTY = 20; // Strong penalty for title mismatch
+            const ALBUM_PENALTY = 20;
+            const ARTIST_PENALTY = 20;
+            const TITLE_PENALTY = 20;
 
             const scoredCandidates = validCandidates.map((candidate) => {
               let score =
@@ -345,11 +378,10 @@ export const usePlayer = {
               return { candidate, score };
             });
             bestCandidate = scoredCandidates.reduce((best, curr) =>
-              curr.score < best.score ? curr : best
+              curr.score < best.score ? curr : best,
             ).candidate;
           }
 
-          // Process the synced lyrics of the best candidate.
           const lyricsContent = bestCandidate.syncedLyrics
             .split("\n")
             .map((line: string) => {
@@ -359,13 +391,17 @@ export const usePlayer = {
                 const seconds = parseFloat(match[2]);
                 return { time: minutes * 60 + seconds, text: match[3] };
               }
-              // Fallback: if the line doesn't match the expected timestamp format.
               return { time: 0, text: line };
             })
             .filter(
               (entry: { text: string }) =>
-                entry.text && entry.text.trim() !== ""
-            );
+                entry.text && entry.text.trim() !== "",
+            )
+            .filter((entry: { text: string }, i: number, arr: { text: string }[]) => {
+              // Remove consecutive duplicate lyric lines.
+              if (i === 0) return true;
+              return entry.text.trim() !== arr[i - 1].text.trim();
+            });
 
           PlayerInfo.meta.lyrics = {
             type: "synced",
@@ -379,6 +415,12 @@ export const usePlayer = {
     pause: () => {
       PlayerInfo.audioElm.pause();
       usePlayer.info.playing = false;
+
+      // Broadcast pause to JAM peers
+      if (P2PInfo.jam.active && !P2PInfo.jam.isSyncing) {
+        P2PInfo.jam.playing = false;
+        p2pServices.playback.broadcastPause();
+      }
     },
 
     resume: () => {
@@ -386,6 +428,12 @@ export const usePlayer = {
         .play()
         .catch((err) => console.error("Resume failed:", err));
       usePlayer.info.playing = true;
+
+      // Broadcast resume to JAM peers
+      if (P2PInfo.jam.active && !P2PInfo.jam.isSyncing) {
+        P2PInfo.jam.playing = true;
+        p2pServices.playback.broadcastResume();
+      }
     },
 
     next: () => {
@@ -394,53 +442,89 @@ export const usePlayer = {
         usePlayer.playback.play(
           PlayerInfo.queue[PlayerInfo.qi].meta,
           PlayerInfo.queue[PlayerInfo.qi].url,
-          false
+          false,
         );
       } else if (PlayerInfo.controls.loop) {
         PlayerInfo.qi = 0;
         usePlayer.playback.play(
           PlayerInfo.queue[PlayerInfo.qi].meta,
           PlayerInfo.queue[PlayerInfo.qi].url,
-          false
+          false,
         );
       }
     },
+
     previous: () => {
       if (PlayerInfo.qi > 0) {
         PlayerInfo.qi--;
         usePlayer.playback.play(
           PlayerInfo.queue[PlayerInfo.qi].meta,
           PlayerInfo.queue[PlayerInfo.qi].url,
-          false
+          false,
         );
       }
     },
-  },
 
-  helpers: {
-    decryptURL: (encryptedMediaUrl: string) => {
-      if (!encryptedMediaUrl) return [];
+    getCurrent: () => {
+      return PlayerInfo.queue[PlayerInfo.qi];
+    },
 
-      const key = "38346591";
-      const iv = "00000000";
-      const encrypted = crypto.util.decode64(encryptedMediaUrl);
-      const decipher = crypto.cipher.createDecipher(
-        "DES-ECB",
-        crypto.util.createBuffer(key)
-      );
+    removeFromQueue: (index: number) => {
+      if (index < 0 || index >= PlayerInfo.queue.length) return;
 
-      decipher.start({ iv: crypto.util.createBuffer(iv) });
-      decipher.update(crypto.util.createBuffer(encrypted));
-      decipher.finish();
+      const wasCurrent = index === PlayerInfo.qi;
+      const next = PlayerInfo.queue.filter((_, i) => i !== index);
+      PlayerInfo.queue = next;
 
-      const decryptedLink = decipher.output.getBytes();
-      return [
-        { quality: "12kbps", url: decryptedLink.replace("_96", "_12") },
-        { quality: "48kbps", url: decryptedLink.replace("_96", "_48") },
-        { quality: "96kbps", url: decryptedLink },
-        { quality: "160kbps", url: decryptedLink.replace("_96", "_160") },
-        { quality: "320kbps", url: decryptedLink.replace("_96", "_320") },
-      ];
+      if (wasCurrent) {
+        const nextIndex = Math.min(index, next.length - 1);
+        if (nextIndex >= 0) {
+          PlayerInfo.qi = nextIndex;
+          usePlayer.playback.play(
+            next[nextIndex].meta,
+            next[nextIndex].url,
+            false,
+          );
+        } else {
+          PlayerInfo.qi = 0;
+          PlayerInfo.playing = false;
+          PlayerInfo.audioElm.pause();
+        }
+      } else if (index < PlayerInfo.qi) {
+        PlayerInfo.qi--;
+      }
+
+      if (P2PInfo.jam.active) {
+        P2PInfo.jam.queue = PlayerInfo.queue;
+        P2PInfo.jam.currentTrackIndex = PlayerInfo.qi;
+        p2pServices.playback.broadcastQueueUpdate(PlayerInfo.queue);
+      }
+    },
+
+    moveInQueue: (from: number, to: number) => {
+      if (
+        from === to ||
+        from < 0 ||
+        to < 0 ||
+        from >= PlayerInfo.queue.length ||
+        to >= PlayerInfo.queue.length
+      )
+        return;
+
+      const currentTrack = PlayerInfo.queue[PlayerInfo.qi];
+      const next = [...PlayerInfo.queue];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      PlayerInfo.queue = next;
+
+      const newCurrent = next.indexOf(currentTrack);
+      if (newCurrent !== -1) PlayerInfo.qi = newCurrent;
+
+      if (P2PInfo.jam.active) {
+        P2PInfo.jam.queue = PlayerInfo.queue;
+        P2PInfo.jam.currentTrackIndex = PlayerInfo.qi;
+        p2pServices.playback.broadcastQueueUpdate(PlayerInfo.queue);
+      }
     },
   },
 };

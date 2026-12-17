@@ -36,6 +36,10 @@ export let config = writable({
     },
   },
 
+  preferences: {
+    notifications: false,
+  },
+
   library: {
     playlists: [],
   },
@@ -56,6 +60,9 @@ export let config = writable({
         token: string;
       };
     };
+  };
+  preferences?: {
+    notifications: boolean;
   };
   library: {
     playlists: {
@@ -136,7 +143,10 @@ export const useLibrary = {
     getAll: () => {
       const playlists = get(config).library.playlists;
 
-      return playlists;
+      return playlists.map((playlist) => ({
+        ...playlist,
+        tracks: playlist.tracks.filter((track) => !!track?.meta?.id),
+      }));
     },
 
     create: (title: string, description: string = "", tracks: TrackT[]) => {
@@ -180,6 +190,30 @@ export const useLibrary = {
         },
       }));
     },
+    move: (id: string, from: number, to: number) => {
+      if (from === to) return;
+      const playlists = get(config).library.playlists;
+      config.update((prev) => ({
+        ...prev,
+        library: {
+          ...prev.library,
+          playlists: playlists.map((playlist) => {
+            if (playlist.id !== id) return playlist;
+            if (
+              from < 0 ||
+              to < 0 ||
+              from >= playlist.tracks.length ||
+              to >= playlist.tracks.length
+            )
+              return playlist;
+            const tracks = [...playlist.tracks];
+            const [track] = tracks.splice(from, 1);
+            tracks.splice(to, 0, track);
+            return { ...playlist, tracks };
+          }),
+        },
+      }));
+    },
     add: (id: string, track: TrackT) => {
       const playlists = get(config).library.playlists;
       config.update((prev) => ({
@@ -205,7 +239,7 @@ export const useLibrary = {
               ? {
                   ...playlist,
                   tracks: playlist.tracks.filter(
-                    (track) => track.meta.id !== trackId
+                    (track) => track?.meta?.id !== trackId
                   ),
                 }
               : playlist

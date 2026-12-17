@@ -43,7 +43,7 @@ export const colorHelpers = {
   hsl: {
     darken: (
       [h, s, l]: [number, number, number],
-      amount = 0.3
+      amount = 0.3,
     ): [number, number, number] => {
       return [h, s, Math.max(0, l - amount)];
     },
@@ -73,3 +73,61 @@ export const colorHelpers = {
     },
   },
 };
+
+export function lazyProp(
+  obj: object,
+  key: string,
+  factory: () => any,
+  { enumerable = true, writable = false } = {},
+) {
+  Object.defineProperty(obj, key, {
+    configurable: true,
+    enumerable,
+    get() {
+      try {
+        const result = factory.call(this); // factory can read siblings via `this`
+        if (result instanceof Promise) {
+          // async: temporarily store the promise and replace later
+          const p = result.then(
+            (res) => {
+              Object.defineProperty(this, key, {
+                value: res,
+                writable,
+                configurable: true,
+                enumerable,
+              });
+              return res;
+            },
+            (err) => {
+              // if factory rejects, remove the temporary promise so next access can retry
+              delete this[key];
+              throw err;
+            },
+          );
+
+          // replace property with the promise for now (so repeat access before resolution gets same promise)
+          Object.defineProperty(this, key, {
+            value: p,
+            writable: false,
+            configurable: true,
+            enumerable,
+          });
+
+          return p;
+        } else {
+          // sync path: replace with concrete value immediately
+          Object.defineProperty(this, key, {
+            value: result,
+            writable,
+            configurable: true,
+            enumerable,
+          });
+          return result;
+        }
+      } catch (err) {
+        // don't swallow errors — rethrow but leave the getter so next access can retry
+        throw err;
+      }
+    },
+  });
+}

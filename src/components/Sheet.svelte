@@ -1,16 +1,32 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { Spring } from "svelte/motion";
   import { fade, slide } from "svelte/transition";
+  import { registerModal } from "../App.svelte";
 
-  let { visible = $bindable(false), title, body } = $props();
+  let { visible = $bindable(false), id, title, body, size = "full" } = $props();
+  let previousVisible = $state(visible);
 
   const touch = $state({
     held: false,
     originY: 0,
   });
 
-  // Create a new Spring instance with initial value 0.
-  // Adjust stiffness and damping as desired.
+  const handleClose = () => {
+    visible = false;
+  };
+
+  onMount(() => {
+    const handleVisibility = registerModal(id, handleClose);
+
+    $effect(() => {
+      if (visible !== previousVisible) {
+        handleVisibility(visible);
+        previousVisible = visible;
+      }
+    });
+  });
+
   const yOffset = new Spring(0, { stiffness: 0.15, damping: 0.8 });
   let dragDismiss = false;
 
@@ -33,7 +49,7 @@
   }
 
   const handleTouchStart = (e: TouchEvent) => {
-    if (isInsideScrollableDiv(e.target)) return;
+    if (isInsideScrollableDiv(e.target as HTMLElement)) return;
     touch.held = true;
     touch.originY = e.touches[0].clientY;
   };
@@ -56,7 +72,7 @@
       yOffset.target = -document.body.clientHeight;
       // Wait a bit (e.g. 300ms) for the spring animation to complete before hiding the sheet.
       setTimeout(() => {
-        visible = false;
+        handleClose();
         // Reset the spring for next time and clear the dismiss flag.
         yOffset.target = 0;
         dragDismiss = false;
@@ -68,13 +84,33 @@
   };
 </script>
 
+<style>
+  .sheet-overlay { width: 100%; height: 100vh; position: absolute; top: 0; overflow-y: hidden; overflow-x: hidden; z-index: 100; }
+  .sheet-backdrop { width: 100%; height: 100%; backdrop-filter: brightness(0.4); position: relative; top: 0; }
+  .sheet-panel { width: 100%; height: 95vh; position: absolute; border-radius: 1em 1em 0 0; overflow: hidden; overflow-x: hidden; background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); }
+  .sheet-panel.half { height: 50vh; }
+  :global(.dark) .sheet-panel { background: rgba(24,24,27,0.85); }
+  .sheet-handle-wrap { margin-top: 1vh; width: 100%; height: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .sheet-handle { background: rgba(0,0,0,0.5); width: 5ch; height: 100%; border-radius: 9999px; }
+  :global(.dark) .sheet-handle { background: rgba(255,255,255,0.5); }
+  .sheet-title-row { width: 100%; display: flex; flex-direction: row; justify-content: center; height: 7.5%; margin-top: 5%; position: relative; border-bottom: 1px solid rgba(0,0,0,0.25); font-size: 1.5rem; font-weight: 900; }
+  :global(.dark) .sheet-title-row { border-bottom-color: rgba(255,255,255,0.25); }
+  .sheet-close { position: absolute; top: calc(-1vh - 5px); right: 1ch; background: transparent; border: none; cursor: pointer; padding: 0; margin: 0; }
+  .sheet-close-icon { width: 1.5rem; height: 1.5rem; }
+  :global(.dark) .sheet-close-icon { fill: #fff; }
+  .sheet-close-icon { fill: #000; }
+  .sheet-body { padding: 0.5rem 1rem 1rem; height: 87.5%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; overflow-x: hidden; }
+</style>
+
+
 {#if visible}
   <div
-    class="w-screen h-screen absolute top-0 overflow-y-hidden"
+    class="sheet-overlay"
     id="collapse-sheet"
+    data-sheet={id}
   >
     <div
-      class="w-full h-full backdrop-brightness-40 relative top-0"
+      class="sheet-backdrop"
       in:fade={{ duration: 300 }}
       out:fade={{ duration: 500 }}
     ></div>
@@ -82,31 +118,31 @@
       ontouchstart={handleTouchStart}
       ontouchmove={handleMove}
       ontouchend={handleTouchEnd}
-      class="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md w-full h-[95vh] absolute rounded-t-[1em] overflow-clip"
+      class="sheet-panel {size === 'half' ? 'half' : ''}"
       style="bottom: 0px; transform: translate3d(0, {-yOffset.current}px, 0); will-change: transform;"
       in:slide={{ duration: slideDuration }}
       out:slide={{ duration: slideDuration }}
     >
       <div
-        class="mt-[1vh] w-full h-[5px] flex flex-col items-center justify-center"
+        class="sheet-handle-wrap"
       >
         <div
-          class="bg-black/50 dark:bg-white/50 w-[5ch] h-full rounded-full"
+          class="sheet-handle"
         ></div>
       </div>
       <div
-        class="w-full flex flex-row justify-center h-[7.5%] mt-[5%] relative border-b border-black/25 dark:border-white/25 text-2xl font-black"
+        class="sheet-title-row"
       >
         {@render title()}
         <button
-          onclick={() => (visible = false)}
-          class="-top-[calc(1vh+5px)] absolute right-[1ch]"
+          onclick={() => handleClose()}
+          class="sheet-close"
           aria-label="close sheet"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
-            class="size-6 dark:fill-white fill-black"
+            class="sheet-close-icon"
           >
             <path
               fill-rule="evenodd"
@@ -116,7 +152,7 @@
           </svg>
         </button>
       </div>
-      <div class="px-2 pt-4 h-[87.5%] flex flex-col items-center justify-start">
+      <div class="sheet-body">
         {@render body()}
       </div>
     </div>
