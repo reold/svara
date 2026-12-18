@@ -4,7 +4,6 @@
   import { onMount } from "svelte";
   import { config, useLibrary } from "../../storage.svelte";
   import { JioSaavnSource } from "../../source.svelte";
-  import { dataFetch, PROXY_URL } from "../../services.svelte";
   import { usePlayer, type TrackT } from "../../player.svelte";
   import { TabEnum, ViewInfo } from "../../store.svelte";
   import { showToast } from "../../lib/toast.svelte";
@@ -33,7 +32,6 @@
       playlists: [] as PlaylistT[],
     },
   });
-  let sessionToken = $config.connections.jiosaavn.data.token;
 
   let menuOpen = $state(false);
   let selectedId = $state<string | null>(null);
@@ -67,17 +65,7 @@
     if (!$config.connections.jiosaavn.active) {
       library.jiosaavn.show = false;
     } else {
-      await dataFetch(
-        `${PROXY_URL}${encodeURIComponent("https://stats.jiosaavn.com/stats.php?ctx=iphoneapp")}`,
-        JSON.stringify({
-          headers: {
-            Cookie: `ssid=did_v1_79D9162F-4F77-4B42-8D86-5EC214467860.1741341828.673173; _pl=iphoneapp-; I=REDACTED;`,
-            "User-Agent": "Saavn/9.16.1 (iPhone; iOS 18.4; Scale/3.00)",
-          },
-        }),
-      );
-
-      const data = await JioSaavnSource.helpers.fetchLibrary(sessionToken);
+      // JioSaavn library is local (playlists/liked/recent); no remote stats call.
     }
   });
 
