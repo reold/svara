@@ -56,10 +56,9 @@
           if (data == true) {
             staging.infoBuild.email = email;
             staging.phase = "password";
+            inputs.password.value = "";
           } else {
-            alert(
-              `The provided email address is not registered with JioSaavn! (${email})`
-            );
+            alert("Unable to continue with that email address.");
           }
           staging.loading = false;
         });
@@ -79,10 +78,9 @@
           .then((data) => {
             if (data == true) {
               staging.phase = "otp";
+              inputs.password.value = "";
             } else {
-              alert(
-                `The provided password is incorrect (${staging.infoBuild.email})`
-              );
+              alert("The provided password is incorrect.");
             }
             staging.loading = false;
           });
@@ -114,10 +112,11 @@
                 },
                 active: true,
               };
+
+              inputs.otp.value = "";
+              staging.infoBuild.sessionToken = "";
             } else {
-              alert(
-                `The provided otp is incorrect (${staging.infoBuild.email})`
-              );
+              alert("The provided OTP is incorrect.");
             }
             staging.loading = false;
           });
