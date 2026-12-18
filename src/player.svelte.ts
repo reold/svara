@@ -148,10 +148,17 @@ export const usePlayer = {
 
         img.addEventListener("load", async function () {
           try {
-            const ColorThiefMod = await import("colorthief");
-            // @ts-ignore
+            const ColorThiefMod = (await import("colorthief")) as unknown as {
+              default: new () => {
+                getColor: (
+                  source: HTMLImageElement,
+                  quality?: number,
+                ) => [number, number, number] | null;
+              };
+            };
             const colorThief = new ColorThiefMod.default();
-            const RGB: [number, number, number] = colorThief.getColor(img, 5);
+            const RGB = colorThief.getColor(img, 5);
+            if (!RGB) return;
             let HSL = colorHelpers.rgb.toHsl(...RGB);
 
             const secondary = colorHelpers.hsl.toHex(...HSL);
@@ -171,7 +178,9 @@ export const usePlayer = {
             setTimeout(() => {
               if (PlayerInfo.meta.id === trackId) PlayerInfo.colorFade = false;
             }, 4000);
-          } catch {}
+          } catch (err) {
+            console.error("Color extraction failed:", err);
+          }
         });
 
         img.crossOrigin = "Anonymous";

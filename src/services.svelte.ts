@@ -4,7 +4,6 @@ import type { DataConnection } from "peerjs";
 import { P2PInfo } from "./store.svelte";
 
 export const INTEGRATIONS_URL = "https://svara-integrations.vercel.app";
-// export const INTEGRATIONS_URL = "http://localhost:3000";
 export const PROXY_URL = `${INTEGRATIONS_URL}/api/proxy?url=`;
 
 export const dataFetch = async (
