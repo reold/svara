@@ -242,7 +242,7 @@
             </svg></button
           >
           <button
-            class="ctrl-btn disabled"
+            class="ctrl-btn {usePlayer.info.queue.length - 1 <= usePlayer.info.qi ? 'disabled' : ''}"
             disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
             onclick={() => {
               usePlayer.playback.next();
@@ -433,7 +433,7 @@
 
           <!-- previous -->
           <button
-            class="ctrl-btn-md disabled"
+            class="ctrl-btn-md {usePlayer.info.qi < 1 ? 'disabled' : ''}"
             aria-label="previous song"
             disabled={usePlayer.info.qi < 1}
             onclick={() => {
@@ -487,7 +487,7 @@
           >
           <!-- next -->
           <button
-            class="ctrl-btn-md disabled"
+            class="ctrl-btn-md {usePlayer.info.queue.length - 1 <= usePlayer.info.qi ? 'disabled' : ''}"
             aria-label="next song"
             disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
             onclick={() => {
@@ -596,6 +596,7 @@
   .ctrl-btn { padding: 0; margin: 0; grid-column: span 1; background: transparent; border: none; cursor: pointer; }
   .ctrl-btn.disabled { color: rgba(0,0,0,0.25); }
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
+  .ctrl-btn:not(.disabled) { color: #fff; font-weight: 700; }
   .ctrl-icon { width: 100%; height: 100%; margin-right: 1ch; }
   .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; transition: background-color 2.5s ease; }
   :global(.dark) .track-view { background: #000; }
@@ -628,9 +629,9 @@
   .ctrl-btn-sm { padding: 0; margin: 0; width: 1.5rem; background: transparent; border: none; cursor: pointer; }
   .ctrl-btn-sm.active { color: #8b5cf6; }
   :global(.dark) .ctrl-btn-sm.active { color: #7c3aed; }
-  .ctrl-btn-md { padding: 0; margin: 0; width: 2.3rem; height: 2.3rem; background: transparent; border: none; cursor: pointer; color: rgba(255,255,255,0.9); }
+  .ctrl-btn-md { padding: 0; margin: 0; width: 2.8rem; height: 2.8rem; background: transparent; border: none; cursor: pointer; color: rgba(255,255,255,0.9); }
   .ctrl-btn-md.disabled { color: rgba(255,255,255,0.3); cursor: default; }
-  .ctrl-btn-md:not(.disabled) { color: #fff; }
+  .ctrl-btn-md:not(.disabled) { color: #fff; font-weight: 800; }
   :global(.dark) .ctrl-btn-md.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn-lg { padding: 0.75rem; margin: 0; width: 4rem; height: 4rem; border-radius: 999px; background: transparent; color: #7c3aed; border: none; cursor: pointer; }
   :global(.dark) .ctrl-btn-lg { color: #8b5cf6; }
