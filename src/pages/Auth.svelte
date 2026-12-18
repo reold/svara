@@ -243,7 +243,6 @@
           autocomplete="current-password"
           inputmode="text"
           spellcheck="false"
-          aria-describedby="password-info"
           id="password-input"
           minlength="7"
           class="auth-input"
@@ -262,7 +261,7 @@
           type="text"
           id="otp-input"
           inputmode="numeric"
-          autocomplete="off"
+          autocomplete="one-time-code"
           aria-label="one-time password"
           pattern="\d*"
           maxlength="10"
@@ -295,8 +294,12 @@
           >
         </div>
       {/if}
+      {#if staging.phase === "complete"}
+        <!-- no continue button needed -->
+      {/if}
     </div>
 
+    {#if staging.phase !== "complete"}
     <button
       onclick={handleContinue}
       type="button"
@@ -324,6 +327,7 @@
 
       <span>continue</span>
     </button>
+    {/if}
     {#if staging.phase == "email" && staging.loading == false}
       <button
         transition:fade={{ duration: 500 }}
