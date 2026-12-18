@@ -25,7 +25,7 @@
     <h1
       class="ei-title"
     >
-      Svara AMMP
+      Svara — Advanced Mobile Music Player
     </h1>
   {/snippet}
   {#snippet body()}
@@ -36,7 +36,7 @@
       <p
         class="ei-body"
       >
-        Svara, formerly known as Cartier/Carter Manager, began as a passion
+        Svara, formerly known as Carter, began as a passion
         project by
         <strong>@reold</strong> to create a truly free alternative to music
         management. The inspiration came from the frustration sparked by
