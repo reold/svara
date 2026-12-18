@@ -15,6 +15,8 @@
 
   let { jamInfo = { create: true } } = $props();
 
+  let tailTab = $state("lyrics");
+
   let dragProg = $state({
     initial: 0,
     current: 0,
@@ -532,18 +534,67 @@
           </button>
         </div>
 
-        {#if usePlayer.info.meta.lyrics}
-          <Lyrics
-            color={usePlayer.info.meta.colors.primary}
-            secondary={usePlayer.info.meta.colors.secondary}
-            image={usePlayer.info.meta.img}
-            content={usePlayer.info.meta.lyrics.content}
-            bind:time={usePlayer.info.t}
-            handleSeek={(time: number) => {
-              usePlayer.info.audioElm.currentTime = time;
-            }}
-          />
-        {/if}
+        <div class="tail-tabs">
+          <button
+            class="tail-tab {tailTab === 'queue' ? 'active' : ''}"
+            onclick={() => (tailTab = 'queue')}
+          >
+            Queue
+          </button>
+          <button
+            class="tail-tab {tailTab === 'lyrics' ? 'active' : ''}"
+            onclick={() => (tailTab = 'lyrics')}
+          >
+            Lyrics
+          </button>
+        </div>
+
+        <div class="tail-content">
+          {#if tailTab === 'queue'}
+            <div class="tail-queue">
+              {#if usePlayer.info.queue.length === 0}
+                <p class="tail-empty">The queue is empty.</p>
+              {:else}
+                <ul class="tail-q-list">
+                  {#each usePlayer.info.queue as track, i (i)}
+                    <li class="tail-q-row {i === usePlayer.info.qi ? 'current' : ''}">
+                      <span class="tail-q-index">
+                        {i === usePlayer.info.qi ? '▶' : i + 1}
+                      </span>
+                      {#if track.meta?.img}
+                        <img src={track.meta.img} alt="" class="tail-q-cover" loading="lazy" />
+                      {/if}
+                      <div class="tail-q-info">
+                        <p class="tail-q-name">{@html track.meta?.title || 'Unknown'}</p>
+                        <p class="tail-q-artist">{@html track.meta?.artist || ''}</p>
+                      </div>
+                      <button
+                        class="tail-q-remove"
+                        aria-label="remove from queue"
+                        onclick={() => usePlayer.playback.removeFromQueue(i)}
+                      >
+                        ×
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+          {:else if usePlayer.info.meta.lyrics}
+            <Lyrics
+              color={usePlayer.info.meta.colors.primary}
+              secondary={usePlayer.info.meta.colors.secondary}
+              image={usePlayer.info.meta.img}
+              content={usePlayer.info.meta.lyrics.content}
+              bind:time={usePlayer.info.t}
+              handleSeek={(time: number) => {
+                usePlayer.info.audioElm.currentTime = time;
+              }}
+            />
+          {:else}
+            <p class="tail-empty">No lyrics available.</p>
+          {/if}
+        </div>
       </div>
     </div>
   {/if}
@@ -637,4 +688,27 @@
   :global(.dark) .ctrl-btn-lg { color: #8b5cf6; }
   .ctrl-icon { width: 100%; height: 100%; }
   .sheet-overlay { position: absolute; top: 0; height: 100dvh; width: 100%; background: transparent; z-index: 100; }
+
+  .tail-tabs { display: flex; gap: 0.5rem; width: 90%; max-width: 420px; margin: 1.25rem auto 0; padding: 0.25rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
+  :global(.dark) .tail-tabs { background: rgba(255,255,255,0.08); }
+  .tail-tab { flex: 1; border: none; border-radius: 999px; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; background: transparent; color: inherit; opacity: 0.6; }
+  .tail-tab.active { background: #7c3aed; color: #fff; opacity: 1; }
+  .tail-content { width: 100%; display: flex; flex-direction: column; align-items: center; margin-top: 0.75rem; padding-bottom: 2rem; }
+  .tail-queue { width: 95%; max-width: 480px; }
+  .tail-q-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.25rem; max-height: 40dvh; overflow-y: auto; overflow-x: hidden; }
+  .tail-q-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.08); }
+  :global(.dark) .tail-q-row { border-bottom-color: rgba(255,255,255,0.08); }
+  .tail-q-row.current { background: rgba(124,58,237,0.08); border-radius: 0.5rem; }
+  .tail-q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.5); flex-shrink: 0; }
+  :global(.dark) .tail-q-index { color: rgba(255,255,255,0.5); }
+  .tail-q-cover { width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
+  .tail-q-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .tail-q-name { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tail-q-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.dark) .tail-q-artist { color: rgba(255,255,255,0.55); }
+  .tail-q-remove { width: 1.9rem; height: 1.9rem; border: none; border-radius: 999px; background: rgba(0,0,0,0.06); color: #ef4444; cursor: pointer; font-size: 1.1rem; }
+  :global(.dark) .tail-q-remove { background: rgba(255,255,255,0.1); color: #f87171; }
+  .tail-empty { padding: 1rem 0; text-align: center; color: rgba(0,0,0,0.55); font-size: 0.875rem; }
+  :global(.dark) .tail-empty { color: rgba(255,255,255,0.55); }
+
 </style>
