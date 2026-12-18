@@ -110,7 +110,7 @@
   <ul class="lyrics-list" bind:this={container} onscroll={() => { if (!immersive) { immersive = true; } scrollTop = container.scrollTop; }}>
     {#each content as block, bi (bi)}
       {@const isCurrent = bi === activeIndex}
-      <li class="lyric-item" style={lineStyle(bi)}>
+      <li class="lyric-item" aria-current={isCurrent ? 'true' : undefined} style={lineStyle(bi)}>
         <button
           class="lyric-btn"
           id={isCurrent ? "current-lyric" : ""}

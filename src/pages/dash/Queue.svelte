@@ -35,7 +35,7 @@
         <p class="q-hint">Drag order with the arrows. Remove any track with the × button.</p>
         <ul class="q-list">
           {#each usePlayer.info.queue as track, i (i)}
-            <li class="q-row {i === usePlayer.info.qi ? 'current' : ''}">
+            <li class="q-row {i === usePlayer.info.qi ? 'current' : ''}" aria-current={i === usePlayer.info.qi ? 'true' : undefined}>
               <span class="q-index">
                 {#if i === usePlayer.info.qi}
                   <span class="q-playing" aria-label="now playing">▶</span>

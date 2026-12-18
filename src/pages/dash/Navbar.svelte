@@ -9,6 +9,7 @@
   {#each Object.keys(tab.views) as item}
     <button
       class="nav-btn {$ViewInfo.tab == item ? 'active' : ''}"
+      aria-current={$ViewInfo.tab == item ? 'page' : undefined}
       onclick={() => {
         switchView(item as TabEnum);
       }}
