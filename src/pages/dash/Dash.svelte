@@ -11,6 +11,7 @@
   import Queue from "./Queue.svelte";
 
   import { ViewInfo, TabEnum } from "../../store.svelte";
+  import { useLibrary, config } from "../../storage.svelte";
   import { hasOpenModal } from "../../App.svelte";
   import { stringHelpers } from "../../utils.svelte";
   import Lyrics from "./Lyrics.svelte";
@@ -22,6 +23,10 @@
   let loadingShared = $state(false);
   let trackViewEl: HTMLDivElement | undefined = $state();
   let previousTrackFocus: HTMLElement | null = $state(null);
+  let liked = $derived.by(() => {
+    void $config;
+    return useLibrary.liked.isLiked(usePlayer.info.meta.id);
+  });
 
   $effect(() => {
     if ($ViewInfo.sheets.track) {
@@ -388,19 +393,27 @@
                     meta: usePlayer.info.meta,
                     url: "",
                   };
-                const liked = useLibrary.liked.toggle(current as any);
+                const result = useLibrary.liked.toggle(current as any);
                 const { showToast } = await import("../../lib/toast.svelte");
                 showToast(
-                  liked ? "Liked" : "Removed like",
-                  liked ? usePlayer.info.meta.title : "",
+                  result ? "Liked" : "Removed like",
+                  result ? usePlayer.info.meta.title : "",
                   1500,
                   "check",
                 );
               }}
-              aria-label="like song"
-              class="icon-btn glass"
+              aria-label={liked ? "unlike song" : "like song"}
+              aria-pressed={liked}
+              class="icon-btn glass {liked ? 'liked' : ''}"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="header-icon">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill={liked ? 'currentColor' : 'none'}
+                stroke="currentColor"
+                stroke-width={liked ? 0 : 2}
+                class="header-icon"
+              >
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
             </button>
@@ -781,6 +794,7 @@
   .top-actions { display: flex; gap: 0.5rem; }
   .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }
   .icon-btn.glass { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; color: #111; background: rgba(255,255,255,0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+  .icon-btn.glass.liked { color: #ef4444; }
   :global(.dark) .icon-btn.glass { color: #fff; background: rgba(255,255,255,0.14); }
   .header-icon { width: 1.35rem; height: 1.35rem; }
   .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 8dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
