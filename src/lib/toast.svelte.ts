@@ -3,6 +3,7 @@ import { writable, get } from "svelte/store";
 export interface ToastItem {
   id: number;
   content: string;
+  emphasis?: string;
   icon?: "check" | "play" | "shuffle";
 }
 
@@ -16,6 +17,7 @@ if (!store) {
 }
 
 import type { Writable } from "svelte/store";
+
 export const toasts = store as Writable<ToastItem[]>;
 
 let counter = _w && typeof _w.__svaraToastCounter === "number" ? _w.__svaraToastCounter : 0;
@@ -23,12 +25,16 @@ if (_w) _w.__svaraToastCounter = counter;
 
 export function showToast(
   content: string,
+  emphasis: string = "",
   timeout: number = 2500,
   icon?: "check" | "play" | "shuffle",
 ): number {
   const id = ++counter;
   if (_w) _w.__svaraToastCounter = counter;
-  toasts.update((items) => [...items, { id, content, icon }]);
+  toasts.update((items) => [
+    ...items,
+    { id, content, emphasis: emphasis || undefined, icon },
+  ]);
 
   window.setTimeout(() => {
     removeToast(id);

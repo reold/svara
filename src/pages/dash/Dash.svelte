@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { fade, fly } from "svelte/transition";
   import JamEntry from "../JAMEntry.svelte";
 
@@ -264,11 +266,11 @@
                 class="player-title"
                 style="view-transition-name: player-title;"
               >
-                {@html usePlayer.info.meta.title}
+                {decodeHtml(usePlayer.info.meta.title)}
                 <span
                   class="player-artist"
                   style="view-transition-name: player-artist"
-                  >{@html usePlayer.info.meta.artist}</span
+                  >{decodeHtml(usePlayer.info.meta.artist)}</span
                 >
               </p></button
             >
@@ -363,9 +365,8 @@
                 const liked = useLibrary.liked.toggle(current as any);
                 const { showToast } = await import("../../lib/toast.svelte");
                 showToast(
-                  liked
-                    ? `Liked <i>${usePlayer.info.meta.title}</i>`
-                    : `Removed like`,
+                  liked ? "Liked" : "Removed like",
+                  liked ? usePlayer.info.meta.title : "",
                   1500,
                   "check",
                 );
@@ -419,14 +420,14 @@
         </div>
         <div class="track-info">
           <h1 class="track-title">
-            {@html usePlayer.info.meta.title}
+            {decodeHtml(usePlayer.info.meta.title)}
           </h1>
           <p class="track-artist" style="view-transition-name: player-artist">
-            {@html usePlayer.info.meta.artist}
+            {decodeHtml(usePlayer.info.meta.artist)}
           </p>
           <div class="track-meta">
             {#if usePlayer.info.meta.album}
-              <span class="meta-chip">{@html usePlayer.info.meta.album}</span>
+              <span class="meta-chip">{decodeHtml(usePlayer.info.meta.album)}</span>
             {/if}
             {#if usePlayer.info.queue.length > 0}
               <span class="meta-text">
@@ -651,8 +652,8 @@
                         <img src={track.meta.img} alt="" class="tail-q-cover" loading="lazy" />
                       {/if}
                       <div class="tail-q-info">
-                        <p class="tail-q-name">{@html track.meta?.title || 'Unknown'}</p>
-                        <p class="tail-q-artist">{@html track.meta?.artist || ''}</p>
+                        <p class="tail-q-name">{decodeHtml(track.meta?.title || 'Unknown')}</p>
+                        <p class="tail-q-artist">{decodeHtml(track.meta?.artist || '')}</p>
                       </div>
                       <button
                         class="tail-q-remove"

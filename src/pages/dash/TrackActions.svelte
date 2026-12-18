@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { onMount } from "svelte";
   import { ViewInfo } from "../../store.svelte";
   import { usePlayer } from "../../player.svelte";
@@ -29,7 +31,7 @@
   const handleAddToQueue = async () => {
     if (!track?.meta?.id) return;
     usePlayer.playback.appendQueue(track.meta, track.url);
-    showToast(`Added to queue: <i>${meta.title ?? "Song"}</i>`, 1500, "check");
+    showToast("Added to queue:", meta.title ?? "Song", 1500, "check");
     buzz();
     open = false;
   };
@@ -51,7 +53,7 @@
         });
       } else if (url) {
         await navigator.clipboard.writeText(url);
-        showToast("Link copied", 1500, "check");
+        showToast("Link copied", "", 1500, "check");
       }
     } catch {}
     open = false;
@@ -77,8 +79,8 @@
           </div>
         {/if}
         <div class="ta-head-text">
-          <p class="ta-head-title">{@html meta.title ?? "Song"}</p>
-          <p class="ta-head-sub">{@html meta.artist ?? ""}</p>
+          <p class="ta-head-title">{decodeHtml(meta.title ?? "Song")}</p>
+          <p class="ta-head-sub">{decodeHtml(meta.artist ?? "")}</p>
         </div>
       </div>
 

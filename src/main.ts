@@ -41,7 +41,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
       const notifyUpdate = async () => {
         try {
           const { showToast } = await import("./lib/toast.svelte");
-          showToast("Update available. Open Settings to update.", 8000);
+          showToast("Update available. Open Settings to update.", "", 8000);
         } catch {
           /* ignore */
         }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../lib/text";
+
   import { fly } from "svelte/transition";
   import { toasts } from "../lib/toast.svelte";
 </script>
@@ -27,7 +29,12 @@
           {/if}
         </span>
       {/if}
-      <div class="toast-content">{@html toast.content}</div>
+      <div class="toast-content">
+        {decodeHtml(toast.content)}
+        {#if toast.emphasis}
+          <i>{decodeHtml(toast.emphasis)}</i>
+        {/if}
+      </div>
     </div>
   {/each}
 </div>

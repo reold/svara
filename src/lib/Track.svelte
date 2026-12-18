@@ -4,6 +4,8 @@
 </script>
 
 <script lang="ts">
+  import { decodeHtml } from "./text";
+
   import { fade } from "svelte/transition";
   import { ShapesSolid } from "flowbite-svelte-icons";
 
@@ -363,14 +365,14 @@
       }}
     >
       <h2 class="track-title {playing ? 'playing' : ''}">
-        {@html track.title}
+        {decodeHtml(track.title)}
       </h2>
       <span class="track-meta-line">
         <span class="track-subtitle">
           {#if playing}
             <span class="playing-bars" aria-label="now playing"><i></i><i></i><i></i></span>
           {/if}
-          {@html track.subtitle}
+          {decodeHtml(track.subtitle)}
         </span>
         {#if chips.length > 0}
           <span class="track-chips">

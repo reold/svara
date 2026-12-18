@@ -3,6 +3,7 @@ import { dataFetch, PROXY_URL } from "./services.svelte";
 import type { TrackT } from "./player.svelte";
 import { AudioQuality } from "./library/constants";
 import { lazyProp } from "./utils.svelte";
+import { decodeHtml } from "./lib/text";
 
 const BaseSource = {
   host: "" as string,
@@ -77,10 +78,10 @@ JioSaavnSource.helpers.toTrackT = async (
   return {
     meta: {
       id: track.id,
-      title: track.title,
+      title: decodeHtml(track.title),
       img: track.image.replace("150x150", "500x500"),
-      artist: track.more_info.artistMap.primary_artists[0].name || "",
-      album: track.more_info.album || "",
+      artist: decodeHtml(track.more_info.artistMap.primary_artists[0].name || ""),
+      album: decodeHtml(track.more_info.album || ""),
       colors: { primary: "#7008e7", secondary: "#7008e7" },
       lyrics: { type: "plain", content: [], id: 0 },
     },

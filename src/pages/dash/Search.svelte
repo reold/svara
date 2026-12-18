@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { fade, fly } from "svelte/transition";
 
   import Track from "../../lib/Track.svelte";
@@ -298,8 +300,8 @@ import ActionSheet from "../../components/ActionSheet.svelte";
                 <img src={track.meta.img} alt="" class="sp-row-cover" />
               {/if}
               <div class="sp-row-info">
-                <p class="sp-row-title">{@html track.meta.title}</p>
-                <p class="sp-row-artist">{@html track.meta.artist}</p>
+                <p class="sp-row-title">{decodeHtml(track.meta.title)}</p>
+                <p class="sp-row-artist">{decodeHtml(track.meta.artist)}</p>
               </div>
             </button>
           {/each}
@@ -374,7 +376,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
                 compactTrack.meta,
                 compactTrack.url,
               );
-              showToast(`<i>${compactTrack.meta.title}</i><br/>added to queue`);
+              showToast("added to queue", compactTrack.meta.title);
             }}
           />
         {/await}

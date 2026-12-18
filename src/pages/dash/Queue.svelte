@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { onMount } from "svelte";
   import { ViewInfo } from "../../store.svelte";
   import { usePlayer } from "../../player.svelte";
@@ -45,8 +47,8 @@
                 <img src={track.meta.img} alt="" class="q-cover" loading="lazy" />
               {/if}
               <div class="q-info">
-                <p class="q-name">{@html track.meta?.title || "Unknown track"}</p>
-                <p class="q-artist">{@html track.meta?.artist || ""}</p>
+                <p class="q-name">{decodeHtml(track.meta?.title || "Unknown track")}</p>
+                <p class="q-artist">{decodeHtml(track.meta?.artist || "")}</p>
               </div>
               <div class="q-actions">
                 <button

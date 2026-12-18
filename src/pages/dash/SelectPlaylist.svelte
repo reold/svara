@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { onMount } from "svelte";
   import { useLibrary } from "../../storage.svelte";
   import type { TrackT } from "../../player.svelte";
@@ -84,12 +86,12 @@
         (item) => item?.meta?.id != track?.meta?.id,
       );
       useLibrary.playlist.remove(playlist.id, track.meta.id);
-      showToast(`Removed from <i>${playlist.title}</i>`, 1500, "check");
+      showToast("Removed from", playlist.title, 1500, "check");
     } else {
       playlist.selected = true;
       playlist.tracks = [...playlist.tracks, track];
       useLibrary.playlist.add(playlist.id, track);
-      showToast(`Added to <i>${playlist.title}</i>`, 1500, "check");
+      showToast("Added to", playlist.title, 1500, "check");
     }
     buzz();
   };
@@ -101,7 +103,7 @@
     }
     const name = query;
     useLibrary.playlist.create(name, "", [track]);
-    showToast(`Added to <i>${name}</i>`, 1500, "check");
+    showToast("Added to", name, 1500, "check");
     buzz();
     open = false;
   };
@@ -123,7 +125,7 @@
           {/if}
           <div class="sp-song-text">
             <span class="sp-overline">Add to playlist</span>
-            <p class="sp-song-title">{@html meta.title ?? "Song"}</p>
+            <p class="sp-song-title">{decodeHtml(meta.title ?? "Song")}</p>
           </div>
         </div>
         <button class="sp-close" aria-label="close" onclick={() => (open = false)}>

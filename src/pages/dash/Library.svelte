@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { decodeHtml } from "../../lib/text";
+
   import { onMount } from "svelte";
   import { config, useLibrary } from "../../storage.svelte";
   import { JioSaavnSource } from "../../source.svelte";
@@ -227,7 +229,8 @@
   const playPlaylist = (playlist: PlaylistT, shuffle: boolean) => {
     playTracks(playlist.tracks, shuffle);
     showToast(
-      `${shuffle ? "Shuffling" : "Playing"} <i>${playlist.title}</i>`,
+      shuffle ? "Shuffling" : "Playing",
+      playlist.title,
       1500,
       shuffle ? "shuffle" : "play",
     );
@@ -235,12 +238,12 @@
 
   const removeTrack = (playlistId: string, track: TrackT) => {
     useLibrary.playlist.remove(playlistId, track.meta.id);
-    showToast(`Removed <i>${track.meta.title}</i>`, 1500, "check");
+    showToast("Removed", track.meta.title, 1500, "check");
   };
 
   const queueTrack = async (track: TrackT) => {
     await usePlayer.playback.appendQueue(track.meta, track.url);
-    showToast(`Added to queue: <i>${track.meta.title}</i>`, 1500, "check");
+    showToast("Added to queue:", track.meta.title, 1500, "check");
   };
 
   const SWIPE_W = 92;
@@ -402,7 +405,7 @@
       return;
     }
     useLibrary.playlist.add(playlistId, asTrack);
-    showToast(`Added to <i>${playlist.title}</i>`, 1500, "check");
+    showToast("Added to", playlist.title, 1500, "check");
   };
 </script>
 
@@ -457,7 +460,7 @@
           disabled={selectedPlaylist.tracks.length === 0}
           onclick={async () => {
             await useLibrary.download.playlist(selectedPlaylist);
-            showToast(`Downloaded <i>${selectedPlaylist.title}</i>`, 1500, "check");
+            showToast("Downloaded", selectedPlaylist.title, 1500, "check");
           }}
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
@@ -507,8 +510,8 @@
                   <img src={track.meta.img} alt="" class="pl-track-cover" loading="lazy" />
                 {/if}
                 <div class="pl-track-info">
-                  <p class="pl-track-title">{@html track.meta.title}</p>
-                  <p class="pl-track-artist">{@html track.meta.artist}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
+                  <p class="pl-track-title">{decodeHtml(track.meta.title)}</p>
+                  <p class="pl-track-artist">{decodeHtml(track.meta.artist)}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
                 </div>
                 <span
                   class="pl-drag-handle"
@@ -569,8 +572,8 @@
                   <img src={track.meta.img} alt="" class="pl-track-cover" loading="lazy" />
                 {/if}
                 <div class="pl-track-info">
-                  <p class="pl-track-title">{@html track.meta.title}</p>
-                  <p class="pl-track-artist">{@html track.meta.artist}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
+                  <p class="pl-track-title">{decodeHtml(track.meta.title)}</p>
+                  <p class="pl-track-artist">{decodeHtml(track.meta.artist)}{track.meta.album ? ` · ${track.meta.album}` : ""}</p>
                 </div>
               </div>
             </li>
@@ -706,8 +709,8 @@
                   <img src={track.image} alt="" class="add-cover" loading="lazy" />
                 {/if}
                 <div class="add-info">
-                  <p class="add-name">{@html track.title}</p>
-                  <p class="add-artist">{@html track.subtitle || track.more_info?.album || ""}</p>
+                  <p class="add-name">{decodeHtml(track.title)}</p>
+                  <p class="add-artist">{decodeHtml(track.subtitle || track.more_info?.album || "")}</p>
                 </div>
                 <button
                   class="add-btn {exists ? 'exists' : ''}"
