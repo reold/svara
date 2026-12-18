@@ -488,11 +488,14 @@ export default defineConfig(({ mode }) => {
           importScripts: ["force-update.js"],
           runtimeCaching: [
             {
-              urlPattern: /\.(?:png|svg|ico|webp)$/i,
+              urlPattern: ({ url }: any) =>
+                url.origin === self.location.origin &&
+                /\.(?:png|svg|ico|webp)$/i.test(url.pathname),
               handler: "NetworkFirst",
               options: {
                 cacheName: "svara-images",
                 networkTimeoutSeconds: 3,
+                cacheableResponse: { statuses: [200] },
                 expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 },
               },
             },

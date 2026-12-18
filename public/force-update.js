@@ -2,10 +2,11 @@
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = "svara-v11";
       const keys = await caches.keys();
       await Promise.all(
-        keys.filter((key) => !key.includes(keep)).map((key) => caches.delete(key))
+        keys
+          .filter((key) => !key.includes("svara"))
+          .map((key) => caches.delete(key))
       );
     })()
   );
