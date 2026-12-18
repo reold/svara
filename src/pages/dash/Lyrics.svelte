@@ -37,6 +37,7 @@
   let container = $state({} as HTMLUListElement);
   let immersive = $state(false);
   let scrollTop = $state(0);
+  let prevActiveIndex = $state(-1);
 
   let activeIndex = $derived(
     content.findIndex(
@@ -48,6 +49,8 @@
 
   $effect(() => {
     if (immersive) return;
+    if (activeIndex === prevActiveIndex) return;
+    prevActiveIndex = activeIndex;
     time;
     const lyricEle = document.getElementById("current-lyric");
 
