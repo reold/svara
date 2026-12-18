@@ -146,19 +146,28 @@ export const usePlayer = {
         const img = new Image();
         const trackId = meta.id;
 
-        img.addEventListener("load", async function () {
-          try {
-            const ColorThiefMod = (await import("colorthief")) as unknown as {
-              default: new () => {
-                getColor: (
-                  source: HTMLImageElement,
-                  quality?: number,
-                ) => [number, number, number] | null;
+        img.addEventListener(
+          "load",
+          async function () {
+            if (PlayerInfo.meta.id !== trackId) return;
+            try {
+              const ColorThiefMod = (await import("colorthief")) as unknown as {
+                default: new () => {
+                  getColor: (
+                    source: HTMLCanvasElement | HTMLImageElement,
+                    quality?: number,
+                  ) => [number, number, number] | null;
+                };
               };
-            };
-            const colorThief = new ColorThiefMod.default();
-            const RGB = colorThief.getColor(img, 5);
-            if (!RGB) return;
+              const canvas = document.createElement("canvas");
+              canvas.width = 50;
+              canvas.height = 50;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) return;
+              ctx.drawImage(img, 0, 0, 50, 50);
+              const colorThief = new ColorThiefMod.default();
+              const RGB = colorThief.getColor(canvas, 5);
+              if (!RGB) return;
             let HSL = colorHelpers.rgb.toHsl(...RGB);
 
             const secondary = colorHelpers.hsl.toHex(...HSL);
@@ -181,7 +190,17 @@ export const usePlayer = {
           } catch (err) {
             console.error("Color extraction failed:", err);
           }
-        });
+        },
+          { once: true },
+        );
+
+        img.addEventListener(
+          "error",
+          () => {
+            /* ignore */
+          },
+          { once: true },
+        );
 
         img.crossOrigin = "Anonymous";
         img.src = PlayerInfo.meta.img;
