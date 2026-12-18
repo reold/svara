@@ -36,12 +36,15 @@ JioSaavnSource.headers = {
   // "ssid=did_v1_79D9162F-4F77-4B42-8D86-5EC214467860.1741341828.673173; _pl=iphoneapp-",
 };
 
+let forgePromise: Promise<any> | null = null;
+const getForge = () => (forgePromise ??= import("node-forge").then((m) => m.default));
+
 JioSaavnSource.helpers.decryptURL = async (
   encryptedMediaUrl: string,
 ): Promise<{ quality: string; url: string }[]> => {
   if (!encryptedMediaUrl) return [];
 
-  const crypto = (await import("node-forge")).default;
+  const crypto = await getForge();
   const key = "38346591";
   const iv = "00000000";
   const encrypted = crypto.util.decode64(encryptedMediaUrl);

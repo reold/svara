@@ -78,7 +78,7 @@ export function lazyProp(
   obj: object,
   key: string,
   factory: () => any,
-  { enumerable = true, writable = false } = {},
+  { enumerable = false, writable = false } = {},
 ) {
   Object.defineProperty(obj, key, {
     configurable: true,

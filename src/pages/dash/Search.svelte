@@ -351,35 +351,37 @@ import ActionSheet from "../../components/ActionSheet.svelte";
       {/each}
     {:else if searchOpts.kind == "track"}
       {#each searchRes.songs.results || [] as track, ti (track.id)}
-        {#await JioSaavnSource.helpers.toTrackT(track)}
-          <div class="skeleton-row" style="animation-delay: {ti * 50}ms;" role="button"></div>
-        {:then compactTrack}
-          <Track
-            {track}
-            chips={[
-              track.language,
-              formatDuration((track as any).duration),
-            ]}
-            playing={usePlayer.info.meta.id == track.id}
-            onPlay={async () => {
-              usePlayer.playback.play(compactTrack.meta, compactTrack.url);
-            }}
-            onMoreActions={() => {
-              $ViewInfo.sheets.actions = true;
-              $ViewInfo.select.track = {
-                ...compactTrack,
-                perma_url: track.perma_url,
-              };
-            }}
-            onQueue={async () => {
-              await usePlayer.playback.appendQueue(
-                compactTrack.meta,
-                compactTrack.url,
-              );
-              showToast("added to queue", compactTrack.meta.title);
-            }}
-          />
-        {/await}
+        <Track
+          {track}
+          chips={[
+            track.language,
+            formatDuration((track as any).duration),
+          ]}
+          playing={usePlayer.info.meta.id == track.id}
+          onPlay={async () => {
+            const compactTrack = await JioSaavnSource.helpers.toTrackT(track);
+            if (!compactTrack) return;
+            usePlayer.playback.play(compactTrack.meta, compactTrack.url);
+          }}
+          onMoreActions={async () => {
+            const compactTrack = await JioSaavnSource.helpers.toTrackT(track);
+            if (!compactTrack) return;
+            $ViewInfo.sheets.actions = true;
+            $ViewInfo.select.track = {
+              ...compactTrack,
+              perma_url: track.perma_url,
+            };
+          }}
+          onQueue={async () => {
+            const compactTrack = await JioSaavnSource.helpers.toTrackT(track);
+            if (!compactTrack) return;
+            await usePlayer.playback.appendQueue(
+              compactTrack.meta,
+              compactTrack.url,
+            );
+            showToast("added to queue", compactTrack.meta.title);
+          }}
+        />
       {/each}
     {/if}
   {:else}
