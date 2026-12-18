@@ -49,7 +49,10 @@
         }
 
         const email = inputs.email.value;
-        if (email.length < 2) return;
+        if (email.length < 2) {
+          alert("Please enter a valid email address.");
+          return;
+        }
 
         staging.loading = true;
         masterServices.auth.validateEmail(email).then((data) => {
@@ -60,6 +63,9 @@
           } else {
             alert("Unable to continue with that email address.");
           }
+        }).catch(() => {
+          alert("Unable to validate that email address.");
+        }).finally(() => {
           staging.loading = false;
         });
         break;
