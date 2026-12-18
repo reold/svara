@@ -498,7 +498,7 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
-        registerType: "autoUpdate",
+        registerType: "prompt",
         strategies: "generateSW",
         devOptions: {
           enabled: false,

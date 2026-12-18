@@ -25,22 +25,11 @@ const app = mount(App, {
   target: document.getElementById("app")!,
 });
 
-// Emergency rolling-release mode: always check for and activate the newest build.
+// Register the service worker in production only.
+// Check for updates silently; never reload without the user's consent.
 // Only register in production; dev has no sw.js and returns index.html (MIME error).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   const base = import.meta.env.BASE_URL;
-  let reloading = false;
-  let hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // First install after a force update: no need to reload again.
-    if (!hadController) {
-      hadController = true;
-      return;
-    }
-    if (reloading) return;
-    reloading = true;
-    window.location.reload();
-  });
 
   const register = async () => {
     try {
@@ -48,14 +37,39 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
         `${base}sw.js?v=${__SW_BUILD__}`,
         { scope: base, updateViaCache: "none" }
       );
+
+      const notifyUpdate = async () => {
+        try {
+          const { showToast } = await import("./lib/toast.svelte");
+          showToast("Update available. Open Settings to update.", 8000);
+        } catch {
+          /* ignore */
+        }
+      };
+
+      // Surface an already-waiting update (e.g. after a previous check).
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        notifyUpdate();
+      }
+
+      reg.addEventListener("updatefound", () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener("statechange", () => {
+          if (
+            installing.state === "installed" &&
+            navigator.serviceWorker.controller
+          ) {
+            notifyUpdate();
+          }
+        });
+      });
+
       const check = () => reg.update().catch(() => {});
       check();
-      setInterval(check, 30_000);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") check();
       });
-      window.addEventListener("focus", check);
-      window.addEventListener("online", check);
     } catch {
       /* ignore */
     }
