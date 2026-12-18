@@ -802,7 +802,7 @@
   .track-info { width: 90%; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
   .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
   :global(.dark) .track-title { text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-  .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+  .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; min-width: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
   :global(.dark) .track-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.58); }
   :global(.dark) .track-artist { color: rgba(255,255,255,0.65); }
   .track-meta { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
