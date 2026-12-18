@@ -170,7 +170,7 @@ export const usePlayer = {
             PlayerInfo.colorFade = true;
             setTimeout(() => {
               if (PlayerInfo.meta.id === trackId) PlayerInfo.colorFade = false;
-            }, 2500);
+            }, 4000);
           } catch {}
         });
 

@@ -744,8 +744,8 @@
   .track-view-inner { position: relative; z-index: 1; }
   .layer-old { opacity: 0; }
   .layer-new { opacity: 1; }
-  .track-view.fading .layer-old { animation: trackFadeOut 2.5s ease forwards; }
-  .track-view.fading .layer-new { animation: trackFadeIn 2.5s ease forwards; }
+  .track-view.fading .layer-old { animation: trackFadeOut 4s ease forwards; }
+  .track-view.fading .layer-new { animation: trackFadeIn 4s ease forwards; }
   @keyframes trackFadeOut { from { opacity: 1; } to { opacity: 0; } }
   @keyframes trackFadeIn { from { opacity: 0; } to { opacity: 1; } }
   :global(.dark) .track-view { background: #000; }

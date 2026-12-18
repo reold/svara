@@ -30,7 +30,7 @@
       prevColor = color;
       prevSecondary = secondary;
       fading = false;
-    }, 2500);
+    }, 4000);
   });
 
   let previousLyricEle = $state();
@@ -133,8 +133,8 @@
   .lyrics-tint { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lyr-secondary) 80%, transparent), color-mix(in srgb, var(--lyr-color) 95%, transparent)); }
   .layer-old { opacity: 0; }
   .layer-new { opacity: 1; }
-  .lyrics-backdrop.fading .layer-old { animation: lyrFadeOut 2.5s ease forwards; }
-  .lyrics-backdrop.fading .layer-new { animation: lyrFadeIn 2.5s ease forwards; }
+  .lyrics-backdrop.fading .layer-old { animation: lyrFadeOut 4s ease forwards; }
+  .lyrics-backdrop.fading .layer-new { animation: lyrFadeIn 4s ease forwards; }
   @keyframes lyrFadeOut { from { opacity: 1; } to { opacity: 0; } }
   @keyframes lyrFadeIn { from { opacity: 0; } to { opacity: 1; } }
   .lyrics-title { position: relative; font-size: 1.25rem; }
