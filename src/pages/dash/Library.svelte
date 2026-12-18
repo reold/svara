@@ -416,7 +416,7 @@
   };
 </script>
 
-<div class="library" style="display: {$ViewInfo.tab == TabEnum.library ? 'flex' : 'none'};">
+<div class="library" style="display: {$ViewInfo.tab == TabEnum.library ? 'block' : 'none'};">
   {#if selectedPlaylist}
     <div class="pl-detail" onscroll={(e) => (parallax = e.currentTarget.scrollTop)}>
       <div class="pl-splash">
