@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
           short_name: "Svara",
           description: "An advanced mobile music player by Reold",
           theme_color: "#000000",
-          background_color: "#ffffff",
+          background_color: "#000000",
 
           start_url: `${base}#dash`,
           scope: `${base}`,
