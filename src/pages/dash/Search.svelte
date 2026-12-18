@@ -221,15 +221,11 @@ import ActionSheet from "../../components/ActionSheet.svelte";
       type="text"
       class="search-input {showClearText ? 'w90' : 'w95'}"
       placeholder="find songs & playlists"
-      onkeyup={(e: KeyboardEvent) => {
+      onkeydown={(e: KeyboardEvent) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+      oninput={(e: Event) => {
         const target = e.target as HTMLInputElement;
-        if (e.key == "Enter") {
-          target.blur();
-          return;
-        }
-
-        target.value = target.value.replace(/[^a-zA-Z0-9 '-]/g, "");
-
         searchOpts.text = target.value.trim();
 
         if (searchOpts.text == "") {
