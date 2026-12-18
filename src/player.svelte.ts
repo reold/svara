@@ -39,6 +39,7 @@ const PlayerInfo = $state({
   audioElm: new Audio(),
   prevColors: { primary: "#7008e7", secondary: "#7008e7" },
   colorFade: false,
+  lyricsLoading: false,
   meta: {
     id: "",
     title: "Nothing playing",
@@ -278,6 +279,7 @@ export const usePlayer = {
     },
 
     loadLyrics: () => {
+      PlayerInfo.lyricsLoading = true;
       const metaTitle = PlayerInfo.meta.title
         ? PlayerInfo.meta.title.trim().toLowerCase()
         : "";
@@ -297,6 +299,7 @@ export const usePlayer = {
         .then((data) => {
           if (!Array.isArray(data) || data.length === 0) {
             console.warn("No lyrics found.");
+            PlayerInfo.lyricsLoading = false;
             return;
           }
 
@@ -306,6 +309,7 @@ export const usePlayer = {
           );
           if (validCandidates.length === 0) {
             console.warn("No candidates with synced lyrics found.");
+            PlayerInfo.lyricsLoading = false;
             return;
           }
 
@@ -434,8 +438,12 @@ export const usePlayer = {
             content: lyricsContent,
             id: bestCandidate.id,
           };
+          PlayerInfo.lyricsLoading = false;
         })
-        .catch((err) => console.error("Lyrics fetch failed:", err));
+        .catch((err) => {
+          console.error("Lyrics fetch failed:", err);
+          PlayerInfo.lyricsLoading = false;
+        });
     },
 
     pause: () => {

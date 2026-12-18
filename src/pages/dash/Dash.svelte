@@ -675,6 +675,7 @@
               secondary={usePlayer.info.meta.colors.secondary}
               image={usePlayer.info.meta.img}
               content={usePlayer.info.meta.lyrics.content}
+              loading={usePlayer.info.lyricsLoading}
               bind:time={usePlayer.info.t}
               handleSeek={(time: number) => {
                 usePlayer.info.audioElm.currentTime = time;

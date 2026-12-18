@@ -6,6 +6,7 @@
     image = "",
     time = $bindable(0),
     handleSeek,
+    loading = false,
   }: {
     content: { time: number; text: string }[];
     time: number;
@@ -13,6 +14,7 @@
     secondary?: string;
     image?: string;
     handleSeek: (time: number) => void;
+    loading?: boolean;
   } = $props();
 
   let prevColor = $state(color);
@@ -110,8 +112,12 @@
       </li>
     {:else}
       <li class="lyric-empty">
-        Currently not available. You can contribute lyrics through
-        <a class="lyric-link" href="https://lrclib.net/" target="_blank">LRCLIB</a>
+        {#if loading}
+          <span class="lyric-spinner" aria-label="loading lyrics"></span>
+        {:else}
+          Currently not available. You can contribute lyrics through
+          <a class="lyric-link" href="https://lrclib.net/" target="_blank">LRCLIB</a>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -139,8 +145,10 @@
     mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
   .lyric-item { transition: opacity 320ms ease, filter 320ms ease, transform 320ms ease; will-change: opacity, filter, transform; }
   .lyric-btn { margin: 0; padding: 0; text-align: center; color: inherit; line-height: 1.5; font-size: clamp(1.5rem, 6.6dvw, 1.9rem); font-weight: 600; background: transparent; border: none; cursor: pointer; width: 100%; overflow-wrap: anywhere; }
-  .lyric-empty { color: rgba(0,0,0,0.8); text-align: center; }
+  .lyric-empty { color: rgba(0,0,0,0.8); text-align: center; min-height: 40dvh; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
   :global(.dark) .lyric-empty { color: rgba(255,255,255,0.5); }
+  .lyric-spinner { width: 2rem; height: 2rem; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: lyric-spin 0.8s linear infinite; }
+  @keyframes lyric-spin { to { transform: rotate(360deg); } }
   .lyric-link { color: #2563eb; }
   :global(.dark) .lyric-link { color: #60a5fa; }
   .lyric-link::after { content: " ↗"; }
