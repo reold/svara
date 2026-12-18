@@ -358,9 +358,9 @@
         }
       }}
     >
-      <h2 class="track-title {playing ? 'playing' : ''}">
+      <p class="track-title {playing ? 'playing' : ''}">
         {decodeHtml(track.title)}
-      </h2>
+      </p>
       <span class="track-meta-line">
         <span class="track-subtitle">
           {#if playing}

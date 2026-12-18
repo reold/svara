@@ -5,7 +5,7 @@
   let { tab, switchView } = $props();
 </script>
 
-<div class="navbar" transition:fly={{ duration: 500, y: 100 }}>
+<nav class="navbar" aria-label="primary navigation" transition:fly={{ duration: 500, y: 100 }}>
   {#each Object.keys(tab.views) as item}
     <button
       class="nav-btn {$ViewInfo.tab == item ? 'active' : ''}"
@@ -24,7 +24,7 @@
       {item}</button
     >
   {/each}
-</div>
+</nav>
 
 <style>
   .navbar {

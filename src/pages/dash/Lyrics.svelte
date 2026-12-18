@@ -94,9 +94,9 @@
     </div>
   </div>
 
-  <h3 class="lyrics-title">
+  <h2 class="lyrics-title">
     Lyrics <span class="powered-badge">Powered by LRCLIB</span>
-  </h3>
+  </h2>
 
   <ul class="lyrics-list" bind:this={container}>
     {#each content as block, bi (bi)}

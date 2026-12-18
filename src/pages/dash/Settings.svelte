@@ -82,7 +82,7 @@
   <header class="settings-head">
     <span class="title-row">
       <CogSolid class="cog-icon" />
-      <span class="settings-title">Settings</span>
+      <h2 class="settings-title">Settings</h2>
     </span>
     <p class="settings-sub">Preferences, connections and app info</p>
   </header>

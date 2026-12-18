@@ -6,7 +6,7 @@
 
 <Sheet bind:visible id="entry">
   {#snippet title()}
-    <h1 class="entry-title">Install Svara</h1>
+    <h2 class="entry-title">Install Svara</h2>
   {/snippet}
   {#snippet body()}
     <p class="entry-text">

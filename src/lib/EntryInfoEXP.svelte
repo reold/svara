@@ -1,5 +1,5 @@
 <div class="entry-info">
-  <h1 class="entry-info-title">Svara AMMP</h1>
+  <h2 class="entry-info-title">Svara AMMP</h2>
   <p class="entry-info-sub">
     A mobile-first music player built for delivering quality sound.
   </p>
