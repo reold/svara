@@ -10,10 +10,6 @@
   import Track from "../../lib/Track.svelte";
   import Sheet from "../../components/Sheet.svelte";
   import {
-    DotsHorizontalOutline,
-    ShareNodesSolid,
-    DownloadSolid,
-    FileCopySolid,
     RectangleListSolid,
     ShapesSolid,
   } from "flowbite-svelte-icons";
@@ -33,7 +29,6 @@
     },
   });
 
-  let menuOpen = $state(false);
   let selectedId = $state<string | null>(null);
   let parallax = $state(0);
 
@@ -756,19 +751,6 @@
   .title-row { display: inline-flex; gap: 0.5rem; align-items: center; }
   .title-icon { width: 1.5rem; height: 1.5rem; }
   .font-bold { font-weight: 700; }
-  .menu-wrap { position: relative; }
-  .menu-trigger { padding: 0; border: none; background: transparent; cursor: pointer; }
-  .menu-icon { width: 1.5rem; height: 1.5rem; }
-  .menu-panel {
-    position: absolute; right: 0; top: 100%;
-    background: #fff; border: 1px solid rgba(0,0,0,0.1); border-radius: 0.5rem;
-    display: flex; flex-direction: column; min-width: 8rem; z-index: 10;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  }
-  :global(.dark) .menu-panel { background: #1f2937; border-color: rgba(255,255,255,0.1); }
-  .menu-item { display: flex; gap: 0.5rem; align-items: center; padding: 0.5rem 0.75rem; border: none; background: transparent; cursor: pointer; color: #000; text-align: left; }
-  :global(.dark) .menu-item { color: #fff; }
-  .menu-item-icon { width: 1.25rem; height: 1.25rem; }
   .playlist-list { display: flex; flex-direction: column-reverse; }
 
   /* Playlist detail screen */
