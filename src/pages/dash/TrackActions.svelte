@@ -44,6 +44,11 @@
 
   const handleShare = async () => {
     const url = track?.perma_url ?? "";
+    if (!url) {
+      showToast("No share link", "", 1500, "check");
+      open = false;
+      return;
+    }
     try {
       if (navigator.share) {
         await navigator.share({
@@ -61,7 +66,11 @@
   };
 
   const handleOpenSource = () => {
-    if (track?.perma_url) window.open(track.perma_url, "_blank");
+    if (track?.perma_url) {
+      window.open(track.perma_url, "_blank");
+    } else {
+      showToast("No source link", "", 1500, "check");
+    }
     open = false;
   };
 </script>
