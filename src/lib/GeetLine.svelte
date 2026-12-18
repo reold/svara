@@ -24,8 +24,8 @@
     }
   }}
 >
-  <button class="geet-btn-add">+</button>
-  <button class="geet-btn-add">dup</button>
+  <button class="geet-btn-add" onclick={(e) => e.stopPropagation()}>+</button>
+  <button class="geet-btn-add" onclick={(e) => e.stopPropagation()}>dup</button>
 
   {#if editMode}
     <input
@@ -37,5 +37,5 @@
   {:else}
     <span>{block.t != -1 ? block.t : ""}</span>{block.content}
   {/if}
-  <button class="geet-btn-del">delete</button>
+  <button class="geet-btn-del" onclick={(e) => e.stopPropagation()}>delete</button>
 </li>
