@@ -356,7 +356,7 @@
   .kind-btn.active { background: #7c3aed; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
   :global(.dark) .kind-btn.active { background: #8b5cf6; color: #fff; }
   .skeleton-row { width: 100%; height: calc(var(--spacing, 0.25rem) * 18); padding-left: 0.375rem; color: #000; overflow: hidden; display: flex; flex-direction: row; border-top: 1px solid rgba(0,0,0,0.05); background: linear-gradient(to right, #52525b, #71717a); animation: pulse 1s infinite; }
-  :global(.dark) .skeleton-row { color: #fff; border-top-color: rgba(255,255,255,0.05); }
+  :global(.dark) .skeleton-row { color: #fff; border-top-color: rgba(255,255,255,0.05); background: linear-gradient(to right, #27272a, #3f3f46); }
   .empty-state { padding: 0 0.5rem; }
   .empty-title { color: #000; font-weight: 600; text-align: center; margin-top: 1em; margin-bottom: 0.5rem; font-size: 1.25rem; border-bottom: 1px solid rgba(0,0,0,0.1); }
   :global(.dark) .empty-title { color: #fff; border-bottom-color: rgba(255,255,255,0.1); }
