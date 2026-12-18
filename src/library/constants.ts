@@ -1,4 +1,4 @@
-export const enum AudioQuality {
+export enum AudioQuality {
   Q12 = "12kbps",
   Q48 = "48kbps",
   Q96 = "96kbps",
