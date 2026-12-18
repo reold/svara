@@ -90,9 +90,11 @@
 
     if (!tab.views[name].component) {
       tab.loading = true;
-      tab.views[name].component = await tab.views[name].loader();
-      // tab.views[name].component = await import(tab.views[name].url);
-      tab.loading = false;
+      try {
+        tab.views[name].component = await tab.views[name].loader();
+      } finally {
+        tab.loading = false;
+      }
     }
 
     $ViewInfo.tab = name;

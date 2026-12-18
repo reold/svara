@@ -180,6 +180,8 @@
   </div>
 {:then PageComponent}
   <PageComponent.default {...props} />
+{:catch}
+  <p>Failed to load page.</p>
 {/await}
 
 <style>
