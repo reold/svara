@@ -42,6 +42,8 @@ export let config = writable({
 
   library: {
     playlists: [],
+    recentlyPlayed: [],
+    liked: [],
   },
 } as {
   version: number;
@@ -72,6 +74,8 @@ export let config = writable({
       tracks: TrackT[];
       download: DownloadStatus;
     }[];
+    recentlyPlayed: TrackT[];
+    liked: TrackT[];
   };
 });
 
@@ -258,6 +262,81 @@ export const useLibrary = {
           ),
         },
       }));
+    },
+  },
+  recent: {
+    getAll: () => get(config).library.recentlyPlayed ?? [],
+    add: (track: TrackT) => {
+      const list = get(config).library.recentlyPlayed ?? [];
+      const filtered = list.filter((t) => t?.meta?.id !== track?.meta?.id);
+      const next = [track, ...filtered].slice(0, 50);
+      config.update((prev) => ({
+        ...prev,
+        library: { ...prev.library, recentlyPlayed: next },
+      }));
+    },
+    clear: () => {
+      config.update((prev) => ({
+        ...prev,
+        library: { ...prev.library, recentlyPlayed: [] },
+      }));
+    },
+  },
+  liked: {
+    getAll: () => get(config).library.liked ?? [],
+    isLiked: (id: string) =>
+      (get(config).library.liked ?? []).some((t) => t?.meta?.id === id),
+    toggle: (track: TrackT) => {
+      const list = get(config).library.liked ?? [];
+      const exists = list.some((t) => t?.meta?.id === track?.meta?.id);
+      const next = exists
+        ? list.filter((t) => t?.meta?.id !== track?.meta?.id)
+        : [track, ...list];
+      config.update((prev) => ({
+        ...prev,
+        library: { ...prev.library, liked: next },
+      }));
+      return !exists;
+    },
+  },
+  download: {
+    playlist: async (playlist: any) => {
+      try {
+        const fileHandle = await opfs.app.getFileHandle(
+          `playlists/${playlist.id}.json`,
+          { create: true },
+        );
+        const writable = await fileHandle.createWritable();
+        await writable.write(JSON.stringify(playlist));
+        await writable.close();
+        // mark downloaded
+        const playlists = get(config).library.playlists;
+        config.update((prev) => ({
+          ...prev,
+          library: {
+            ...prev.library,
+            playlists: playlists.map((p) =>
+              p.id === playlist.id ? { ...p, download: DownloadStatus.COMPLETE } : p
+            ),
+          },
+        }));
+      } catch (e) {
+        console.error("download failed", e);
+      }
+    },
+    downloadedTracks: () => {
+      const playlists = get(config).library.playlists ?? [];
+      const downloaded = playlists.filter((p) => p.download === DownloadStatus.COMPLETE);
+      const seen = new Set<string>();
+      const tracks: TrackT[] = [];
+      for (const p of downloaded) {
+        for (const t of p.tracks ?? []) {
+          if (!t?.meta?.id || seen.has(t.meta.id)) continue;
+          seen.add(t.meta.id);
+          tracks.push(t);
+        }
+      }
+      return tracks;
     },
   },
 };

@@ -129,6 +129,12 @@ export const usePlayer = {
 
       const previousColors = PlayerInfo.meta.colors;
       PlayerInfo.meta = { ...PlayerInfo.meta, ...meta, colors: previousColors };
+      // Track recently played (best-effort, lazy import to avoid circular deps).
+      try {
+        const { useLibrary } = await import("./storage.svelte");
+        useLibrary.recent.add({ meta, url } as any);
+      } catch {}
+
 
       // set color meta
       {

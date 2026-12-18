@@ -51,6 +51,10 @@
     library.carter.playlists.find((p) => p.id === selectedId) ?? null,
   );
 
+  let likedTracks = $derived.by(() => { $config; return useLibrary.liked.getAll(); });
+  let recentTracks = $derived.by(() => { $config; return useLibrary.recent.getAll(); });
+  let downloadedTracks = $derived.by(() => { $config; return useLibrary.download.downloadedTracks(); });
+
   let addOpen = $state(false);
   let addQuery = $state("");
   let addLoading = $state(false);
@@ -448,6 +452,20 @@
         </button>
         <button
           class="pl-play-fab"
+          aria-label="download playlist"
+          title="Download"
+          disabled={selectedPlaylist.tracks.length === 0}
+          onclick={async () => {
+            await useLibrary.download.playlist(selectedPlaylist);
+            showToast(`Downloaded <i>${selectedPlaylist.title}</i>`, 1500, "check");
+          }}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button
+          class="pl-play-fab"
           aria-label="play playlist"
           title="Play"
           disabled={selectedPlaylist.tracks.length === 0}
@@ -588,6 +606,48 @@
     </div>
   {:else}
     <div class="library-inner">
+      {#if likedTracks.length > 0}
+        <div class="header-row">
+          <p class="title"><span class="title-row"><span class="font-bold">Liked songs</span></span></p>
+        </div>
+        <ul class="playlist-list">
+          {#each likedTracks as track, i (track.meta.id + "-" + i)}
+            <Track
+              track={{ title: track.meta.title, subtitle: track.meta.artist, image: track.meta.img }}
+              onPlay={() => usePlayer.playback.play(track.meta, track.url)}
+            />
+          {/each}
+        </ul>
+      {/if}
+
+      {#if recentTracks.length > 0}
+        <div class="header-row">
+          <p class="title"><span class="title-row"><span class="font-bold">Recently played</span></span></p>
+        </div>
+        <ul class="playlist-list">
+          {#each recentTracks as track, i (track.meta.id + "-" + i)}
+            <Track
+              track={{ title: track.meta.title, subtitle: track.meta.artist, image: track.meta.img }}
+              onPlay={() => usePlayer.playback.play(track.meta, track.url)}
+            />
+          {/each}
+        </ul>
+      {/if}
+
+      {#if downloadedTracks.length > 0}
+        <div class="header-row">
+          <p class="title"><span class="title-row"><span class="font-bold">Downloaded</span></span></p>
+        </div>
+        <ul class="playlist-list">
+          {#each downloadedTracks as track, i (track.meta.id + "-" + i)}
+            <Track
+              track={{ title: track.meta.title, subtitle: track.meta.artist, image: track.meta.img }}
+              onPlay={() => usePlayer.playback.play(track.meta, track.url)}
+            />
+          {/each}
+        </ul>
+      {/if}
+
       <div class="header-row">
         <p class="title">
           <span class="title-row">
