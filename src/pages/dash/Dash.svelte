@@ -775,12 +775,12 @@
   .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
   :global(.dark) .track-title { text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
   .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
-  :global(.dark) .track-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  :global(.dark) .track-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.58); }
   :global(.dark) .track-artist { color: rgba(255,255,255,0.65); }
   .track-meta { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
   .meta-chip { font-size: 0.7rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgba(0,0,0,0.08); color: rgba(0,0,0,0.65); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.dark) .meta-chip { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
-  .meta-text { font-size: 0.72rem; color: rgba(0,0,0,0.5); }
+  .meta-text { font-size: 0.72rem; color: rgba(0,0,0,0.58); }
   :global(.dark) .meta-text { color: rgba(255,255,255,0.5); }
   .seek-wrap-inner { width: 95dvw; cursor: pointer; }
   .seek-bar { height: 0.3125rem; width: 95dvw; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; position: relative; transition: transform 200ms; }
@@ -791,14 +791,14 @@
   .time-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.875rem; width: 95dvw; margin-top: 0.25rem; }
   .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: 95dvw; margin-top: 0.75rem; }
   .ctrl-btn-sm { padding: 0; margin: 0; width: 1.5rem; background: transparent; border: none; cursor: pointer; }
-  .ctrl-btn-sm.active { color: #8b5cf6; }
+  .ctrl-btn-sm.active { color: #7c3aed; }
   :global(.dark) .ctrl-btn-sm.active { color: #7c3aed; }
   .ctrl-btn-md { padding: 0; margin: 0; width: 2.8rem; height: 2.8rem; background: transparent; border: none; cursor: pointer; color: rgba(255,255,255,0.9); }
   .ctrl-btn-md.disabled { color: rgba(255,255,255,0.3); cursor: default; }
   .ctrl-btn-md:not(.disabled) { color: #fff; font-weight: 800; }
   :global(.dark) .ctrl-btn-md.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn-lg { padding: 0.75rem; margin: 0; width: 4rem; height: 4rem; border-radius: 999px; background: transparent; color: #7c3aed; border: none; cursor: pointer; }
-  :global(.dark) .ctrl-btn-lg { color: #8b5cf6; }
+  :global(.dark) .ctrl-btn-lg { color: #7c3aed; }
   .ctrl-icon { width: 100%; height: 100%; }
   .sheet-overlay { position: absolute; top: 0; height: 100dvh; width: 100%; background: transparent; z-index: 100; }
 
@@ -812,12 +812,12 @@
   .tail-q-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.08); }
   :global(.dark) .tail-q-row { border-bottom-color: rgba(255,255,255,0.08); }
   .tail-q-row.current { background: rgba(124,58,237,0.08); border-radius: 0.5rem; }
-  .tail-q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.5); flex-shrink: 0; }
+  .tail-q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.58); flex-shrink: 0; }
   :global(.dark) .tail-q-index { color: rgba(255,255,255,0.5); }
   .tail-q-cover { width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
   .tail-q-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
   .tail-q-name { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
-  :global(.dark) .tail-q-name { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  :global(.dark) .tail-q-name { text-shadow: 0 1px 2px rgba(0,0,0,0.58); }
   .tail-q-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.15); }
   :global(.dark) .tail-q-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
   :global(.dark) .tail-q-artist { color: rgba(255,255,255,0.55); }

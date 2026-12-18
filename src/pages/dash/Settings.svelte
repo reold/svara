@@ -200,7 +200,7 @@
   :global(.dark) .settings-sub { color: rgba(255,255,255,0.55); }
   .settings-scroll { flex: 1; overflow-y: auto; padding-bottom: 22dvh; display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem; }
   .section { display: flex; flex-direction: column; gap: 0.4rem; }
-  .section-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(0,0,0,0.5); padding: 0 0.25rem; }
+  .section-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(0,0,0,0.58); padding: 0 0.25rem; }
   :global(.dark) .section-label { color: rgba(255,255,255,0.5); }
   .card { background: rgba(0,0,0,0.04); border-radius: 0.75rem; overflow: hidden; }
   :global(.dark) .card { background: rgba(255,255,255,0.06); }

@@ -138,19 +138,19 @@
   .je-username-server { color: #f87171; }
   .je-username-user { color: #c084fc; }
   .je-sticky { position: sticky; top: 0; display: flex; flex-direction: row; justify-content: flex-end; border-bottom: none; width: 100%; height: 5dvh; }
-  .je-muted-inline { color: rgba(0,0,0,0.5); }
+  .je-muted-inline { color: rgba(0,0,0,0.58); }
   :global(.dark) .je-muted-inline { color: rgba(255,255,255,0.5); }
-  .je-muted { color: rgba(0,0,0,0.5); }
+  .je-muted { color: rgba(0,0,0,0.58); }
   :global(.dark) .je-muted { color: rgba(255,255,255,0.5); }
-  .je-muted-sm { color: rgba(0,0,0,0.5); font-size: 0.875rem; }
+  .je-muted-sm { color: rgba(0,0,0,0.58); font-size: 0.875rem; }
   :global(.dark) .je-muted-sm { color: rgba(255,255,255,0.5); }
   .je-title { color: #000; user-select: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80dvw; }
   :global(.dark) .je-title { color: #fff; }
   .je-sub { color: #000; font-size: 0.875rem; user-select: none; }
   :global(.dark) .je-sub { color: #fff; }
   .je-warn { color: #ef4444; font-size: 0.75rem; }
-  .je-logo { color: #8b5cf6; aspect-ratio: 1; padding: 0.1em; height: 2em; display: inline-block; }
-  .je-btn-create { color: #fff; background: #8b5cf6; border-radius: 0.375rem; font-weight: 700; user-select: none; padding: 0.25rem 0.5rem; border: none; cursor: pointer; }
+  .je-logo { color: #7c3aed; aspect-ratio: 1; padding: 0.1em; height: 2em; display: inline-block; }
+  .je-btn-create { color: #fff; background: #7c3aed; border-radius: 0.375rem; font-weight: 700; user-select: none; padding: 0.25rem 0.5rem; border: none; cursor: pointer; }
   .je-btn-create:disabled { filter: brightness(0.75); }
   .je-input-row { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; }
   .je-input-row-wide { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; width: 95dvw; background: #ef4444; }

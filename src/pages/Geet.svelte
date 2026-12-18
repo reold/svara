@@ -153,7 +153,7 @@
 </script>
 
 <style>
-  .geet-title { padding: 10px 0 0 0.5rem; background: #8b5cf6; font-weight: 900; }
+  .geet-title { padding: 10px 0 0 0.5rem; background: #7c3aed; font-weight: 900; }
   .geet-btn { background: rgba(255,255,255,0.1); color: #60a5fa; border: none; padding: 0.25rem 0.5rem; cursor: pointer; border-radius: 0.25rem; }
   .geet-root { display: flex; flex-direction: column; gap: 0.25rem; align-items: center; background: rgba(255,255,255,0.1); color: #fff; }
   .geet-card { position: relative; background: rgba(139,92,246,0.75); max-height: 90dvh; width: 100%; }

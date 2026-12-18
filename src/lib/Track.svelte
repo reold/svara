@@ -406,7 +406,7 @@
   }
   .swipe-action-layer.active { opacity: 1; }
   .swipe-action-layer.armed { background: #6d28d9; }
-  :global(.dark) .swipe-action-layer { background: #8b5cf6; }
+  :global(.dark) .swipe-action-layer { background: #7c3aed; }
   :global(.dark) .swipe-action-layer.armed { background: #7c3aed; }
   .swipe-action-btn {
     width: 92px;
@@ -466,7 +466,7 @@
   }
   .track-title { font-weight: 600; font-size: 0.95rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .track-title.playing { color: #7c3aed; }
-  :global(.dark) .track-title.playing { color: #8b5cf6; }
+  :global(.dark) .track-title.playing { color: #7c3aed; }
   .track-meta-line { display: flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%; }
   .track-subtitle {
     font-weight: 400; font-size: 0.75rem;
@@ -495,7 +495,7 @@
     border: none; background: transparent; cursor: pointer;
   }
   :global(.dark) .more-btn { color: #fff; }
-  .more-icon { width: 1.35em; height: 1.35em; stroke: rgba(0,0,0,0.45); }
+  .more-icon { width: 1.35em; height: 1.35em; stroke: rgba(0,0,0,0.6); }
   :global(.dark) .more-icon { stroke: rgba(255,255,255,0.45); }
   .icon-10 { width: 2rem; height: 2rem; color: rgba(0,0,0,0.4); }
   :global(.dark) .icon-10 { color: rgba(255,255,255,0.4); }

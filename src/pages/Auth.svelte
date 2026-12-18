@@ -130,14 +130,14 @@
 
 <style>
   .auth-root { width: 100%; height: 100dvh; padding-top: 10px; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background-size: 40px 40px; background-image: radial-gradient(circle, #fff 1px, rgba(0,0,0,0) 1px); }
-  .auth-card { width: 90%; max-width: 30rem; background: #fff; color: #000; border-radius: 0.375rem; padding: 0.625rem; box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+  .auth-card { width: 90%; max-width: 30rem; background: #fff; color: #000; border-radius: 0.375rem; padding: 0.625rem; box-shadow: 0 0 0 1px rgba(0,0,0,0.58); }
   :global(.dark) .auth-card { background: #000; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.5); }
   .auth-header { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 2ch; position: relative; }
   .auth-sub { font-size: 0.75rem; position: absolute; left: 0; }
   .logo-sm { width: 5dvh; height: 5dvh; }
   .logo-jio { width: 5dvh; height: 5dvh; fill: #000; }
   :global(.dark) .logo-jio { fill: #fff; }
-  .divider { height: 1px; width: 100%; background: rgba(0,0,0,0.5); margin: 1ch 0; }
+  .divider { height: 1px; width: 100%; background: rgba(0,0,0,0.58); margin: 1ch 0; }
   :global(.dark) .divider { background: rgba(255,255,255,0.5); }
   .auth-title { font-size: 1.875rem; font-weight: 700; margin-top: 2ch; }
   .auth-desc { margin-top: -0.125rem; color: rgba(0,0,0,0.75); }
@@ -147,17 +147,17 @@
   .auth-link::after { content: " ↗"; }
   .text-sm { font-size: 0.875rem; }
   .input-wrap { position: relative; margin-top: 4ch; }
-  .auth-input { padding: 0.625rem 0.625rem 0.625rem 0.625rem; padding-top: 1rem; width: 100%; font-size: 16px; color: #000; background: transparent; border-radius: 0.5rem; outline: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+  .auth-input { padding: 0.625rem 0.625rem 0.625rem 0.625rem; padding-top: 1rem; width: 100%; font-size: 16px; color: #000; background: transparent; border-radius: 0.5rem; outline: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.58); }
   :global(.dark) .auth-input { color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.5); }
   .auth-input:focus { box-shadow: 0 0 0 2px #2563eb; }
   .auth-label { position: absolute; font-size: 0.875rem; color: rgba(0,0,0,0.75); transition: all 300ms; transform: translateY(-1rem) scale(0.85); padding: 0 0.375rem; top: 0.5rem; left: 0.25rem; z-index: 10; transform-origin: left; background: #fff; }
   :global(.dark) .auth-label { color: rgba(255,255,255,0.75); background: #000; }
-  .profile-card { box-shadow: 0 0 0 1px rgba(0,0,0,0.5); margin-bottom: 1ch; padding: 0.25rem; border-radius: 0.375rem; }
+  .profile-card { box-shadow: 0 0 0 1px rgba(0,0,0,0.58); margin-bottom: 1ch; padding: 0.25rem; border-radius: 0.375rem; }
   :global(.dark) .profile-card { box-shadow: 0 0 0 1px rgba(255,255,255,0.5); }
   .font-bold { font-weight: 700; }
   .status-badge { font-size: 0.75rem; background: #ca8a04; color: #fff; padding: 0.25rem; border-radius: 0.375rem; }
   :global(.dark) .status-badge { background: #eab308; color: #000; }
-  .uid-badge { font-size: 0.625rem; background: rgba(0,0,0,0.5); color: #fff; padding: 0.125rem; }
+  .uid-badge { font-size: 0.625rem; background: rgba(0,0,0,0.58); color: #fff; padding: 0.125rem; }
   :global(.dark) .uid-badge { background: rgba(255,255,255,0.5); color: #000; }
   .btn-primary { width: 100%; font-size: 0.875rem; background: #2563eb; color: #fff; border-radius: 0.5rem; margin-top: 0.625rem; padding: 0.5rem; border: none; cursor: pointer; }
   :global(.dark) .btn-primary { background: #3b82f6; color: #000; }

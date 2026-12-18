@@ -249,7 +249,7 @@
   .sp-search { flex: none; display: flex; align-items: center; gap: 0.55rem; height: 3rem; padding: 0 0.8rem; margin-bottom: 0.65rem; border-radius: 1rem; background: rgba(0, 0, 0, 0.06); border: 1.5px solid transparent; transition: border-color 150ms, background-color 150ms; }
   .sp-search:focus-within { border-color: #7c3aed; background: rgba(124, 58, 237, 0.06); }
   :global(.dark) .sp-search { background: rgba(255, 255, 255, 0.08); }
-  :global(.dark) .sp-search:focus-within { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.12); }
+  :global(.dark) .sp-search:focus-within { border-color: #7c3aed; background: rgba(139, 92, 246, 0.12); }
   .sp-search-icon { width: 1.15rem; height: 1.15rem; flex: none; color: rgba(0, 0, 0, 0.45); }
   :global(.dark) .sp-search-icon { color: rgba(255, 255, 255, 0.5); }
   .sp-search-input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; box-shadow: none; border-radius: 0; padding: 0; background: transparent; font-size: 16px; color: #000; }
@@ -266,7 +266,7 @@
   :global(.dark) .sp-new:active { background: rgba(139, 92, 246, 0.24); }
   .sp-new-icon { width: 2.1rem; height: 2.1rem; flex: none; display: grid; place-items: center; border-radius: 999px; background: #7c3aed; color: #fff; }
   .sp-new-icon svg { width: 1.05rem; height: 1.05rem; }
-  :global(.dark) .sp-new-icon { background: #8b5cf6; }
+  :global(.dark) .sp-new-icon { background: #7c3aed; }
   .sp-new-label { flex: 1; min-width: 0; font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sp-item { width: 100%; min-height: 4rem; flex: none; display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0.6rem; border: none; border-radius: 1rem; background: transparent; color: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; transition: background-color 160ms, transform 150ms; }
   .sp-item:active { background: rgba(0, 0, 0, 0.05); transform: scale(0.985); }
@@ -285,7 +285,7 @@
   .sp-check svg { width: 0.95rem; height: 0.95rem; }
   :global(.dark) .sp-check { border-color: rgba(255, 255, 255, 0.3); }
   .sp-check.on { background: #7c3aed; border-color: #7c3aed; color: #fff; animation: check-pop 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-  :global(.dark) .sp-check.on { background: #8b5cf6; border-color: #8b5cf6; }
+  :global(.dark) .sp-check.on { background: #7c3aed; border-color: #7c3aed; }
   @keyframes check-pop {
     0% { transform: scale(0.65); }
     60% { transform: scale(1.12); }

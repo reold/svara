@@ -64,8 +64,8 @@
   :global(.dark) .subtitle { color: #fff; }
   .btn-row { display: flex; flex-direction: row; gap: 0.5rem; margin-top: 1ch; }
   .btn-install { background: #4ade80; color: #000; border-radius: 0.375rem; margin-top: 5ch; font-weight: 600; padding: 0.25rem 0.75rem; border: none; cursor: pointer; }
-  .btn-more { background: rgba(0,0,0,0.5); color: #60a5fa; border-radius: 0.375rem; margin-top: 5ch; font-weight: 600; padding: 0.25rem 0.75rem; border: none; cursor: pointer; }
-  :global(.dark) .btn-more { background: rgba(0,0,0,0.5); color: #60a5fa; }
+  .btn-more { background: rgba(0,0,0,0.58); color: #60a5fa; border-radius: 0.375rem; margin-top: 5ch; font-weight: 600; padding: 0.25rem 0.75rem; border: none; cursor: pointer; }
+  :global(.dark) .btn-more { background: rgba(0,0,0,0.58); color: #60a5fa; }
   .footnote {
     font-family: ui-monospace, monospace; width: 100%; font-size: 0.875rem; text-align: center;
     position: absolute; bottom: 0; color: #f4f4f5;

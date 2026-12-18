@@ -88,7 +88,7 @@
   .q-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.1); }
   :global(.dark) .q-row { border-bottom-color: rgba(255,255,255,0.1); }
   .q-row.current { background: rgba(124,58,237,0.08); border-radius: 0.5rem; }
-  .q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.5); flex-shrink: 0; }
+  .q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.58); flex-shrink: 0; }
   :global(.dark) .q-index { color: rgba(255,255,255,0.5); }
   .q-playing { color: #7c3aed; font-size: 0.7rem; }
   .q-cover { width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }

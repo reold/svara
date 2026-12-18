@@ -88,7 +88,7 @@
   }
 
   :global(.dark) .toast-icon {
-    background: #8b5cf6;
+    background: #7c3aed;
   }
 
   .toast-icon svg {

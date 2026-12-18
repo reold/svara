@@ -40,7 +40,7 @@
   :global(.dark) .entry-info { background: linear-gradient(to bottom, #581c87, #000); }
   .entry-info-title { width: 100%; text-align: center; place-content: center; font-size: 1.875rem; font-weight: 900; color: #fff; }
   .entry-info-sub { font-size: 1.125rem; color: #fff; }
-  .entry-info-body { color: rgba(255,255,255,0.5); font-size: 0.875rem; max-height: 65dvh; overflow-y: auto; }
+  .entry-info-body { color: rgba(255,255,255,0.75); font-size: 0.875rem; max-height: 65dvh; overflow-y: auto; }
   .entry-info-btns { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; margin-top: 1ch; width: 100%; }
   .entry-info-btn { background: rgba(0,0,0,0.1); color: #3b82f6; font-weight: 500; border-radius: 0.375rem; padding: 0.25rem 0.5rem; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5ch; }
   .gh-icon { width: 1em; height: 1em; display: inline; margin-right: 1ch; fill: #fff; }

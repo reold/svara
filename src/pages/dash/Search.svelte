@@ -412,12 +412,12 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   :global(.dark) .search-bar { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
   .search-icon { height: 1.3em; max-width: 5%; color: #71717a; }
   .search-icon.loading { animation: pulse 1s infinite; color: #7c3aed; stroke-width: 2; }
-  :global(.dark) .search-icon.loading { color: #8b5cf6; }
+  :global(.dark) .search-icon.loading { color: #7c3aed; }
   .search-input { background: transparent; border: none; outline: none; box-shadow: none; border-radius: 0.375rem; padding: 0; height: 100%; color: #000; text-align: left; }
   :global(.dark) .search-input { color: #fff; }
   .search-input.w90 { width: 90%; }
   .search-input.w95 { width: 95%; }
-  .search-input::placeholder { color: rgba(0,0,0,0.5); }
+  .search-input::placeholder { color: rgba(0,0,0,0.58); }
   :global(.dark) .search-input::placeholder { color: rgba(255,255,255,0.5); }
   .clear-btn { padding: 0; margin: 0; height: 75%; max-width: 5%; background: transparent; border: none; cursor: pointer; }
   .clear-icon { height: 1.3em; color: #71717a; }
@@ -429,7 +429,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   .kind-btn { padding: 0 0.75rem; font-size: 0.75rem; font-weight: 600; height: 1.85rem; border-radius: 999px; border: none; background: transparent; cursor: pointer; color: rgba(0,0,0,0.65); }
   :global(.dark) .kind-btn { color: rgba(255,255,255,0.65); }
   .kind-btn.active { background: #7c3aed; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
-  :global(.dark) .kind-btn.active { background: #8b5cf6; color: #fff; }
+  :global(.dark) .kind-btn.active { background: #7c3aed; color: #fff; }
   .skeleton-row { width: 100%; height: calc(var(--spacing, 0.25rem) * 18); padding-left: 0.375rem; color: #000; overflow: hidden; display: flex; flex-direction: row; border-top: 1px solid rgba(0,0,0,0.05); background: linear-gradient(to right, #52525b, #71717a); animation: pulse 1s infinite; }
   :global(.dark) .skeleton-row { color: #fff; border-top-color: rgba(255,255,255,0.05); background: linear-gradient(to right, #27272a, #3f3f46); }
   .empty-state { padding: 0 0.5rem; }
@@ -461,7 +461,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   .sp-list { display: flex; flex-direction: column; max-height: 50dvh; overflow-y: auto; }
   .sp-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.25rem; border: none; border-bottom: 1px solid rgba(0,0,0,0.06); background: transparent; cursor: pointer; text-align: left; color: inherit; width: 100%; }
   :global(.dark) .sp-row { border-bottom-color: rgba(255,255,255,0.06); }
-  .sp-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.45); flex-shrink: 0; }
+  .sp-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.6); flex-shrink: 0; }
   :global(.dark) .sp-index { color: rgba(255,255,255,0.45); }
   .sp-row-cover { width: 2.4rem; height: 2.4rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
   .sp-row-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }

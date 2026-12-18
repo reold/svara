@@ -184,7 +184,7 @@
 
 <style>
   .app-loading { z-index: 0; height: 100dvh; width: 100%; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2.5dvw; color: #000; background: rgba(255,255,255,0.5); backdrop-filter: blur(4px) brightness(0.5); }
-  :global(.dark) .app-loading { color: #fff; background: rgba(0,0,0,0.5); }
+  :global(.dark) .app-loading { color: #fff; background: rgba(0,0,0,0.58); }
   .app-logo { height: 30dvh; width: 30dvh; animation: pulse 2s infinite; }
   .app-loading-title { font-size: 1.5rem; font-weight: 500; text-align: center; margin-top: 2rem; }
   .app-spinner { width: 1em; height: 1em; margin-right: 0.5rem; animation: spin 0.75s linear infinite; display: inline; }

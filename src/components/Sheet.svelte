@@ -149,7 +149,7 @@
   .sheet-panel.half { height: 50vh; }
   :global(.dark) .sheet-panel { background: rgba(24,24,27,0.85); }
   .sheet-handle-wrap { margin-top: 1vh; width: 100%; height: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .sheet-handle { background: rgba(0,0,0,0.5); width: 5ch; height: 100%; border-radius: 9999px; }
+  .sheet-handle { background: rgba(0,0,0,0.58); width: 5ch; height: 100%; border-radius: 9999px; }
   :global(.dark) .sheet-handle { background: rgba(255,255,255,0.5); }
   .sheet-title-row { width: 100%; display: flex; flex-direction: row; justify-content: center; height: 7.5%; margin-top: 5%; position: relative; border-bottom: 1px solid rgba(0,0,0,0.25); font-size: 1.5rem; font-weight: 900; }
   :global(.dark) .sheet-title-row { border-bottom-color: rgba(255,255,255,0.25); }

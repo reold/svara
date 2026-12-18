@@ -38,7 +38,7 @@
   .nav-btn { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: transparent; border: none; cursor: pointer; color: #000; }
   :global(.dark) .nav-btn { color: #fff; }
   .nav-btn.active { color: #7c3aed; font-weight: 500; }
-  :global(.dark) .nav-btn.active { color: #8b5cf6; }
+  :global(.dark) .nav-btn.active { color: #7c3aed; }
   .nav-icon { width: 2rem; height: 2rem; }
   .nav-icon.filled { fill: currentColor; }
   .nav-icon.outlined { stroke: currentColor; stroke-width: 1.5px; fill: none; }

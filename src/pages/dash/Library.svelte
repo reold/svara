@@ -746,7 +746,7 @@
   .pl-splash-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.15), transparent 35%, rgba(0,0,0,0.7)); }
   .pl-back { position: absolute; top: 0.75rem; left: 0.75rem; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 999px; border: none; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,0.35); backdrop-filter: blur(10px); cursor: pointer; }
   .pl-back svg { width: 1.35rem; height: 1.35rem; }
-  .pl-splash-info { position: absolute; left: 1rem; right: 9.4rem; bottom: 1rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+  .pl-splash-info { position: absolute; left: 1rem; right: 9.4rem; bottom: 1rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.58); }
   .pl-splash-title { font-size: 1.5rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pl-splash-meta { font-size: 0.8125rem; opacity: 0.9; }
   .pl-play-fab { position: absolute; right: 1rem; bottom: 0.8rem; width: 4.25rem; height: 4.25rem; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.22); color: #fff; backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,0.25); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms, background-color 150ms; }
@@ -759,7 +759,7 @@
   .pl-edit-fab:active { transform: scale(0.93); background: rgba(255,255,255,0.32); }
   .pl-edit-fab.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
   :global(.dark) .pl-edit-fab { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.26); }
-  :global(.dark) .pl-edit-fab.active { background: #8b5cf6; border-color: #8b5cf6; }
+  :global(.dark) .pl-edit-fab.active { background: #7c3aed; border-color: #7c3aed; }
   .pl-dock { position: fixed; left: 50%; margin-left: calc(min(100vw, 420px) / 2 - 1rem); transform: translateX(-100%); bottom: calc(10.75dvh + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; pointer-events: none; z-index: 30; transition: bottom 200ms; }
   .pl-dock.raised { bottom: calc(19.75dvh + env(safe-area-inset-bottom)); }
   .pl-dock-panel { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.4rem; border-radius: 1.25rem; background: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.7); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
@@ -777,7 +777,7 @@
   .pl-swipe-layer { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: flex-end; background: #7c3aed; opacity: 0; transition: opacity 120ms linear; }
   .pl-swipe-layer.active { opacity: 1; }
   .pl-swipe-layer.armed { background: #6d28d9; }
-  :global(.dark) .pl-swipe-layer { background: #8b5cf6; }
+  :global(.dark) .pl-swipe-layer { background: #7c3aed; }
   :global(.dark) .pl-swipe-layer.armed { background: #7c3aed; }
   .pl-swipe-btn { width: 92px; height: 100%; padding: 0 0.5rem; border: none; background: transparent; color: #fff; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
   .pl-swipe-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
@@ -785,7 +785,7 @@
   .pl-track.dragging { transition: none; }
   :global(.dark) .pl-track { background: #000; border-bottom-color: rgba(255,255,255,0.08); }
   @media (prefers-reduced-motion: reduce) { .pl-track { transition: none; } }
-  .pl-track-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.45); flex-shrink: 0; }
+  .pl-track-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.6); flex-shrink: 0; }
   :global(.dark) .pl-track-index { color: rgba(255,255,255,0.45); }
   .pl-track-cover { width: 2.6rem; height: 2.6rem; border-radius: 0.45rem; object-fit: cover; flex-shrink: 0; }
   .pl-track-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
@@ -798,7 +798,7 @@
   .pl-remove-btn { width: 1.55rem; height: 1.55rem; flex: none; padding: 0; display: grid; place-items: center; border-radius: 999px; border: none; background: #ef4444; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms; }
   .pl-remove-btn:active { transform: scale(0.9); }
   .pl-remove-btn svg { width: 0.85rem; height: 0.85rem; }
-  .pl-drag-handle { flex: none; width: 2.1rem; height: 2.6rem; display: grid; place-items: center; color: rgba(0,0,0,0.38); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .pl-drag-handle { flex: none; width: 2.1rem; height: 2.6rem; display: grid; place-items: center; color: rgba(0,0,0,0.5); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .pl-drag-handle:active { cursor: grabbing; color: rgba(0,0,0,0.6); }
   .pl-drag-handle svg { width: 1.35rem; height: 1.35rem; }
   :global(.dark) .pl-drag-handle { color: rgba(255,255,255,0.4); }
