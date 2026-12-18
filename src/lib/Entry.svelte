@@ -2,6 +2,31 @@
   import Sheet from "../components/Sheet.svelte";
 
   let { visible = $bindable(false) } = $props();
+
+  let deferredPrompt: any = null;
+  let canInstall = $state(false);
+  let isIOS = $state(false);
+
+  $effect(() => {
+    if (typeof window === "undefined") return;
+    isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const handler = (e: any) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      canInstall = true;
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  });
+
+  async function install() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    canInstall = false;
+    visible = false;
+  }
 </script>
 
 <Sheet bind:visible id="entry">
@@ -10,13 +35,19 @@
   {/snippet}
   {#snippet body()}
     <p class="entry-text">
-      Connect your music profiles to get your recommendations and listings.
-
+      Install Svara for a faster, app-like experience.
       <span class="entry-muted">
-        <br />Supported platforms include Spotify, JioSaavn. This feature is in
-        development and might not work as expected right now.
+        <br />JioSaavn connection is in development.
       </span>
     </p>
+
+    {#if canInstall}
+      <button class="entry-btn primary" onclick={install}>Install</button>
+    {:else if isIOS}
+      <p class="entry-text">
+        Tap Share, then "Add to Home Screen" to install.
+      </p>
+    {/if}
 
     <button
       class="entry-btn secondary"
@@ -37,4 +68,5 @@
   .entry-btn { border-radius: 0.375rem; padding: 0.25rem 0.5rem; width: 95dvw; margin-top: 0.5rem; border: none; cursor: pointer; }
   .entry-btn.secondary { background: rgba(0,0,0,0.1); color: #000; }
   :global(.dark) .entry-btn.secondary { background: rgba(255,255,255,0.1); color: #fff; }
+  .entry-btn.primary { background: #7c3aed; color: #fff; }
 </style>
