@@ -114,7 +114,7 @@
     </section>
 
     <section class="section">
-      <p class="section-label">Interactives</p>
+      <p class="section-label">Interactive</p>
       <div class="card">
         <button class="row-btn" onclick={() => { $ViewInfo.sheets.jam = true; }}>
           <span class="row-icon jam-icon" aria-hidden="true">

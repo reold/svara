@@ -389,7 +389,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
     <div class="empty-state">
       <h1 class="empty-title">🎶 Search for Music!</h1>
       <p class="empty-text">
-        Find for your favorite songs, playlists, artists and more!
+        Find your favorite songs, playlists, artists and more!
         {#if $config.connections.jiosaavn.active}
           <span>
             Svara is connected with <b>{$config.connections.jiosaavn.data.meta?.firstname}'s</b>

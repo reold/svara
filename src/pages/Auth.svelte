@@ -183,7 +183,7 @@
   >
     <div class="auth-header">
       <p class="auth-sub">
-        Svara-JioSaavn Authenticator<br />developmental beta
+        Svara-JioSaavn Authenticator<br />development beta
       </p>
       <SvaraLogo class="logo-sm" />
       <svg

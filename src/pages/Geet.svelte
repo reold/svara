@@ -42,7 +42,7 @@
   <title>Geet Builder - Svara</title>
 </svelte:head>
 
-<h1 class="geet-title">Geet Builder(Standalone)</h1>
+<h1 class="geet-title">Geet Builder (Standalone)</h1>
 {#if cSource.length == 0}
   <textarea
     placeholder="enter raw lyrics to start with"

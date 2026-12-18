@@ -20,7 +20,7 @@
       <h1 class="title">Svara.</h1>
     </div>
     <h2 class="subtitle">
-      Blazingly performant, light-weight, feature loaded music application for
+      Blazingly performant, lightweight, feature-rich music application for
       all your needs.
     </h2>
     <div class="btn-row">
