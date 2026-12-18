@@ -51,6 +51,7 @@
           text: `${meta.title ?? "Song"} — ${meta.artist ?? ""}`,
           url,
         });
+        showToast("Shared", meta.title ?? "Song", 1500, "check");
       } else if (url) {
         await navigator.clipboard.writeText(url);
         showToast("Link copied", "", 1500, "check");

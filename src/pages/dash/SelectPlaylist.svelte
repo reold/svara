@@ -98,6 +98,7 @@
 
   const handleNew = () => {
     if (!canCreate || !track?.meta?.id) {
+      showToast("Type a playlist name", "", 1500, "check");
       inputEl?.focus();
       return;
     }
