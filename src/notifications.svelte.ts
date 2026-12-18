@@ -66,11 +66,12 @@ export const useNotifications = {
         });
       }
 
-      await fetch(`${RSERVE_API}/api/push/subscribe`, {
+      const res = await fetch(`${RSERVE_API}/api/push/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...sub.toJSON(), app: "svara" }),
       });
+      if (!res.ok) return false;
       return true;
     } catch (e) {
       console.error("[notifications] enable failed", e);
@@ -85,11 +86,12 @@ export const useNotifications = {
       const sub = await reg.pushManager.getSubscription();
       if (!sub) return;
       const endpoint = sub.endpoint;
-      await fetch(`${RSERVE_API}/api/push/unsubscribe`, {
+      const res = await fetch(`${RSERVE_API}/api/push/unsubscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint }),
       });
+      if (!res.ok) throw new Error("unsubscribe failed");
       await sub.unsubscribe();
     } catch (e) {
       console.error("[notifications] disable failed", e);
