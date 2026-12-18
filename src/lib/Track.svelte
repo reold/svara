@@ -315,7 +315,7 @@
     <div class="swipe-action-layer {openState || dragging ? 'active' : ''} {fullArmed ? 'armed' : ''}">
       <button
         class="swipe-action-btn"
-        aria-label="add to queue"
+        aria-label="Add {track.title} to queue"
         aria-hidden={!openState}
         tabindex={openState ? 0 : -1}
         onclick={tapAction}
@@ -337,9 +337,9 @@
   >
     <button
       class="cover-btn {focused ? 'scaled' : ''}"
-      aria-label="play track"
+      aria-label="Play {track.title}"
       onclick={() => {
-        if (!playing && onPlay) {
+        if (onPlay) {
           onPlay();
         }
       }}
@@ -353,7 +353,7 @@
     <button
       class="info-btn"
       onclick={() => {
-        if (!playing && onPlay) {
+        if (onPlay) {
           onPlay();
         }
       }}
@@ -378,7 +378,7 @@
       </span>
     </button>
 
-    <button class="more-btn" aria-label="more options" onclick={onMoreActions}>
+    <button class="more-btn" aria-label="More options for {track.title}" onclick={onMoreActions}>
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" class="more-icon">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
       </svg>
