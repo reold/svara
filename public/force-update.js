@@ -7,7 +7,6 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         keys.filter((key) => !key.includes(keep)).map((key) => caches.delete(key))
       );
-      await self.clients.claim();
     })()
   );
 });

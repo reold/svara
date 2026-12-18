@@ -482,8 +482,8 @@ export default defineConfig(({ mode }) => {
           cacheId: "svara-v11",
           globPatterns: ["**/*.{js,css,html,ico,png,svg,ttf}"],
           globIgnores: ["**/windows11/**", "**/android/**", "**/ios/**"],
-          skipWaiting: true,
-          clientsClaim: true,
+          skipWaiting: false,
+          clientsClaim: false,
           cleanupOutdatedCaches: true,
           importScripts: ["force-update.js"],
           runtimeCaching: [
