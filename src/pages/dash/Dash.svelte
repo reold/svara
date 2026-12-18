@@ -268,7 +268,7 @@
         {#if !$ViewInfo.sheets.track}
           <img
             src={usePlayer.info.meta.img}
-            alt="song thumbnail"
+            alt=""
             id="player-thumbnail"
             class="player-thumb"
             style="view-transition-name: player-thumbnail;"
@@ -445,7 +445,7 @@
           <img
             style="view-transition-name: player-thumbnail;"
             src={usePlayer.info.meta.img}
-            alt="song thumbnail"
+            alt=""
             class="track-thumb"
           />
         </div>

@@ -345,7 +345,7 @@
       }}
     >
       {#if track.image}
-        <img src={track.image} alt="cover art" class="cover-img" loading="lazy" />
+        <img src={track.image} alt="" class="cover-img" loading="lazy" />
       {:else}
         <ShapesSolid class="icon-10" />
       {/if}
