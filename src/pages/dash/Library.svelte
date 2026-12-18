@@ -526,7 +526,7 @@
                   class="pl-drag-handle"
                   role="button"
                   tabindex="0"
-                  aria-label="drag to reorder"
+                  aria-label="Reorder {track.meta.title}"
                   title="Drag to reorder"
                   onpointerdown={(e) => startReorder(e, i)}
                 >
