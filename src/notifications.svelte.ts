@@ -18,14 +18,19 @@ function toBase64Url(buf: ArrayBuffer | null) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export const useNotifications = {
-  isSupported: () =>
+function isSupported() {
+  return (
     "Notification" in window &&
     "serviceWorker" in navigator &&
-    "PushManager" in window,
+    "PushManager" in window
+  );
+}
+
+export const useNotifications = {
+  isSupported,
 
   async enable(options: { prompt?: boolean } = {}): Promise<boolean> {
-    if (!this.isSupported()) return false;
+    if (!isSupported()) return false;
     try {
       let permission = Notification.permission;
       if (permission === "default" && options.prompt !== false) {
@@ -42,8 +47,10 @@ export const useNotifications = {
       if (!h?.push_enabled || !h?.vapid_public_key) return false;
 
       if (sub && sub.options?.applicationServerKey) {
-        // @ts-ignore
-        if (toBase64Url(sub.options.applicationServerKey) !== h.vapid_public_key) {
+        if (
+          toBase64Url(sub.options.applicationServerKey as ArrayBuffer | null) !==
+          h.vapid_public_key
+        ) {
           await sub.unsubscribe();
           sub = null;
         }
@@ -51,8 +58,9 @@ export const useNotifications = {
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          // @ts-ignore
-          applicationServerKey: urlBase64ToUint8Array(h.vapid_public_key),
+          applicationServerKey: urlBase64ToUint8Array(
+            h.vapid_public_key,
+          ) as BufferSource,
         });
       }
 
@@ -62,13 +70,14 @@ export const useNotifications = {
         body: JSON.stringify({ ...sub.toJSON(), app: "svara" }),
       });
       return true;
-    } catch {
+    } catch (e) {
+      console.error("[notifications] enable failed", e);
       return false;
     }
   },
 
   async disable(): Promise<void> {
-    if (!this.isSupported()) return;
+    if (!isSupported()) return;
     try {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
@@ -80,8 +89,8 @@ export const useNotifications = {
         body: JSON.stringify({ endpoint }),
       });
       await sub.unsubscribe();
-    } catch {
-      /* ignore */
+    } catch (e) {
+      console.error("[notifications] disable failed", e);
     }
   },
 };
