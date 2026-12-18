@@ -341,8 +341,8 @@
       class="track-view"
       class:fading={usePlayer.info.colorFade}
     >
-      <div class="track-bg layer-old" style="background-color: {usePlayer.info.prevColors.secondary}85;"></div>
-      <div class="track-bg layer-new" style="background-color: {usePlayer.info.meta.colors.secondary}85;"></div>
+      <div class="track-bg layer-old" style="background-color: {usePlayer.info.prevColors.secondary}92;"></div>
+      <div class="track-bg layer-new" style="background-color: {usePlayer.info.meta.colors.secondary}92;"></div>
       <!-- bg-white/85 dark:bg-zinc-900/85 -->
       <div class="track-view-inner">
         <div class="track-view-top">
@@ -739,7 +739,7 @@
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn:not(.disabled) { color: #fff; font-weight: 700; }
   .ctrl-icon { width: 1.5rem; height: 1.5rem; margin: 0; }
-  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; }
+  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); z-index: 50; }
   .track-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
   .track-view-inner { position: relative; z-index: 1; }
   .layer-old { opacity: 0; }
@@ -759,8 +759,10 @@
   .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 8dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
   .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem; }
   .track-info { width: 90%; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
-  .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+  :global(.dark) .track-title { text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+  :global(.dark) .track-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
   :global(.dark) .track-artist { color: rgba(255,255,255,0.65); }
   .track-meta { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
   .meta-chip { font-size: 0.7rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgba(0,0,0,0.08); color: rgba(0,0,0,0.65); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -801,8 +803,10 @@
   :global(.dark) .tail-q-index { color: rgba(255,255,255,0.5); }
   .tail-q-cover { width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
   .tail-q-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-  .tail-q-name { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tail-q-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tail-q-name { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+  :global(.dark) .tail-q-name { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .tail-q-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+  :global(.dark) .tail-q-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
   :global(.dark) .tail-q-artist { color: rgba(255,255,255,0.55); }
   .tail-q-remove { width: 1.9rem; height: 1.9rem; border: none; border-radius: 999px; background: rgba(0,0,0,0.06); color: #ef4444; cursor: pointer; font-size: 1.1rem; }
   :global(.dark) .tail-q-remove { background: rgba(255,255,255,0.1); color: #f87171; }
