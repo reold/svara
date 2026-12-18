@@ -171,6 +171,7 @@
         <button
           class="sp-new"
           class:create={canCreate}
+          disabled={!canCreate}
           onclick={handleNew}
         >
           <span class="sp-new-icon">
@@ -201,7 +202,7 @@
               <img src={image} alt="" class="sp-art" loading="lazy" />
             {:else}
               <div class="sp-art sp-art-empty">
-                <ShapesSolid class="size-5" />
+                <ShapesSolid class="size-6" />
               </div>
             {/if}
             <div class="sp-item-text">
@@ -263,6 +264,7 @@
   .sp-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.35rem; overflow-y: auto; overflow-x: hidden; padding-bottom: 0.35rem; }
   .sp-new { width: 100%; min-height: 3.2rem; flex: none; display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0.6rem; border: none; border-radius: 1rem; background: rgba(124, 58, 237, 0.1); color: #7c3aed; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; transition: background-color 150ms, transform 150ms; }
   .sp-new:active { background: rgba(124, 58, 237, 0.18); transform: scale(0.985); }
+  .sp-new:disabled { opacity: 0.5; cursor: default; }
   :global(.dark) .sp-new { background: rgba(139, 92, 246, 0.16); color: #b69cff; }
   :global(.dark) .sp-new:active { background: rgba(139, 92, 246, 0.24); }
   .sp-new-icon { width: 2.1rem; height: 2.1rem; flex: none; display: grid; place-items: center; border-radius: 999px; background: #7c3aed; color: #fff; }
