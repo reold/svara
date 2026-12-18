@@ -19,9 +19,7 @@ export const opfs = $state({
 
 enum DownloadStatus {
   NONE,
-  PARTIAL,
   COMPLETE,
-  ERROR,
 }
 
 export let config = writable({
