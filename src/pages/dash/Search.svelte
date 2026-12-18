@@ -5,6 +5,7 @@
   import { JioSaavnSource } from "../../source.svelte";
   import { usePlayer } from "../../player.svelte";
   import { TabEnum, ViewInfo } from "../../store.svelte";
+import ActionSheet from "../../components/ActionSheet.svelte";
   import { showToast } from "../../lib/toast.svelte";
 
   import { config } from "../../storage.svelte";
@@ -59,6 +60,44 @@
     kind: "track" as "track" | "playlist",
   });
   let showClearText: boolean = $state(false);
+
+  let playlistSheetOpen = $state(false);
+  let playlistSheetTitle = $state("");
+  let playlistSheetImage = $state("");
+  let playlistSheetTracks = $state<any[]>([]);
+  let playlistSheetLoading = $state(false);
+
+  const openSearchPlaylist = async (playlist: any) => {
+    playlistSheetTitle = playlist.title || "Playlist";
+    playlistSheetImage = (playlist.image || "").replace("150x150", "500x500");
+    playlistSheetTracks = [];
+    playlistSheetLoading = true;
+    playlistSheetOpen = true;
+    try {
+      const data = await JioSaavnSource.helpers.fetchPlaylist(playlist.id);
+      const list = data?.list || [];
+      const converted = await Promise.all(
+        list.map((t: any) => JioSaavnSource.helpers.toTrackT(t)),
+      );
+      playlistSheetTracks = converted.filter(Boolean);
+    } catch {
+      playlistSheetTracks = [];
+    } finally {
+      playlistSheetLoading = false;
+    }
+  };
+
+  const playSearchPlaylist = (shuffle = false) => {
+    if (playlistSheetTracks.length === 0) return;
+    const list = shuffle
+      ? [...playlistSheetTracks].sort(() => Math.random() - 0.5)
+      : playlistSheetTracks;
+    list.forEach((t, i) => {
+      if (i === 0) usePlayer.playback.play(t.meta, t.url);
+      else usePlayer.playback.appendQueue(t.meta, t.url);
+    });
+    playlistSheetOpen = false;
+  };
 
   let inputValue = $state("");
 
@@ -208,6 +247,66 @@
         </svg></button
       >
     {/if}
+
+  <ActionSheet bind:visible={playlistSheetOpen} id="search-playlist">
+    {#snippet body()}
+      <div class="sp-head">
+        {#if playlistSheetImage}
+          <img src={playlistSheetImage} alt="" class="sp-cover" />
+        {/if}
+        <div class="sp-info">
+          <p class="sp-title">{playlistSheetTitle}</p>
+          <p class="sp-sub">
+            {playlistSheetLoading
+              ? "Loading songs…"
+              : `${playlistSheetTracks.length} track${playlistSheetTracks.length === 1 ? "" : "s"}`}
+          </p>
+        </div>
+      </div>
+      <div class="sp-actions">
+        <button
+          class="sp-btn"
+          disabled={playlistSheetTracks.length === 0}
+          onclick={() => playSearchPlaylist(false)}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+          </svg>
+          Play
+        </button>
+        <button
+          class="sp-btn"
+          disabled={playlistSheetTracks.length === 0}
+          onclick={() => playSearchPlaylist(true)}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22m-4-4 4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4" />
+          </svg>
+          Shuffle
+        </button>
+      </div>
+      <div class="sp-list">
+        {#if playlistSheetLoading}
+          <p class="sp-empty">Loading songs…</p>
+        {:else if playlistSheetTracks.length === 0}
+          <p class="sp-empty">No songs found.</p>
+        {:else}
+          {#each playlistSheetTracks as track, i (track.meta.id + "-" + i)}
+            <button class="sp-row" onclick={() => usePlayer.playback.play(track.meta, track.url)}>
+              <span class="sp-index">{i + 1}</span>
+              {#if track.meta.img}
+                <img src={track.meta.img} alt="" class="sp-row-cover" />
+              {/if}
+              <div class="sp-row-info">
+                <p class="sp-row-title">{@html track.meta.title}</p>
+                <p class="sp-row-artist">{@html track.meta.artist}</p>
+              </div>
+            </button>
+          {/each}
+        {/if}
+      </div>
+    {/snippet}
+  </ActionSheet>
   </div>
 </div>
 <div class="search-results {searchRes.loading ? 'loading' : ''}" style="display: {$ViewInfo.tab == TabEnum.search ? 'block' : 'none'};" transition:fade={{ duration: 1000 }}>
@@ -224,55 +323,29 @@
     </div>
     {#if searchOpts.kind == "playlist" && searchRes.playlists}
       {#each searchRes.playlists.results || [] as playlist (playlist.id)}
-        <Track
-          track={playlist}
-          onPlay={async () => {
-            const data: { list: typeof searchRes.songs.results } = await JioSaavnSource.helpers.fetchPlaylist(playlist.id);
-
-            data.list.forEach(async (track, ti) => {
-              const mediaURLs = await JioSaavnSource.getDownloadableURLs(track);
-
-              if (mediaURLs.length == 0) {
-                console.error("no media url found for track");
-                return;
-              }
-              const highestQURL = mediaURLs.at(-1)?.url;
-              track.image = track.image
-                .replace("http://", "https://")
-                .replace("150x150", "500x500");
-
-              switch (ti) {
-                case 0:
-                  usePlayer.playback.play(
-                    {
-                      id: track.id,
-                      title: track.title,
-                      img: track.image,
-                      artist:
-                        track.more_info.artistMap.primary_artists[0].name || "",
-                      album: track.more_info.album || "",
-                      colors: { primary: "#7008e7", secondary: "#7008e7" },
-                    },
-                    highestQURL,
-                  );
-                  break;
-
-                default:
-                  await usePlayer.playback.appendQueue(
-                    {
-                      id: track.id,
-                      title: track.title,
-                      img: track.image,
-                      artist:
-                        track.more_info.artistMap.primary_artists[0].name || "",
-                      album: track.more_info.album || "",
-                    },
-                    highestQURL,
-                  );
-              }
-            });
-          }}
-        />
+        <button class="search-playlist-row" onclick={() => openSearchPlaylist(playlist)}>
+          {#if playlist.image}
+            <img
+              src={playlist.image.replace("150x150", "500x500")}
+              alt=""
+              class="search-playlist-cover"
+            />
+          {/if}
+          <div class="search-playlist-info">
+            <p class="search-playlist-title">{playlist.title}</p>
+            <p class="search-playlist-sub">
+              {playlist.subtitle || "Playlist"}
+            </p>
+          </div>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="search-playlist-play"
+          >
+            <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+          </svg>
+        </button>
       {/each}
     {:else if searchOpts.kind == "track"}
       {#each searchRes.songs.results || [] as track, ti (track.id)}
@@ -363,4 +436,37 @@
   .empty-text { color: rgba(0,0,0,0.8); font-size: 0.875rem; }
   :global(.dark) .empty-text { color: rgba(255,255,255,0.8); }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .search-playlist-row { width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.25rem; border: none; border-bottom: 1px solid rgba(0,0,0,0.06); background: transparent; cursor: pointer; text-align: left; color: inherit; }
+  :global(.dark) .search-playlist-row { border-bottom-color: rgba(255,255,255,0.06); }
+  .search-playlist-cover { width: 3rem; height: 3rem; border-radius: 0.5rem; object-fit: cover; flex-shrink: 0; }
+  .search-playlist-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .search-playlist-title { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-playlist-sub { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.dark) .search-playlist-sub { color: rgba(255,255,255,0.55); }
+  .search-playlist-play { width: 1.2rem; height: 1.2rem; color: #7c3aed; flex-shrink: 0; }
+
+  .sp-head { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0 0.75rem; }
+  .sp-cover { width: 3.5rem; height: 3.5rem; border-radius: 0.6rem; object-fit: cover; flex-shrink: 0; }
+  .sp-info { min-width: 0; flex: 1; }
+  .sp-title { font-size: 1.05rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-sub { font-size: 0.8rem; color: rgba(0,0,0,0.55); }
+  :global(.dark) .sp-sub { color: rgba(255,255,255,0.55); }
+  .sp-actions { display: flex; gap: 0.5rem; padding-bottom: 0.75rem; }
+  .sp-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem; border-radius: 0.75rem; border: none; background: #7c3aed; color: #fff; font-weight: 600; cursor: pointer; }
+  .sp-btn:disabled { opacity: 0.4; cursor: default; }
+  .sp-btn svg { width: 1rem; height: 1rem; }
+  .sp-list { display: flex; flex-direction: column; max-height: 50dvh; overflow-y: auto; }
+  .sp-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.25rem; border: none; border-bottom: 1px solid rgba(0,0,0,0.06); background: transparent; cursor: pointer; text-align: left; color: inherit; width: 100%; }
+  :global(.dark) .sp-row { border-bottom-color: rgba(255,255,255,0.06); }
+  .sp-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.45); flex-shrink: 0; }
+  :global(.dark) .sp-index { color: rgba(255,255,255,0.45); }
+  .sp-row-cover { width: 2.4rem; height: 2.4rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
+  .sp-row-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .sp-row-title { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-row-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.dark) .sp-row-artist { color: rgba(255,255,255,0.55); }
+  .sp-empty { padding: 1rem 0; text-align: center; color: rgba(0,0,0,0.55); font-size: 0.875rem; }
+  :global(.dark) .sp-empty { color: rgba(255,255,255,0.55); }
+
 </style>
