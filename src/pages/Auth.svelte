@@ -145,6 +145,9 @@
 </svelte:head>
 
 <style>
+  .pointer-events-none { pointer-events: none; opacity: 0.6; }
+  .animate-pulse { animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
   .auth-root { width: 100%; height: 100dvh; padding-top: 10px; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background-size: 40px 40px; background-image: radial-gradient(circle, #fff 1px, rgba(0,0,0,0) 1px); }
   .auth-card { width: 90%; max-width: 30rem; background: #fff; color: #000; border-radius: 0.375rem; padding: 0.625rem; box-shadow: 0 0 0 1px rgba(0,0,0,0.58); }
   :global(.dark) .auth-card { background: #000; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.5); }
@@ -317,6 +320,7 @@
       type="button"
       class="btn-primary"
       class:animate-pulse={staging.loading}
+      disabled={staging.loading}
     >
       {#if staging.loading}
         <svg
