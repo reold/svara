@@ -2,10 +2,60 @@
   import { onMount } from "svelte";
   import { Spring } from "svelte/motion";
   import { fade, slide } from "svelte/transition";
-  import { registerModal } from "../App.svelte";
+  import { registerModal, isTopModal, getModalIndex } from "../App.svelte";
 
   let { visible = $bindable(false), id, title, body, size = "full" } = $props();
   let previousVisible = $state(visible);
+  let panel: HTMLDivElement | undefined = $state();
+  let previousFocus: HTMLElement | null = $state(null);
+  let modalIndex = $derived(getModalIndex(id));
+
+  const getFocusables = () => {
+    if (!panel) return [] as HTMLElement[];
+    return Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+  };
+
+  const openFocus = () => {
+    previousFocus = (document.activeElement as HTMLElement) ?? null;
+    const focusables = getFocusables();
+    if (focusables.length) focusables[0].focus();
+    else panel?.focus();
+  };
+
+  const closeFocus = () => {
+    previousFocus?.focus();
+    previousFocus = null;
+  };
+
+  const handleKeydown = (e: KeyboardEvent) => {
+    if (!visible || !isTopModal(id)) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      handleClose();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const focusables = getFocusables();
+    if (focusables.length === 0) {
+      e.preventDefault();
+      panel?.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
 
   const touch = $state({
     held: false,
@@ -25,6 +75,14 @@
         previousVisible = visible;
       }
     });
+  });
+
+  $effect(() => {
+    if (visible) {
+      const t = setTimeout(openFocus, 0);
+      return () => clearTimeout(t);
+    }
+    closeFocus();
   });
 
   const yOffset = new Spring(0, { stiffness: 0.15, damping: 0.8 });
@@ -103,11 +161,14 @@
 </style>
 
 
+<svelte:window onkeydown={handleKeydown} />
+
 {#if visible}
   <div
     class="sheet-overlay"
     id="collapse-sheet"
     data-sheet={id}
+    style={`z-index: ${100 + modalIndex};`}
   >
     <div
       class="sheet-backdrop"
@@ -115,6 +176,11 @@
       out:fade={{ duration: 500 }}
     ></div>
     <div
+      bind:this={panel}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      tabindex="-1"
       ontouchstart={handleTouchStart}
       ontouchmove={handleMove}
       ontouchend={handleTouchEnd}
@@ -132,6 +198,7 @@
       </div>
       <div
         class="sheet-title-row"
+        id={`${id}-title`}
       >
         {@render title()}
         <button

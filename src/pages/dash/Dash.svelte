@@ -11,6 +11,7 @@
   import Queue from "./Queue.svelte";
 
   import { ViewInfo, TabEnum } from "../../store.svelte";
+  import { hasOpenModal } from "../../App.svelte";
   import { stringHelpers } from "../../utils.svelte";
   import Lyrics from "./Lyrics.svelte";
   import Navbar from "./Navbar.svelte";
@@ -19,6 +20,18 @@
 
   let tailTab = $state("lyrics");
   let loadingShared = $state(false);
+  let trackViewEl: HTMLDivElement | undefined = $state();
+  let previousTrackFocus: HTMLElement | null = $state(null);
+
+  $effect(() => {
+    if ($ViewInfo.sheets.track) {
+      previousTrackFocus = (document.activeElement as HTMLElement) ?? null;
+      setTimeout(() => trackViewEl?.focus(), 0);
+    } else if (previousTrackFocus) {
+      previousTrackFocus.focus();
+      previousTrackFocus = null;
+    }
+  });
   let initializing = $state(true);
 
   $effect(() => {
@@ -334,8 +347,19 @@
     <!-- bottom navbar -->
     <Navbar {tab} {switchView} />
   </div>
-  {#if $ViewInfo.sheets.track}
+      {#if $ViewInfo.sheets.track}
     <div
+      bind:this={trackViewEl}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="track-view-title"
+      tabindex="-1"
+      onkeydown={(e) => {
+        if (e.key === "Escape" && !hasOpenModal()) {
+          e.preventDefault();
+          $ViewInfo.sheets.track = false;
+        }
+      }}
       in:fly={{ duration: 500, y: 750 }}
       out:fly={{ duration: 500, y: 750 }}
       class="track-view"
@@ -410,7 +434,7 @@
           />
         </div>
         <div class="track-info">
-          <h1 class="track-title">
+                     <h1 id="track-view-title" class="track-title">
             {decodeHtml(usePlayer.info.meta.title)}
           </h1>
           <p class="track-artist" style="view-transition-name: player-artist">

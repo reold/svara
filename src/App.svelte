@@ -19,6 +19,18 @@
     targetModal.open ? targetModal.onClose() : "";
   });
 
+  export const hasOpenModal = () => modals.registered.some((modal) => modal.open);
+
+  export const isTopModal = (name: string) => {
+    const openModals = modals.registered.filter((modal) => modal.open);
+    if (openModals.length === 0) return false;
+    const top = openModals.sort((a, b) => a.index - b.index).at(-1);
+    return top?.name === name;
+  };
+
+  export const getModalIndex = (name: string) =>
+    modals.registered.find((modal) => modal.name === name)?.index ?? 0;
+
   export const registerModal = (name: string, onClose: () => void) => {
     const updateModal = (open: boolean) => {
       modals.registered = modals.registered.map((modal) => {

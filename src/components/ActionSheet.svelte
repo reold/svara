@@ -1,16 +1,65 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { fade, fly } from "svelte/transition";
-  import { registerModal } from "../App.svelte";
+  import { registerModal, isTopModal, getModalIndex } from "../App.svelte";
 
   let { visible = $bindable(false), id, title = undefined, body } = $props();
 
   let previousVisible = $state(false);
+  let panel: HTMLDivElement | undefined = $state();
+  let previousFocus: HTMLElement | null = $state(null);
+  let modalIndex = $derived(getModalIndex(id));
+
+  const getFocusables = () => {
+    if (!panel) return [] as HTMLElement[];
+    return Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+  };
+
+  const openFocus = () => {
+    previousFocus = (document.activeElement as HTMLElement) ?? null;
+    const focusables = getFocusables();
+    if (focusables.length) focusables[0].focus();
+    else panel?.focus();
+  };
+
+  const closeFocus = () => {
+    previousFocus?.focus();
+    previousFocus = null;
+  };
+
+  const handleKeydown = (e: KeyboardEvent) => {
+    if (!visible || !isTopModal(id)) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const focusables = getFocusables();
+    if (focusables.length === 0) {
+      e.preventDefault();
+      panel?.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   let dragY = $state(0);
   let dragging = $state(false);
   let startY = 0;
   let scrollAtStart = 0;
-  let panel: HTMLDivElement | undefined = $state();
 
   const close = () => {
     visible = false;
@@ -25,6 +74,14 @@
         previousVisible = visible;
       }
     });
+  });
+
+  $effect(() => {
+    if (visible) {
+      const t = setTimeout(openFocus, 0);
+      return () => clearTimeout(t);
+    }
+    closeFocus();
   });
 
   function onTouchStart(e: TouchEvent) {
@@ -50,16 +107,13 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (e.key === "Escape" && visible) close();
-  }}
-/>
+<svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
   <div
     class="as-overlay"
     data-sheet={id}
+    style={`z-index: ${100 + modalIndex};`}
     transition:fade={{ duration: 160 }}
     onclick={(e) => {
       if (e.target === e.currentTarget) close();
@@ -70,6 +124,9 @@
       class="as-panel"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? `${id}-title` : undefined}
+      aria-label={title ? undefined : "Dialog"}
+      tabindex="-1"
       in:fly={{ y: 56, duration: 280, opacity: 0.4 }}
       out:fly={{ y: 56, duration: 180, opacity: 0.4 }}
       style={dragging ? `transform: translateY(${dragY}px); transition: none;` : ""}
@@ -81,7 +138,9 @@
         <div class="as-grabber"></div>
       </div>
       {#if title}
-        {@render title()}
+        <div id={`${id}-title`}>
+          {@render title()}
+        </div>
       {/if}
       <div class="as-body">
         {@render body()}
