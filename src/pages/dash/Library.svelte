@@ -47,8 +47,28 @@
     height: 0,
   });
 
-  let selectedPlaylist = $derived(
-    library.carter.playlists.find((p) => p.id === selectedId) ?? null,
+  let selectedPlaylist = $derived.by(() => {
+    if (selectedId === "liked") {
+      return {
+        id: "liked",
+        title: "Liked songs",
+        description: "",
+        tracks: likedTracks,
+      } as any;
+    }
+    if (selectedId === "recent") {
+      return {
+        id: "recent",
+        title: "Recently played",
+        description: "",
+        tracks: recentTracks,
+      } as any;
+    }
+    return library.carter.playlists.find((p) => p.id === selectedId) ?? null;
+  });
+
+  let isRealPlaylist = $derived(
+    !!selectedId && library.carter.playlists.some((p) => p.id === selectedId),
   );
 
   let likedTracks = $derived.by(() => { $config; return useLibrary.liked.getAll(); });
@@ -405,9 +425,9 @@
   {#if selectedPlaylist}
     <div class="pl-detail" onscroll={(e) => (parallax = e.currentTarget.scrollTop)}>
       <div class="pl-splash">
-        {#if selectedPlaylist.tracks.find((t) => t?.meta?.img)}
+        {#if selectedPlaylist.tracks.find((t: any) => t?.meta?.img)}
           <img
-            src={selectedPlaylist.tracks.find((t) => t?.meta?.img)?.meta.img}
+            src={selectedPlaylist.tracks.find((t: any) => t?.meta?.img)?.meta.img}
             alt=""
             class="pl-splash-img"
             style="transform: translate3d(0, {parallax * 0.35}px, 0) scale(1.08);"
@@ -429,6 +449,7 @@
             {selectedPlaylist.tracks.length} track{selectedPlaylist.tracks.length === 1 ? "" : "s"}
           </p>
         </div>
+        {#if isRealPlaylist}
         <button
           class="pl-edit-fab {editMode ? 'active' : ''}"
           aria-label={editMode ? "done editing" : "edit playlist"}
@@ -445,6 +466,7 @@
             </svg>
           {/if}
         </button>
+        {/if}
         <button
           class="pl-play-fab"
           aria-label="download playlist"
@@ -586,6 +608,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22m-4-4 4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4" />
             </svg>
           </button>
+          {#if isRealPlaylist}
           <button
             class="pl-dock-btn"
             aria-label="add songs"
@@ -596,36 +619,39 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
             </svg>
           </button>
+          {/if}
         </div>
       </div>
     </div>
   {:else}
     <div class="library-inner">
-      {#if likedTracks.length > 0}
+      {#if likedTracks.length > 0 || recentTracks.length > 0}
         <div class="header-row">
-          <p class="title"><span class="title-row"><span class="font-bold">Liked songs</span></span></p>
+          <p class="title"><span class="title-row"><span class="font-bold">Collections</span></span></p>
         </div>
         <ul class="playlist-list">
-          {#each likedTracks as track, i (track.meta.id + "-" + i)}
+          {#if likedTracks.length > 0}
             <Track
-              track={{ title: track.meta.title, subtitle: track.meta.artist, image: track.meta.img }}
-              onPlay={() => usePlayer.playback.play(track.meta, track.url)}
+              track={{
+                title: "Liked songs",
+                subtitle: `${likedTracks.length} track${likedTracks.length > 1 ? "s" : ""}`,
+                image: likedTracks[0]?.meta?.img,
+              }}
+              onPlay={() => openPlaylist("liked")}
+              onMoreActions={() => openPlaylist("liked")}
             />
-          {/each}
-        </ul>
-      {/if}
-
-      {#if recentTracks.length > 0}
-        <div class="header-row">
-          <p class="title"><span class="title-row"><span class="font-bold">Recently played</span></span></p>
-        </div>
-        <ul class="playlist-list">
-          {#each recentTracks as track, i (track.meta.id + "-" + i)}
+          {/if}
+          {#if recentTracks.length > 0}
             <Track
-              track={{ title: track.meta.title, subtitle: track.meta.artist, image: track.meta.img }}
-              onPlay={() => usePlayer.playback.play(track.meta, track.url)}
+              track={{
+                title: "Recently played",
+                subtitle: `${recentTracks.length} track${recentTracks.length > 1 ? "s" : ""}`,
+                image: recentTracks[0]?.meta?.img,
+              }}
+              onPlay={() => openPlaylist("recent")}
+              onMoreActions={() => openPlaylist("recent")}
             />
-          {/each}
+          {/if}
         </ul>
       {/if}
 
@@ -699,7 +725,7 @@
             <li class="add-empty">No tracks found.</li>
           {:else}
             {#each addResults as track (track.id)}
-              {@const exists = selectedPlaylist?.tracks.some((t) => t.meta.id === track.id)}
+              {@const exists = selectedPlaylist?.tracks.some((t: any) => t.meta.id === track.id)}
               <li class="add-row">
                 {#if track.image}
                   <img src={track.image} alt="" class="add-cover" loading="lazy" />
