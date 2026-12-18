@@ -143,10 +143,10 @@
 </script>
 
 <style>
-  .sheet-overlay { width: 100%; height: 100vh; position: absolute; top: 0; overflow-y: hidden; overflow-x: hidden; z-index: 100; }
+  .sheet-overlay { width: 100%; height: 100dvh; position: absolute; top: 0; overflow-y: hidden; overflow-x: hidden; z-index: 100; }
   .sheet-backdrop { width: 100%; height: 100%; backdrop-filter: brightness(0.4); position: relative; top: 0; }
-  .sheet-panel { width: 100%; height: 95vh; position: absolute; border-radius: 1em 1em 0 0; overflow: hidden; overflow-x: hidden; background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); }
-  .sheet-panel.half { height: 50vh; }
+  .sheet-panel { width: 100%; height: 95dvh; position: absolute; border-radius: 1em 1em 0 0; overflow: hidden; overflow-x: hidden; background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .sheet-panel.half { height: 50dvh; }
   :global(.dark) .sheet-panel { background: rgba(24,24,27,0.85); }
   .sheet-handle-wrap { margin-top: 1vh; width: 100%; height: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .sheet-handle { background: rgba(0,0,0,0.58); width: 5ch; height: 100%; border-radius: 9999px; }

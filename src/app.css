@@ -6,6 +6,7 @@
   border: 0 solid;
 }
 html, :host {
+  color-scheme: light dark;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   tab-size: 4;
