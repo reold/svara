@@ -317,6 +317,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
       <ul class="kind-toggle">
         {#each [{ name: "songs", value: "track" }, { name: "playlists", value: "playlist" }] as item}
           <button
+            aria-pressed={searchOpts.kind == item.value}
             onclick={() => (searchOpts.kind = item.value as "track" | "playlist")}
             class="kind-btn {searchOpts.kind == item.value ? 'active' : ''}">{item.name}</button
           >

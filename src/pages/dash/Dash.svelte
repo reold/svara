@@ -296,6 +296,7 @@
 
           <button
             class="ctrl-btn"
+            aria-label={usePlayer.info.playing ? "pause" : "play"}
             onclick={() => {
               if (usePlayer.info.playing) usePlayer.playback.pause();
               else usePlayer.playback.resume();
@@ -540,7 +541,8 @@
           <!-- shuffle -->
           <button
             class="ctrl-btn-sm {usePlayer.info.controls.shuffle ? 'active' : ''}"
-            aria-label="next song"
+            aria-label="shuffle"
+            aria-pressed={usePlayer.info.controls.shuffle}
             onclick={() => {
               usePlayer.info.controls.shuffle =
                 !usePlayer.info.controls.shuffle;
@@ -588,6 +590,7 @@
           <!-- pause/play -->
           <button
             class="ctrl-btn-lg"
+            aria-label={usePlayer.info.playing ? "pause" : "play"}
             onclick={() => {
               if (usePlayer.info.playing) usePlayer.playback.pause();
               else usePlayer.playback.resume();
@@ -641,7 +644,8 @@
           <!-- loop -->
           <button
             class="ctrl-btn-sm {usePlayer.info.controls.loop ? 'active' : ''}"
-            aria-label="next song"
+            aria-label="loop"
+            aria-pressed={usePlayer.info.controls.loop}
             onclick={() => {
               usePlayer.info.controls.loop = !usePlayer.info.controls.loop;
             }}
