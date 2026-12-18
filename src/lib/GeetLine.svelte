@@ -14,7 +14,15 @@
 
 <li
   class="geet-line"
+  role="button"
+  tabindex="0"
   onclick={() => (editMode = true)}
+  onkeydown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      editMode = true;
+    }
+  }}
 >
   <button class="geet-btn-add">+</button>
   <button class="geet-btn-add">dup</button>

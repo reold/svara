@@ -332,14 +332,8 @@
     bind:this={contentEl}
     transition:fade={{ duration: 200 }}
     class="track-row swipe-content {focused ? 'focused' : ''} {onQueue ? 'has-swipe' : ''}"
-    role="button"
-    tabindex="0"
-    onkeydown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (!playing && onPlay) onPlay();
-      }
-    }}
+    role="group"
+    aria-label="track row"
   >
     <button
       class="cover-btn {focused ? 'scaled' : ''}"
