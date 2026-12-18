@@ -51,14 +51,14 @@
 {#if jamType == "join"}
   <input type="text" placeholder="room url" bind:value={roomUrl} />
 {/if}
-<button onclick={() => (view = true)} class="exp-bg-white">continue</button>
+<button onclick={() => { try { if (jamType === 'join' && roomUrl) new URL(roomUrl); view = true; } catch { view = false; } }} class="exp-bg-white">continue</button>
 {#if view}
   <JamEntryExp
     visible={true}
     info={jamType == "join"
       ? {
           create: false,
-          roomId: new URL(roomUrl).hash.split("#join")[1],
+          roomId: (() => { try { return new URL(roomUrl).hash.split("#join")[1]; } catch { return ""; } })(),
         }
       : { create: true }}
   />
