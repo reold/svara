@@ -67,7 +67,13 @@
 
   const handleOpenSource = () => {
     if (track?.perma_url) {
-      window.open(track.perma_url, "_blank");
+      try {
+        const u = new URL(track.perma_url);
+        if (u.protocol === "https:") window.open(u.href, "_blank", "noopener,noreferrer");
+        else showToast("Invalid source link", "", 1500, "check");
+      } catch {
+        showToast("Invalid source link", "", 1500, "check");
+      }
     } else {
       showToast("No source link", "", 1500, "check");
     }
