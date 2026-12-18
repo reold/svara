@@ -35,6 +35,8 @@
 
   let previousLyricEle = $state();
   let container = $state({} as HTMLUListElement);
+  let immersive = $state(false);
+  let scrollTop = $state(0);
 
   let activeIndex = $derived(
     content.findIndex(
@@ -45,6 +47,7 @@
   );
 
   $effect(() => {
+    if (immersive) return;
     time;
     const lyricEle = document.getElementById("current-lyric");
 
@@ -78,7 +81,7 @@
   }
 </script>
 
-<div class="lyrics-panel">
+<div class="lyrics-panel {immersive ? 'immersive' : ''}">
   <div class="lyrics-backdrop" class:fading>
     <div class="lyrics-layer layer-old" style="--lyr-color: {prevColor}; --lyr-secondary: {prevSecondary};">
       {#if image}
@@ -98,7 +101,10 @@
     Lyrics <span class="powered-badge">Powered by LRCLIB</span>
   </h2>
 
-  <ul class="lyrics-list" bind:this={container}>
+  {#if immersive}
+    <button class="lyrics-close" onclick={() => (immersive = false)} aria-label="exit immersive">✕</button>
+  {/if}
+  <ul class="lyrics-list" bind:this={container} onscroll={() => { if (!immersive) { immersive = true; } scrollTop = container.scrollTop; }}>
     {#each content as block, bi (bi)}
       {@const isCurrent = bi === activeIndex}
       <li class="lyric-item" style={lineStyle(bi)}>
@@ -125,6 +131,8 @@
 
 <style>
   .lyrics-panel { position: relative; width: 95dvw; height: fit-content; padding: 0.5rem 0.5rem 0; border-radius: 0.5rem 0.5rem 0 0; overflow: hidden; margin-top: 1.25rem; isolation: isolate; }
+  .lyrics-panel.immersive { position: fixed; inset: 0; width: 100dvw; height: 100dvh; border-radius: 0; margin: 0; z-index: 60; overflow: auto; }
+  .lyrics-close { position: fixed; top: 1rem; right: 1rem; z-index: 61; border: none; background: rgba(0,0,0,0.4); color: #fff; border-radius: 999px; width: 2rem; height: 2rem; cursor: pointer; }
   @property --lyr-color { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
   @property --lyr-secondary { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
   .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
