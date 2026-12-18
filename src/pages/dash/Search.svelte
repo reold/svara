@@ -308,9 +308,8 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   </div>
 </div>
 <div class="search-results {searchRes.loading ? 'loading' : ''}" style="display: {$ViewInfo.tab == TabEnum.search ? 'block' : 'none'};" transition:fade={{ duration: 1000 }}>
-  {#if searchRes.songs}
-    <div class="results-header">
-      <ul class="kind-toggle">
+  <div class="results-header">
+    <ul class="kind-toggle">
         {#each [{ name: "songs", value: "track" }, { name: "playlists", value: "playlist" }] as item}
           <button
             aria-pressed={searchOpts.kind == item.value}
@@ -320,6 +319,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
         {/each}
       </ul>
     </div>
+  {#if searchRes.songs}
     {#if searchOpts.kind == "playlist" && searchRes.playlists}
       {#each searchRes.playlists.results || [] as playlist (playlist.id)}
         <button class="search-playlist-row" onclick={() => openSearchPlaylist(playlist)}>
