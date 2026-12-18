@@ -63,7 +63,7 @@ self.addEventListener("notificationclick", (event) => {
   const data = event.notification.data || {};
   let target;
   try {
-    target = new URL(data.url || "/", self.registration.scope).href;
+          target = new URL(data.url || ".", self.registration.scope).href;
   } catch {
     target = self.registration.scope;
   }
