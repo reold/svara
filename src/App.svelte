@@ -113,6 +113,11 @@
   const setHashRouting = () => {
     const routeParams = window.location.hash.slice(1);
 
+    if (routeParams === "dash" || routeParams.startsWith("dash/")) {
+      route = routing.dash;
+      return;
+    }
+
     if (!routing[routeParams]) {
       // special "join" case
       if (routeParams.startsWith("join")) {

@@ -16,6 +16,25 @@
   let { jamInfo = { create: true } } = $props();
 
   let tailTab = $state("lyrics");
+  let loadingShared = $state(false);
+  let initializing = $state(true);
+
+  $effect(() => {
+    if (initializing || loadingShared) return;
+    const tab = $ViewInfo.tab;
+    const trackOpen = $ViewInfo.sheets.track;
+    let hash = "#dash";
+    if (trackOpen) {
+      const id = usePlayer?.info?.meta?.id;
+      if (id) hash = "#dash/track/" + encodeURIComponent(id);
+      else hash = "#dash/" + tab;
+    } else {
+      hash = "#dash/" + tab;
+    }
+    if (window.location.hash !== hash) {
+      history.replaceState(null, "", hash);
+    }
+  });
 
   let dragProg = $state({
     initial: 0,
@@ -25,8 +44,24 @@
     clientWidth: 0,
   });
 
-  onMount(() => {
-    switchView(TabEnum.search);
+  onMount(async () => {
+    const parts = window.location.hash.slice(1).split("/");
+    if (parts[0] === "dash" && parts[1] === "track" && parts[2]) {
+      loadingShared = true;
+      const id = decodeURIComponent(parts[2]);
+      await openSharedTrack(id);
+      loadingShared = false;
+      initializing = false;
+      switchView(TabEnum.search);
+      return;
+    }
+    const tabFromHash =
+      parts[0] === "dash" && parts[1] ? parts[1] : TabEnum.search;
+    const valid = Object.values(TabEnum).includes(tabFromHash as TabEnum)
+      ? (tabFromHash as TabEnum)
+      : TabEnum.search;
+    initializing = false;
+    switchView(valid);
   });
 
   // $effect(() => console.log(JSON.stringify(selection)));
@@ -41,6 +76,32 @@
     }
 
     $ViewInfo.tab = name;
+  };
+
+  const openSharedTrack = async (id: string) => {
+    try {
+      const { JioSaavnSource } = await import("../../source.svelte");
+      const data = await JioSaavnSource.helpers.fetchSong(id);
+      const raw = data?.[id];
+      if (!raw) return;
+      const pseudoTrack = {
+        id: raw.id,
+        title: raw.song,
+        image: raw.image,
+        more_info: {
+          encrypted_media_url: raw.encrypted_media_url,
+          artistMap: { primary_artists: [{ name: raw.primary_artists }] },
+          album: raw.album,
+        },
+      };
+      const compact = await JioSaavnSource.helpers.toTrackT(pseudoTrack);
+      if (compact) {
+        usePlayer.playback.play(compact.meta, compact.url);
+        $ViewInfo.sheets.track = true;
+      }
+    } catch (e) {
+      console.error("openSharedTrack failed", e);
+    }
   };
 
   let tab = $state({

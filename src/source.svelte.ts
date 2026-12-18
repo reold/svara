@@ -98,6 +98,16 @@ JioSaavnSource.helpers.fetchPlaylist = async (id: string) => {
   return data;
 };
 
+JioSaavnSource.helpers.fetchSong = async (id: string) => {
+  let data = await dataFetch(
+    `${JioSaavnSource.host}${encodeURIComponent(
+      `?_format=json&__call=song.getDetails&pids=${id}`,
+    )}`,
+    JSON.stringify({ headers: JioSaavnSource.headers, method: "GET" }),
+  );
+  return data;
+};
+
 JioSaavnSource.query = async (
   query: string,
   opt: { kind: "track" | "playlist" } = { kind: "track" },
