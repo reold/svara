@@ -15,6 +15,22 @@
     handleSeek: (time: number) => void;
   } = $props();
 
+  let prevColor = $state(color);
+  let prevSecondary = $state(secondary);
+  let fading = $state(false);
+  let fadeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  $effect(() => {
+    if (color === prevColor && secondary === prevSecondary) return;
+    fading = true;
+    if (fadeTimer) clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => {
+      prevColor = color;
+      prevSecondary = secondary;
+      fading = false;
+    }, 2500);
+  });
+
   let previousLyricEle = $state();
   let container = $state({} as HTMLUListElement);
 
@@ -61,14 +77,19 @@
 </script>
 
 <div class="lyrics-panel">
-  <div
-    class="lyrics-backdrop"
-    style="--lyr-color: {color}; --lyr-secondary: {secondary};"
-  >
-    {#if image}
-      <div class="lyrics-art" style:background-image="url('{image}')"></div>
-    {/if}
-    <div class="lyrics-tint"></div>
+  <div class="lyrics-backdrop" class:fading>
+    <div class="lyrics-layer layer-old" style="--lyr-color: {prevColor}; --lyr-secondary: {prevSecondary};">
+      {#if image}
+        <div class="lyrics-art" style:background-image="url('{image}')"></div>
+      {/if}
+      <div class="lyrics-tint"></div>
+    </div>
+    <div class="lyrics-layer layer-new" style="--lyr-color: {color}; --lyr-secondary: {secondary};">
+      {#if image}
+        <div class="lyrics-art" style:background-image="url('{image}')"></div>
+      {/if}
+      <div class="lyrics-tint"></div>
+    </div>
   </div>
 
   <h3 class="lyrics-title">
@@ -100,9 +121,16 @@
   .lyrics-panel { position: relative; width: 95dvw; height: fit-content; padding: 0.5rem 0.5rem 0; border-radius: 0.5rem 0.5rem 0 0; overflow: hidden; margin-top: 1.25rem; isolation: isolate; }
   @property --lyr-color { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
   @property --lyr-secondary { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
-  .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background-color: var(--lyr-color); transition: --lyr-color 2.5s ease, --lyr-secondary 2.5s ease; }
+  .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .lyrics-layer { position: absolute; inset: 0; overflow: hidden; background-color: var(--lyr-color); }
   .lyrics-art { position: absolute; inset: -20%; background-size: cover; background-position: center; filter: blur(28px) saturate(1.3); transform: scale(1.1); opacity: 0.75; }
   .lyrics-tint { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lyr-secondary) 80%, transparent), color-mix(in srgb, var(--lyr-color) 95%, transparent)); }
+  .layer-old { opacity: 0; }
+  .layer-new { opacity: 1; }
+  .lyrics-backdrop.fading .layer-old { animation: lyrFadeOut 2.5s ease forwards; }
+  .lyrics-backdrop.fading .layer-new { animation: lyrFadeIn 2.5s ease forwards; }
+  @keyframes lyrFadeOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes lyrFadeIn { from { opacity: 0; } to { opacity: 1; } }
   .lyrics-title { position: relative; font-size: 1.25rem; }
   .powered-badge { font-size: 0.5rem; color: rgba(0,0,0,0.8); background: rgba(0,0,0,0.05); padding: 0.125rem; border-radius: 0.125rem; }
   :global(.dark) .powered-badge { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }

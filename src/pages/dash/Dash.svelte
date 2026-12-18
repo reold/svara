@@ -339,8 +339,10 @@
       in:fly={{ duration: 500, y: 750 }}
       out:fly={{ duration: 500, y: 750 }}
       class="track-view"
-      style="background-color: {usePlayer.info.meta.colors.secondary}85;"
+      class:fading={usePlayer.info.colorFade}
     >
+      <div class="track-bg layer-old" style="background-color: {usePlayer.info.prevColors.secondary}85;"></div>
+      <div class="track-bg layer-new" style="background-color: {usePlayer.info.meta.colors.secondary}85;"></div>
       <!-- bg-white/85 dark:bg-zinc-900/85 -->
       <div class="track-view-inner">
         <div class="track-view-top">
@@ -736,7 +738,15 @@
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn:not(.disabled) { color: #fff; font-weight: 700; }
   .ctrl-icon { width: 1.5rem; height: 1.5rem; margin: 0; }
-  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; transition: background-color 2.5s ease; }
+  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; }
+  .track-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .track-view-inner { position: relative; z-index: 1; }
+  .layer-old { opacity: 0; }
+  .layer-new { opacity: 1; }
+  .track-view.fading .layer-old { animation: trackFadeOut 2.5s ease forwards; }
+  .track-view.fading .layer-new { animation: trackFadeIn 2.5s ease forwards; }
+  @keyframes trackFadeOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes trackFadeIn { from { opacity: 0; } to { opacity: 1; } }
   :global(.dark) .track-view { background: #000; }
   .track-view-inner { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
   .track-view-top { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }

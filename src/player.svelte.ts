@@ -37,6 +37,8 @@ const PlayerInfo = $state({
   t: 0,
   dur: 0,
   audioElm: new Audio(),
+  prevColors: { primary: "#7008e7", secondary: "#7008e7" },
+  colorFade: false,
   meta: {
     id: "",
     title: "Nothing playing",
@@ -128,6 +130,8 @@ export const usePlayer = {
       url = url.replace("http://", "https://");
 
       const previousColors = PlayerInfo.meta.colors;
+      PlayerInfo.prevColors = previousColors;
+      PlayerInfo.colorFade = false;
       PlayerInfo.meta = { ...PlayerInfo.meta, ...meta, colors: previousColors };
       // Track recently played (best-effort, lazy import to avoid circular deps).
       try {
@@ -154,13 +158,18 @@ export const usePlayer = {
             HSL[2] = 0.3;
             const primary = colorHelpers.hsl.toHex(...HSL);
 
-            // Ignore results for a track that is no longer playing.
+                        // Ignore results for a track that is no longer playing.
             if (PlayerInfo.meta.id !== trackId) return;
 
+            PlayerInfo.prevColors = PlayerInfo.meta.colors;
             PlayerInfo.meta = {
               ...PlayerInfo.meta,
               colors: { primary, secondary },
             };
+            PlayerInfo.colorFade = true;
+            setTimeout(() => {
+              if (PlayerInfo.meta.id === trackId) PlayerInfo.colorFade = false;
+            }, 2500);
           } catch {}
         });
 
