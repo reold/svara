@@ -177,7 +177,10 @@ import ActionSheet from "../../components/ActionSheet.svelte";
       },
       60 * 60 * 1000,
     ).then((resp) => {
-      if (!resp) return;
+      if (!resp) {
+        searchRes.loading = false;
+        return;
+      }
 
       let data = resp.content;
 
@@ -191,6 +194,9 @@ import ActionSheet from "../../components/ActionSheet.svelte";
           searchRes.songs = { ...data, query };
           break;
       }
+    }).catch(() => {
+      // leave results empty
+    }).finally(() => {
       searchRes.loading = false;
     });
   };
