@@ -79,28 +79,38 @@ export let config = writable({
 
 export const useStorage = {
   init: async () => {
-    opfs.root = await navigator.storage.getDirectory();
-    opfs.app = await opfs.root.getDirectoryHandle("reold-app-ammp", {
-      create: true,
-    });
-    opfs.config = await opfs.app.getFileHandle("config.json", {
-      create: true,
-    });
+    try {
+      opfs.root = await navigator.storage.getDirectory();
+      opfs.app = await opfs.root.getDirectoryHandle("reold-app-ammp", {
+        create: true,
+      });
+      opfs.config = await opfs.app.getFileHandle("config.json", {
+        create: true,
+      });
+    } catch (e) {
+      console.error("OPFS unavailable", e);
+      return;
+    }
 
     const configFile = await opfs.config.getFile();
     let nukeConfigFile = false;
 
     if (configFile.size > 0) {
-      const existingConfig = JSON.parse(await configFile.text());
+      try {
+        const existingConfig = JSON.parse(await configFile.text());
 
-      if (existingConfig && existingConfig.version < CONFIG_VERSION) {
-        console.warn(
-          `Configuration version mismatch: Expected ${CONFIG_VERSION}, got ${existingConfig.version}; Proceeding to rewrite`
-        );
+        if (existingConfig && existingConfig.version < CONFIG_VERSION) {
+          console.warn(
+            `Configuration version mismatch: Expected ${CONFIG_VERSION}, got ${existingConfig.version}; Proceeding to rewrite`
+          );
+          nukeConfigFile = true;
+        } else {
+          // use existing config information
+          config.set(existingConfig);
+        }
+      } catch (e) {
+        console.error("Corrupt config, rewriting", e);
         nukeConfigFile = true;
-      } else {
-        // use existing config information
-        config.set(JSON.parse(await configFile.text()));
       }
     } else nukeConfigFile = true;
 
