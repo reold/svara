@@ -86,7 +86,7 @@
   });
 
   const yOffset = new Spring(0, { stiffness: 0.15, damping: 0.8 });
-  let dragDismiss = false;
+  let dragDismiss = $state(false);
 
   // Adjust slide transition duration based on dragDismiss flag.
   let slideDuration = $derived(dragDismiss ? 0 : 250);
