@@ -473,7 +473,21 @@
               dragProg.is = false;
               usePlayer.playback.seekTo(dragProg.current * usePlayer.info.dur);
             }}
-            role="progressbar"
+            role="slider"
+            aria-label="seek"
+            aria-valuemin={0}
+            aria-valuemax={usePlayer.info.dur || 0}
+            aria-valuenow={usePlayer.info.t || 0}
+            tabindex="0"
+            onkeydown={(e) => {
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                usePlayer.playback.seekTo(Math.min(usePlayer.info.t + 5, usePlayer.info.dur));
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                usePlayer.playback.seekTo(Math.max(usePlayer.info.t - 5, 0));
+              }
+            }}
           >
             <div
               class="seek-bar {dragProg.is ? 'seek-active' : ''}"
