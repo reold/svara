@@ -191,7 +191,7 @@
 </script>
 
 <svelte:head>
-  <meta property="theme-color" content="#000" />
+  <meta name="theme-color" content="#000" />
   <title>{stringHelpers.capitalize($ViewInfo.tab)} - Svara</title>
 </svelte:head>
 <div class="dash-root">
