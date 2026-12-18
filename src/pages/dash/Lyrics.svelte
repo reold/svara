@@ -106,11 +106,11 @@
   .lyrics-title { position: relative; font-size: 1.25rem; }
   .powered-badge { font-size: 0.5rem; color: rgba(0,0,0,0.8); background: rgba(0,0,0,0.05); padding: 0.125rem; border-radius: 0.125rem; }
   :global(.dark) .powered-badge { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }
-  .lyrics-list { position: relative; max-height: 75dvh; padding: 0 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; overflow-x: hidden; padding-top: 1.25rem; padding-bottom: 1.25rem;
+  .lyrics-list { position: relative; max-height: 75dvh; padding: 0 0.75rem; display: flex; flex-direction: column; gap: 0.65rem; overflow-y: auto; overflow-x: hidden; padding-top: 1.25rem; padding-bottom: 1.25rem;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
   .lyric-item { transition: opacity 320ms ease, filter 320ms ease, transform 320ms ease; will-change: opacity, filter, transform; }
-  .lyric-btn { margin: 0; padding: 0; text-align: center; color: inherit; line-height: 1.5625rem; font-size: 1.25rem; font-weight: 600; background: transparent; border: none; cursor: pointer; width: 100%; }
+  .lyric-btn { margin: 0; padding: 0; text-align: center; color: inherit; line-height: 1.5; font-size: clamp(1.5rem, 6.6dvw, 1.9rem); font-weight: 600; background: transparent; border: none; cursor: pointer; width: 100%; overflow-wrap: anywhere; }
   .lyric-empty { color: rgba(0,0,0,0.8); text-align: center; }
   :global(.dark) .lyric-empty { color: rgba(255,255,255,0.5); }
   .lyric-link { color: #2563eb; }
