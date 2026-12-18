@@ -7,21 +7,13 @@ export interface ToastItem {
   icon?: "check" | "play" | "shuffle";
 }
 
-const _w = typeof window !== "undefined" ? (window as any) : null;
-
-// Share one store across module instances (dev/HMR chunks).
-let store = _w && _w.__svaraToastStore;
-if (!store) {
-  store = writable<ToastItem[]>([]);
-  if (_w) _w.__svaraToastStore = store;
-}
-
 import type { Writable } from "svelte/store";
 
-export const toasts = store as Writable<ToastItem[]>;
+const MAX_TOASTS = 3;
 
-let counter = _w && typeof _w.__svaraToastCounter === "number" ? _w.__svaraToastCounter : 0;
-if (_w) _w.__svaraToastCounter = counter;
+export const toasts = writable<ToastItem[]>([]) as Writable<ToastItem[]>;
+
+let counter = 0;
 
 export function showToast(
   content: string,
@@ -30,15 +22,21 @@ export function showToast(
   icon?: "check" | "play" | "shuffle",
 ): number {
   const id = ++counter;
-  if (_w) _w.__svaraToastCounter = counter;
-  toasts.update((items) => [
-    ...items,
-    { id, content, emphasis: emphasis || undefined, icon },
-  ]);
+  toasts.update((items) => {
+    const next = [
+      ...items,
+      { id, content, emphasis: emphasis || undefined, icon },
+    ];
+    return next.length > MAX_TOASTS
+      ? next.slice(next.length - MAX_TOASTS)
+      : next;
+  });
 
-  window.setTimeout(() => {
-    removeToast(id);
-  }, timeout);
+  if (typeof window !== "undefined") {
+    window.setTimeout(() => {
+      removeToast(id);
+    }, timeout);
+  }
 
   return id;
 }
