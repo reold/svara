@@ -651,16 +651,16 @@
   .ctrl-icon { width: 1.5rem; height: 1.5rem; margin: 0; }
   .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; transition: background-color 2.5s ease; }
   :global(.dark) .track-view { background: #000; }
-  .track-view-inner { width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .track-view-inner { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
   .track-view-top { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
   .top-actions { display: flex; gap: 0.5rem; }
   .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }
   .icon-btn.glass { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; color: #111; background: rgba(255,255,255,0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
   :global(.dark) .icon-btn.glass { color: #fff; background: rgba(255,255,255,0.14); }
   .header-icon { width: 1.35rem; height: 1.35rem; }
-  .track-thumb-wrap { width: 78dvw; max-width: 460px; max-height: 52dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 10dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+  .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 8dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
   .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem; }
-  .track-info { width: 90%; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
+  .track-info { width: 90%; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
   .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.dark) .track-artist { color: rgba(255,255,255,0.65); }
@@ -676,7 +676,7 @@
   .played-fill { height: 100%; background: #ef4444; position: absolute; }
   :global(.dark) .played-fill { background: #7f1d1d; }
   .time-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.875rem; width: 95dvw; margin-top: 0.25rem; }
-  .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: 95dvw; margin-top: 1rem; }
+  .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: 95dvw; margin-top: 0.75rem; }
   .ctrl-btn-sm { padding: 0; margin: 0; width: 1.5rem; background: transparent; border: none; cursor: pointer; }
   .ctrl-btn-sm.active { color: #8b5cf6; }
   :global(.dark) .ctrl-btn-sm.active { color: #7c3aed; }
