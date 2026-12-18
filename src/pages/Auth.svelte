@@ -88,6 +88,9 @@
             } else {
               alert("The provided password is incorrect.");
             }
+          }).catch(() => {
+            alert("Unable to request OTP.");
+          }).finally(() => {
             staging.loading = false;
           });
         break;
@@ -124,6 +127,9 @@
             } else {
               alert("The provided OTP is incorrect.");
             }
+          }).catch(() => {
+            alert("Unable to validate OTP.");
+          }).finally(() => {
             staging.loading = false;
           });
         break;
