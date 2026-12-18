@@ -500,7 +500,8 @@
   .je2-icon-spin.spin { animation: spin 0.75s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .je2-btn-send { padding: 0; margin: 0; user-select: none; background: transparent; border: none; cursor: pointer; }
-  .je2-msg-text { padding: 0 0.5rem; color: #fff; margin-top: -0.2em; font-size: 1rem; }
+  .je2-msg-text { padding: 0 0.5rem; color: #000; margin-top: -0.2em; font-size: 1rem; }
+  :global(.dark) .je2-msg-text { color: #fff; }
   .je2-bubble { border-radius: 0.5rem; padding: 0.25rem; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: fit-content; min-width: 20dvw; max-width: 80dvw; }
   .je2-bubble-own { margin-left: auto; margin-right: 0.25rem; border-bottom-right-radius: 0; }
   .je2-bubble-other { margin-left: 0.25rem; border-bottom-left-radius: 0; }
@@ -525,15 +526,18 @@
   .je2-logo { color: #7c3aed; aspect-ratio: 1; padding: 0.1em; height: 2em; display: inline-block; }
   .je2-btn-create { color: #fff; background: #7c3aed; border-radius: 0.375rem; font-weight: 700; user-select: none; padding: 0.25rem 0.5rem; border: none; cursor: pointer; }
   .je2-btn-create:disabled { filter: brightness(0.75); }
-  .je2-input-row { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; }
-  .je2-input-row-wide { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; width: 95dvw; }
+  .je2-input-row { color: #000; display: flex; flex-direction: row; align-items: center; background: rgba(0,0,0,0.05); border-radius: 0.375rem; }
+  :global(.dark) .je2-input-row { color: #fff; background: rgba(255,255,255,0.05); }
+  .je2-input-row-wide { color: #000; display: flex; flex-direction: row; align-items: center; background: rgba(0,0,0,0.05); border-radius: 0.375rem; width: 95dvw; }
+  :global(.dark) .je2-input-row-wide { color: #fff; background: rgba(255,255,255,0.05); }
   .je2-xs { font-size: 0.75rem; }
   .je2-xs-auto { font-size: 0.75rem; margin-left: auto; }
   .je2-typing { color: #71717a; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; height: 2ch; overflow: hidden; }
   .je2-typing-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 75dvw; display: inline-block; font-size: 0.75rem; }
   .je2-cover { width: 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0 0 0 0.375rem; overflow: hidden; padding: 0; margin: 0; max-height: 3em; user-select: none; background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.05)); backdrop-filter: blur(24px); }
   :global(.dark) .je2-cover { background: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); }
-  .je2-msgs { width: 100%; height: 80dvh; max-height: 70dvh; overflow-y: auto; overflow-x: hidden; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); margin-bottom: 0.5rem; }
+  .je2-msgs { width: 100%; height: 80dvh; max-height: 70dvh; overflow-y: auto; overflow-x: hidden; color: #000; box-shadow: 0 0 0 1px rgba(0,0,0,0.05); margin-bottom: 0.5rem; }
+  :global(.dark) .je2-msgs { color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); }
 </style>
 
 

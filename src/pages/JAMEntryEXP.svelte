@@ -117,14 +117,16 @@
 <style>
   .je-input-left { background: transparent; border: none; outline: none; box-shadow: none; width: 100%; padding: 0.25rem 0 0.25rem 0.5rem; }
   .je-input-right { background: transparent; border: none; outline: none; box-shadow: none; width: 100%; padding: 0.25rem 0.5rem 0.25rem 0; }
-  .je-input-room { background: rgba(255,255,255,0.05); border: none; outline: none; box-shadow: none; border-radius: 0.375rem; padding: 0.25rem 0.5rem; color: #fff; }
+  .je-input-room { background: rgba(0,0,0,0.05); border: none; outline: none; box-shadow: none; border-radius: 0.375rem; padding: 0.25rem 0.5rem; color: #000; }
+  :global(.dark) .je-input-room { background: rgba(255,255,255,0.05); color: #fff; }
   .je-form { display: flex; flex-direction: column; gap: 0.5rem; width: 95dvw; margin-top: 5dvh; }
   .je-icon-sm { height: 0.8em; display: inline; margin-right: -0.25rem; }
   .je-icon-ml { height: 1.2em; margin-left: 0.5rem; }
   .je-icon-mr { height: 1.2em; margin-right: 0.5rem; }
   .je-icon-inline { height: 1em; display: inline; }
   .je-btn-send { padding: 0; margin: 0; user-select: none; background: transparent; border: none; cursor: pointer; }
-  .je-msg-text { padding: 0 0.5rem; color: #fff; margin-top: -0.2em; font-size: 1rem; }
+  .je-msg-text { padding: 0 0.5rem; color: #000; margin-top: -0.2em; font-size: 1rem; }
+  :global(.dark) .je-msg-text { color: #fff; }
   .je-bubble { border-radius: 0.5rem; padding: 0.25rem; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: fit-content; min-width: 20dvw; max-width: 80dvw; }
   .je-bubble-own { margin-left: auto; margin-right: 0.25rem; border-bottom-right-radius: 0; }
   .je-bubble-other { margin-left: 0.25rem; border-bottom-left-radius: 0; }
@@ -148,15 +150,18 @@
   .je-logo { color: #7c3aed; aspect-ratio: 1; padding: 0.1em; height: 2em; display: inline-block; }
   .je-btn-create { color: #fff; background: #7c3aed; border-radius: 0.375rem; font-weight: 700; user-select: none; padding: 0.25rem 0.5rem; border: none; cursor: pointer; }
   .je-btn-create:disabled { filter: brightness(0.75); }
-  .je-input-row { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; }
-  .je-input-row-wide { color: #fff; display: flex; flex-direction: row; align-items: center; background: rgba(255,255,255,0.05); border-radius: 0.375rem; width: 95dvw; background: #ef4444; }
+  .je-input-row { color: #000; display: flex; flex-direction: row; align-items: center; background: rgba(0,0,0,0.05); border-radius: 0.375rem; }
+  :global(.dark) .je-input-row { color: #fff; background: rgba(255,255,255,0.05); }
+  .je-input-row-wide { color: #000; display: flex; flex-direction: row; align-items: center; background: rgba(0,0,0,0.05); border-radius: 0.375rem; width: 95dvw; }
+  :global(.dark) .je-input-row-wide { color: #fff; background: rgba(255,255,255,0.05); }
   .je-xs { font-size: 0.75rem; }
   .je-xs-auto { font-size: 0.75rem; margin-left: auto; }
   .je-typing { color: #71717a; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; height: 2ch; overflow: hidden; }
   .je-typing-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 75dvw; display: inline-block; font-size: 0.75rem; }
   .je-cover { width: 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0 0 0 0.375rem; overflow: hidden; padding: 0; margin: 0; max-height: 3em; user-select: none; background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.05)); backdrop-filter: blur(24px); }
   :global(.dark) .je-cover { background: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); }
-  .je-msgs { width: 100%; height: 80dvh; max-height: 70dvh; overflow-y: auto; overflow-x: hidden; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); margin-bottom: 0.5rem; }
+  .je-msgs { width: 100%; height: 80dvh; max-height: 70dvh; overflow-y: auto; overflow-x: hidden; color: #000; box-shadow: 0 0 0 1px rgba(0,0,0,0.05); margin-bottom: 0.5rem; }
+  :global(.dark) .je-msgs { color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); }
 </style>
 
 
