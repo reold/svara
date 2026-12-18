@@ -32,7 +32,7 @@
       {#if usePlayer.info.queue.length === 0}
         <p class="q-empty">The queue is empty. Add songs from Search or a playlist.</p>
       {:else}
-        <p class="q-hint">Drag order with the arrows. Remove any track with the × button.</p>
+        <p class="q-hint">Reorder with the arrows. Remove any track with the × button.</p>
         <ul class="q-list">
           {#each usePlayer.info.queue as track, i (i)}
             <li class="q-row {i === usePlayer.info.qi ? 'current' : ''}" aria-current={i === usePlayer.info.qi ? 'true' : undefined}>
