@@ -41,10 +41,12 @@ export const useNotifications = {
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
 
+      const VAPID_PUBLIC_KEY = "BBibm2EvNPbf9vILpnmo5mLTELIQDcrgHH6uEr5A3mhAd2_HY9k49UDbbO1vmOS4Mz0RD_zPsBoutjLvQGH3Q-Y";
       const hRes = await fetch(`${RSERVE_API}/api/health`);
       if (!hRes.ok) return false;
       const h = await hRes.json();
-      if (!h?.push_enabled || !h?.vapid_public_key) return false;
+      if (!h?.push_enabled) return false;
+      if (h?.vapid_public_key && h.vapid_public_key !== VAPID_PUBLIC_KEY) return false;
 
       if (sub && sub.options?.applicationServerKey) {
         if (
@@ -59,7 +61,7 @@ export const useNotifications = {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(
-            h.vapid_public_key,
+            VAPID_PUBLIC_KEY,
           ) as BufferSource,
         });
       }

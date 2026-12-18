@@ -36,12 +36,11 @@ self.addEventListener("push", (event) => {
   const title = typeof data.title === "string" && data.title ? data.title : "Svara";
   const options = {
     body: typeof data.body === "string" ? data.body : "",
-    icon: absolute(data.icon) || new URL("ios/192.png", scope).href,
-    badge: absolute(data.badge) || new URL("ios/192.png", scope).href,
-    image: absolute(data.image),
+    icon: new URL("ios/192.png", scope).href,
+    badge: new URL("ios/192.png", scope).href,
     tag: typeof data.tag === "string" ? data.tag : undefined,
     renotify: false,
-    requireInteraction: true,
+    requireInteraction: false,
     silent: false,
     timestamp: typeof data.sent_at === "number" ? data.sent_at : Date.now(),
     actions: [
@@ -61,12 +60,13 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   if (event.action === "dismiss") return;
   const data = event.notification.data || {};
-  let target;
+  let target = self.registration.scope;
   try {
-          target = new URL(data.url || ".", self.registration.scope).href;
-  } catch {
-    target = self.registration.scope;
-  }
+    const u = new URL(data.url || ".", self.registration.scope);
+    if (u.origin === scope.origin && u.pathname.startsWith(new URL(self.registration.scope).pathname)) {
+      target = u.href;
+    }
+  } catch {}
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
