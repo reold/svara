@@ -22,6 +22,11 @@
 
 </script>
 
+<svelte:head>
+  <meta name="theme-color" content="#000" />
+  <title>Experiment - Svara</title>
+</svelte:head>
+
 <style>
   .exp-text-white { color: #fff; }
   .exp-bg-white { background: #fff; color: #000; border: none; padding: 0.25rem 0.5rem; cursor: pointer; border-radius: 0.25rem; }

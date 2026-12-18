@@ -127,6 +127,11 @@
   };
 </script>
 
+<svelte:head>
+  <meta name="theme-color" content="#000" />
+  <title>Auth - Svara</title>
+</svelte:head>
+
 <style>
   .auth-root { width: 100%; height: 100dvh; padding-top: 10px; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background-size: 40px 40px; background-image: radial-gradient(circle, #fff 1px, rgba(0,0,0,0) 1px); }
   .auth-card { width: 90%; max-width: 30rem; background: #fff; color: #000; border-radius: 0.375rem; padding: 0.625rem; box-shadow: 0 0 0 1px rgba(0,0,0,0.58); }
