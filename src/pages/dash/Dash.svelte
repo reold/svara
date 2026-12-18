@@ -578,26 +578,26 @@
   .bottom-gradient { position: absolute; height: 15dvh; bottom: 0; width: 100%; background: linear-gradient(to bottom, transparent, #fff); }
   :global(.dark) .bottom-gradient { background: linear-gradient(to bottom, transparent, #000); }
   .bottom-bar { position: absolute; max-height: 19dvh; width: 100%; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 1dvh; }
-  .miniplayer { height: 8dvh; width: 95dvw; border: 1px solid rgba(0,0,0,0.1); background: rgba(0,0,0,0.05); border-radius: 0.375rem; backdrop-filter: brightness(0.8) blur(8px); display: flex; flex-direction: row; align-items: center; padding: 0 0.5dvh 0.5dvh 0.5dvh; border-top: 1px solid rgba(255,255,255,0.05); overflow: hidden; }
-  :global(.dark) .miniplayer { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); backdrop-filter: brightness(0.2) blur(8px); }
+  .miniplayer { height: 4rem; width: 95dvw; max-width: 420px; margin: 0 auto; border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.85); border-radius: 0.75rem; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,0.14); display: flex; flex-direction: row; align-items: center; gap: 0.6rem; padding: 0 0.75rem; overflow: hidden; position: relative; }
+  :global(.dark) .miniplayer { border-color: rgba(255,255,255,0.1); background: rgba(24,24,27,0.86); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .miniplayer.anim-pause { }
-  .progress-track { height: 2px; position: absolute; inset: 0; width: 100%; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; top: 0; }
-  :global(.dark) .progress-track { background: rgba(255,255,255,0.05); }
+  .progress-track { height: 3px; position: absolute; left: 0; right: 0; bottom: 0; width: 100%; background: rgba(0,0,0,0.08); overflow: hidden; }
+  :global(.dark) .progress-track { background: rgba(255,255,255,0.08); }
   .progress-fetch { height: 100%; background: rgba(0,0,0,0.2); position: absolute; }
   :global(.dark) .progress-fetch { background: rgba(255,255,255,0.2); }
   .progress-played { height: 100%; background: #ef4444; position: absolute; z-index: 10; }
   :global(.dark) .progress-played { background: #7f1d1d; }
-  .player-thumb { height: 6dvh; aspect-ratio: 1; border-radius: 0.375rem; font-size: 0.75rem; }
-  .title-grid { display: grid; grid-template-columns: repeat(10, 1fr); width: 100%; }
-  .title-btn { padding: 0; margin: 0; grid-column: span 8; padding-left: 0.5rem; text-align: left; background: transparent; border: none; cursor: pointer; touch-action: manipulation; }
-  .player-title { font-weight: 500; font-size: 1rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .player-artist { font-weight: 400; font-size: 0.875rem; color: rgba(0,0,0,0.8); display: block; }
+  .player-thumb { width: 2.75rem; height: 2.75rem; aspect-ratio: 1; border-radius: 0.5rem; object-fit: cover; flex-shrink: 0; }
+  .title-grid { flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
+  .title-btn { padding: 0; margin: 0; flex: 1 1 0; min-width: 0; text-align: left; background: transparent; border: none; cursor: pointer; touch-action: manipulation; }
+  .player-title { font-weight: 600; font-size: 0.95rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-artist { font-weight: 400; font-size: 0.8rem; color: rgba(0,0,0,0.6); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.dark) .player-artist { color: rgba(255,255,255,0.8); }
-  .ctrl-btn { padding: 0; margin: 0; grid-column: span 1; background: transparent; border: none; cursor: pointer; }
+  .ctrl-btn { padding: 0; margin: 0; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; background: transparent; border: none; cursor: pointer; flex-shrink: 0; }
   .ctrl-btn.disabled { color: rgba(0,0,0,0.25); }
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn:not(.disabled) { color: #fff; font-weight: 700; }
-  .ctrl-icon { width: 100%; height: 100%; margin-right: 1ch; }
+  .ctrl-icon { width: 1.5rem; height: 1.5rem; margin: 0; }
   .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 50; transition: background-color 2.5s ease; }
   :global(.dark) .track-view { background: #000; }
   .track-view-inner { width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; }
