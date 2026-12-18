@@ -59,6 +59,7 @@
   let addQuery = $state("");
   let addLoading = $state(false);
   let addResults = $state<any[]>([]);
+  let addSearchError = $state(false);
   let addTimer: ReturnType<typeof setTimeout> | null = null;
 
   onMount(async () => {
@@ -365,6 +366,7 @@
     const query = addQuery.trim();
     if (query.length < 2) {
       addResults = [];
+      addSearchError = false;
       return;
     }
     if (addTimer) clearTimeout(addTimer);
@@ -373,8 +375,10 @@
       try {
         const data = await JioSaavnSource.query(query, { kind: "track" });
         addResults = (data?.results || []).slice(0, 15);
+        addSearchError = false;
       } catch {
         addResults = [];
+        addSearchError = true;
       }
       addLoading = false;
     }, 450);
@@ -687,8 +691,12 @@
         <ul class="add-list">
           {#if addLoading}
             <li class="add-empty">Searching…</li>
-          {:else if addResults.length === 0}
+          {:else if addSearchError}
+            <li class="add-empty">Search failed. Try again.</li>
+          {:else if addQuery.trim() === ''}
             <li class="add-empty">Type a song name to find tracks.</li>
+          {:else if addResults.length === 0}
+            <li class="add-empty">No tracks found.</li>
           {:else}
             {#each addResults as track (track.id)}
               {@const exists = selectedPlaylist?.tracks.some((t) => t.meta.id === track.id)}
