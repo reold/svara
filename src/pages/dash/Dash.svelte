@@ -834,8 +834,8 @@
   :global(.dark) .tail-tabs { background: rgba(255,255,255,0.08); }
   .tail-tab { flex: 1; border: none; border-radius: 999px; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; background: transparent; color: inherit; opacity: 0.6; }
   .tail-tab.active { background: #7c3aed; color: #fff; opacity: 1; }
-  .tail-content { width: 100%; display: flex; flex-direction: column; align-items: center; margin-top: 0.75rem; padding-bottom: 2rem; }
-  .tail-queue { width: 95%; max-width: 480px; }
+  .tail-content { width: 100%; display: flex; flex-direction: column; align-items: stretch; margin-top: 0.75rem; padding-bottom: 0; }
+  .tail-queue { width: 100%; }
   .tail-q-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.25rem; max-height: 40dvh; overflow-y: auto; overflow-x: hidden; }
   .tail-q-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.08); }
   :global(.dark) .tail-q-row { border-bottom-color: rgba(255,255,255,0.08); }
