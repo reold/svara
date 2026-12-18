@@ -517,8 +517,19 @@ export const usePlayer = {
     },
 
     previous: () => {
+      if (PlayerInfo.audioElm && PlayerInfo.audioElm.currentTime > 3) {
+        PlayerInfo.audioElm.currentTime = 0;
+        return;
+      }
       if (PlayerInfo.qi > 0) {
         PlayerInfo.qi--;
+        usePlayer.playback.play(
+          PlayerInfo.queue[PlayerInfo.qi].meta,
+          PlayerInfo.queue[PlayerInfo.qi].url,
+          false,
+        );
+      } else if (PlayerInfo.controls.loop && PlayerInfo.queue.length > 0) {
+        PlayerInfo.qi = PlayerInfo.queue.length - 1;
         usePlayer.playback.play(
           PlayerInfo.queue[PlayerInfo.qi].meta,
           PlayerInfo.queue[PlayerInfo.qi].url,
