@@ -41,17 +41,6 @@ export const colorHelpers = {
     },
   },
   hsl: {
-    darken: (
-      [h, s, l]: [number, number, number],
-      amount = 0.3,
-    ): [number, number, number] => {
-      return [h, s, Math.max(0, l - amount)];
-    },
-    toCSS: ([h, s, l]: [number, number, number]): string => {
-      return `hsl(${h.toFixed(0)}, ${(s * 100).toFixed(0)}%, ${(
-        l * 100
-      ).toFixed(0)}%)`;
-    },
     toHex: (h: number, s: number, l: number): string => {
       // no division of s/l since they’re already 0–1
       const a = s * Math.min(l, 1 - l);

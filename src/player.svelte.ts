@@ -538,10 +538,6 @@ export const usePlayer = {
       }
     },
 
-    getCurrent: () => {
-      return PlayerInfo.queue[PlayerInfo.qi];
-    },
-
     removeFromQueue: (index: number) => {
       if (index < 0 || index >= PlayerInfo.queue.length) return;
 
