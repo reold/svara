@@ -31,9 +31,9 @@
   $effect(() => {
     if ($ViewInfo.sheets.track) {
       previousTrackFocus = (document.activeElement as HTMLElement) ?? null;
-      setTimeout(() => trackViewEl?.focus(), 0);
+      setTimeout(() => trackViewEl?.focus({ preventScroll: true }), 0);
     } else if (previousTrackFocus) {
-      previousTrackFocus.focus();
+      previousTrackFocus.focus({ preventScroll: true });
       previousTrackFocus = null;
     }
   });
@@ -279,7 +279,12 @@
             <button
               class="title-btn"
               onclick={() => {
-                $ViewInfo.sheets.track = true;
+                if (!document.startViewTransition)
+                  $ViewInfo.sheets.track = true;
+                else
+                  document.startViewTransition(
+                    () => ($ViewInfo.sheets.track = true)
+                  );
               }}
             >
               <p
