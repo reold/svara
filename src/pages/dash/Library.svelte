@@ -416,7 +416,7 @@
   };
 </script>
 
-<div class="library" style="display: {$ViewInfo.tab == TabEnum.library ? 'block' : 'none'};">
+<div class="library" style="display: {$ViewInfo.tab == TabEnum.library ? 'flex' : 'none'};">
   {#if selectedPlaylist}
     <div class="pl-detail" onscroll={(e) => (parallax = e.currentTarget.scrollTop)}>
       <div class="pl-splash">
@@ -745,7 +745,7 @@
 
 <style>
   .library { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
-  .library-inner { padding-top: 10px; width: 100%; overflow-y: auto; max-height: 90dvh; padding-bottom: 10dvh; }
+  .library-inner { padding-top: 10px; width: 100%; overflow-y: auto; max-height: 90dvh; padding-bottom: 10dvh; flex-shrink: 0; }
   .header-row { display: flex; flex-direction: row; justify-content: space-between; padding: 0 0.5rem; }
   .title { font-size: 1.5rem; position: relative; }
   .title-row { display: inline-flex; gap: 0.5rem; align-items: center; }
@@ -754,7 +754,7 @@
   .playlist-list { display: flex; flex-direction: column-reverse; }
 
   /* Playlist detail screen */
-  .pl-detail { height: 100dvh; width: 100%; overflow-y: auto; position: relative; padding-top: 10px; padding-bottom: 27dvh; }
+  .pl-detail { height: 100dvh; width: 100%; overflow-y: auto; position: relative; padding-top: 10px; padding-bottom: 27dvh; flex-shrink: 0; }
   .pl-splash { height: 33dvh; width: 100%; position: relative; overflow: hidden; background: linear-gradient(135deg, #6d28d9, #db2777); border-radius: 0 0 1rem 1rem; }
   .pl-splash-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
   .pl-splash-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.85); }

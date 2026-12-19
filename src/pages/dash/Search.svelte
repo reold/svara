@@ -313,7 +313,7 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   </ActionSheet>
   </div>
 </div>
-<div class="search-results {searchRes.loading ? 'loading' : ''}" style="display: {$ViewInfo.tab == TabEnum.search ? 'block' : 'none'};" transition:fade={{ duration: 1000 }}>
+<div class="search-results {searchRes.loading ? 'loading' : ''}" style="display: {$ViewInfo.tab == TabEnum.search ? 'flex' : 'none'};" transition:fade={{ duration: 1000 }}>
   <div class="results-header">
     <ul class="kind-toggle">
         {#each [{ name: "songs", value: "track" }, { name: "playlists", value: "playlist" }] as item}
@@ -426,9 +426,10 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   :global(.dark) .search-input::placeholder { color: rgba(255,255,255,0.5); }
   .clear-btn { padding: 0; margin: 0; height: 75%; max-width: 5%; background: transparent; border: none; cursor: pointer; }
   .clear-icon { height: 1.3em; color: #71717a; }
-  .search-results { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; max-height: calc(100dvh - 26dvh); height: calc(100dvh - 26dvh); overflow-y: auto; padding-bottom: 1rem; border-radius: 0.75rem 0.75rem 0 0; width: 100%; }
+  .search-results { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; max-height: calc(100dvh - 26dvh); height: calc(100dvh - 26dvh); overflow-y: auto; padding-bottom: 1rem; border-radius: 0.75rem 0.75rem 0 0; width: 100%; }
+  .search-results > :global(.swipe-wrap) { flex-shrink: 0; }
   .search-results.loading { animation: pulse 1s infinite; }
-  .results-header { padding: 0.25rem 0.5rem; display: flex; flex-direction: column; align-items: flex-end; width: 100%; }
+  .results-header { padding: 0.25rem 0.5rem; display: flex; flex-direction: column; align-items: flex-end; width: 100%; flex-shrink: 0; }
   .kind-toggle { display: flex; gap: 0.15rem; padding: 0.15rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
   :global(.dark) .kind-toggle { background: rgba(255,255,255,0.08); }
   .kind-btn { padding: 0 0.75rem; font-size: 0.75rem; font-weight: 600; height: 1.85rem; border-radius: 999px; border: none; background: transparent; cursor: pointer; color: rgba(0,0,0,0.65); }
@@ -437,14 +438,14 @@ import ActionSheet from "../../components/ActionSheet.svelte";
   :global(.dark) .kind-btn.active { background: #7c3aed; color: #fff; }
   .skeleton-row { width: 100%; height: calc(var(--spacing, 0.25rem) * 18); padding-left: 0.375rem; color: #000; overflow: hidden; display: flex; flex-direction: row; border-top: 1px solid rgba(0,0,0,0.05); background: linear-gradient(to right, #52525b, #71717a); animation: pulse 1s infinite; }
   :global(.dark) .skeleton-row { color: #fff; border-top-color: rgba(255,255,255,0.05); background: linear-gradient(to right, #27272a, #3f3f46); }
-  .empty-state { padding: 0 0.5rem; }
+  .empty-state { padding: 0 0.5rem; margin: auto 0; width: 100%; flex-shrink: 0; }
   .empty-title { color: #000; font-weight: 600; text-align: center; margin-top: 1em; margin-bottom: 0.5rem; font-size: 1.25rem; border-bottom: 1px solid rgba(0,0,0,0.1); }
   :global(.dark) .empty-title { color: #fff; border-bottom-color: rgba(255,255,255,0.1); }
   .empty-text { color: rgba(0,0,0,0.8); font-size: 0.875rem; }
   :global(.dark) .empty-text { color: rgba(255,255,255,0.8); }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-  .search-playlist-row { width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.25rem; border: none; border-bottom: 1px solid rgba(0,0,0,0.06); background: transparent; cursor: pointer; text-align: left; color: inherit; }
+  .search-playlist-row { width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.25rem; border: none; border-bottom: 1px solid rgba(0,0,0,0.06); background: transparent; cursor: pointer; text-align: left; color: inherit; flex-shrink: 0; }
   :global(.dark) .search-playlist-row { border-bottom-color: rgba(255,255,255,0.06); }
   .search-playlist-cover { width: 3rem; height: 3rem; border-radius: 0.5rem; object-fit: cover; flex-shrink: 0; }
   .search-playlist-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
