@@ -1,15 +1,10 @@
-![](https://raw.githubusercontent.com/reold/svara/refs/heads/main/docs/svara-banner.webp)
+# Svara
 
-# Svara: Advanced Mobile Music Player
+Advanced mobile music player by Reold.
 
-Svara is a sophisticated cross-platform Progressive Web App (PWA) that delivers a premium music streaming experience on any device. With features like offline listening and interactive JAM sessions, Svara offers a modern solution for music enthusiasts seeking versatility and quality.
+Live: https://reold.github.io/svara/
 
-## Frequently Asked Questions
-
-**Which operating systems are supported?**  
-Svara is compatible with any operating system that runs a modern web browser. Whether you use **Google Chrome**, **Mozilla Firefox**, **Safari**, **Microsoft Edge**, **Brave**, or any other browser based on Chromium, Firefox, or WebKit, you can enjoy Svara's full functionality.
-
-**What music streaming services does Svara support?**  
-Svara aggregates content from a wide range of music streaming platforms, including popular services such as [JioSaavn](https://jiosaavn.com) and [YouTube Music](https://music.youtube.com), ensuring you have access to a diverse music library.
-
-Explore Svara and elevate your mobile music experience!
+Static single-file build (`index.html`) with root `sw.js`, `manifest.webmanifest`
+and `icons/svara.svg`. Real JioSaavn data via the svara-integrations proxy,
+lyrics via LRCLIB. Previous Svelte app preserved on `archive/pre-test-main-2026-12-20`
+(source) and `archive/pre-test-gh-pages-2026-12-20` (built site).

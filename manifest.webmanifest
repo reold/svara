@@ -1,0 +1,52 @@
+{
+  "background_color": "#000000",
+  "description": "An advanced mobile music player by Reold \u2014 build",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "../svara/ios/192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "../svara/ios/512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "../svara/ios/180.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/svara.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "../svara/ios/512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "en",
+  "name": "Svara",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Svara",
+  "start_url": "./",
+  "theme_color": "#000000",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "categories": [
+    "music",
+    "entertainment"
+  ]
+}
