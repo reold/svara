@@ -1,0 +1,1 @@
+import{b5 as s,b6 as l,af as r,ak as d,b7 as o}from"./index-YGyKFaka.js";let t=!1;function f(h,n){var a;a=s(document.head,l());try{r(()=>{var e=d(()=>n(a));e.f|=o,t||(e.nodes===null?e.nodes={start:a,end:a,a:null,t:null}:e.nodes.end=a)})}finally{}}export{t as a,f as h};
