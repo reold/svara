@@ -24,13 +24,20 @@ Live: https://reold.github.io/svara/
 - Apple lyrics distance blur/opacity/scale, feathered word wipe, dynamic
   dense-line scroll. Do not remove/tamper with the blur/sizing effects.
 - Strict YouTube matcher: switcher hidden unless confident, square video frame,
-  keyless Innertube. Never ship a wrong-video guess.
+  keyless Innertube. Never ship a wrong-video guess. Benchmark 2026-12-20:
+  precision 85.2%, recall 53.5% (100 songs) — improve precision first.
+- YouTube search source: All/JioSaavn/YouTube toggle, JioSaavn default,
+  official embed only (no audio extraction), Download hidden for YouTube
+  items, background pause labelled honestly.
 - Autoplay/repeat semantics (no wrap at last track when repeat off), search tap
   queues single song, radio autoplay language-filtered/deduped.
-- Queue chips regenerate the upcoming queue; Autoplay own row; grip reorder;
+- Queue chips regenerate the upcoming queue and show only on radio/autoplay
+  queues (REA scope); Autoplay own row with save-queue beside toggle; grip reorder;
   swipe-delete red over 50%.
 - Like|Dislike outlined→filled tri-state, shared pill background (state by
   thumb fill only), dislike blacklist hard-skip + Undo.
+- Desktop split grid `minmax(0,1fr) clamp(360px,34vw,520px)`, all pane
+  tabs visible, no horizontal clipping 1024–1920px.
 - Single play/pause miniplayer button, instant optimistic play/pause,
   first-open miniplayer geometry.
 - Material Symbols icons, real Svara SVG logo, HQ artwork (size token cap 500),

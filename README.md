@@ -17,6 +17,9 @@ music data underneath.
   marquee titles, artwork-tinted surfaces.
 - Song/Video switcher that only appears when a strict matcher confidently
   finds the official YouTube video.
+- YouTube video search source (All / JioSaavn / YouTube toggle, JioSaavn
+  default): badged Song/Video rows, official embed playback in the square
+  frame, mixed queue. Download is hidden for YouTube items.
 - Synced lyrics with word-level karaoke highlighting from multiple sources
   (LyricsDB, Unison, LRCLIB, JioSaavn), including Malayalam coverage.
 - Autoplay radio, queue regeneration chips, like/dislike with a real local
@@ -25,6 +28,13 @@ music data underneath.
   persisted locally; config export/import.
 - PWA: installable, offline shell, update prompt that never reloads
   mid-playback, MediaSession lock-screen controls.
+
+## Screenshots
+
+Screenshots and a lyrics-pane GIF are captured locally; queue/lyrics shots
+predate the latest chips/lyrics fixes and need recapture, and binary assets
+cannot be pushed through the current GitHub connector, so they are not in
+the repo yet.
 
 ## Architecture
 

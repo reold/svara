@@ -14,7 +14,7 @@ from reverse-engineering measurements of the YTM Android app — **no Google
 assets, icons, fonts or branding**; Svara name/logo, Material Symbols icons.
 
 Current build: a **vanilla single-file HTML/CSS/JS app** (`index.html` at repo
-root, ~618 KB) plus root `sw.js`, `manifest.webmanifest`, `icons/svara.svg`.
+root, ~671 KB) plus root `sw.js`, `manifest.webmanifest`, `icons/svara.svg`.
 No framework, no build step for the live bundle.
 
 ### Features (all real, no fake catalog anywhere)
@@ -36,11 +36,24 @@ No framework, no build step for the live bundle.
   version-token symmetry, runner-up margin, keyless Innertube via proxy).
   No confident match = switcher hidden entirely, never a wrong video.
   Video renders in the same square artwork frame, black bars, zero layout shift.
+  Benchmarked 2026-12-20 on 100 stratified songs: precision 85.2%,
+  recall 53.5%, coverage 55% — precision-first, improvement in progress.
+- YouTube video source (added 2026-12-20): Search source toggle
+  All / JioSaavn / YouTube (JioSaavn default), keyless Innertube WEB_REMIX
+  via proxy, ATV/OMV/UGC classification, badged rows, official IFrame embed
+  in the square frame with Svara transport, mixed JioSaavn+YouTube queue,
+  like/dislike/history keyed `ytm:<videoId>`, Download hidden for YouTube
+  items, background playback pauses (embed limit, labelled honestly).
 - Queue: chips (All/Discover/Familiar/Romance/Popular/Downloaded)
   **regenerate** the upcoming queue (YTM behaviour found by REA), they are not
   a view filter; current + played + manually queued items are preserved.
-  Autoplay has its own full-width switch row under the scrolling chips.
+  Chips show **only on radio/autoplay-generated queues** (REA scope), never
+  on playlist/album/library/history queues. Autoplay has its own switch row
+  with the save-queue button beside the toggle.
   Grip reorder (two-bar grip), swipe-left delete (trash black <50%, red >50%).
+- Desktop split player: real grid `minmax(0,1fr) clamp(360px,34vw,520px)`,
+  Up next/Lyrics/Related tabs all visible, queue duration+grip always shown,
+  verified geometry 1024–1920px widths. Mobile layout/drag unchanged.
 - Search tap queues **only that song**; autoplay fills Up next from JioSaavn
   webradio/artist/album, language-filtered and title-deduped — never the
   same-title search list.
