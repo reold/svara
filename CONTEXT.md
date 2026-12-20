@@ -1,60 +1,180 @@
 # Svara — Project Context
 
-## Identity
-- Svara (AMMP) is an installable music PWA: Svelte 5 (runes) + Vite 6 + TypeScript, plain component-scoped CSS.
-- Repo: `/home/reold/Documents/code/24E/svara/frontend` (git remote `origin = https://github.com/reold/carter.git`).
-- Tailwind was removed. Do **not** reintroduce Tailwind or utility classes.
-- Backend pieces live outside this repo: JioSaavn API for search/streaming and `svara-integrations/` (yt-dlp downloads).
+> Purpose: any model or human landing in this repo with zero chat context should
+> know **what** this is, **when** it got this way, **where** everything lives,
+> **how** to work on it safely, and **why** the key decisions were made.
+> Last updated: 2026-12-20. Companion files: `AGENTS.md` (binding rules for
+> coding agents), `README.md` (human/public overview).
 
-## Live deployments
-- GitHub Pages: https://reold.github.io/svara/ — built with `npm run build:ghp` (`BASE="/svara/"`, `DIR="dist"`), published to branch `gh-pages`.
-- Cloudflare Pages: https://svra.pages.dev/ — built with `npm run build:cfp` (`BASE="/"`, `DIR="cfp-dist"`), published to branch `cf-pages`.
-- `.env.ghp` and `.env.cfp` hold those `BASE`/`DIR` values. Built output (`dist`, `cfp-dist`, `dev-dist`) is git-ignored.
-- `npm run bandd` = `build` (both targets) then `deploy` (clean cache, push `dist` to `gh-pages`, push `cfp-dist` to `cf-pages`). Run it only after `npm run check` passes.
+## WHAT
 
-## PWA / caching
-- `vite.config.ts` uses `vite-plugin-pwa` (`generateSW`, `registerType: "prompt"`); service worker registration is manual in `src/main.ts`.
-- **Bump `workbox.cacheId`** (currently `svara-v15`) on every deploy that changes assets. The SW is loaded with `?v=__SW_BUILD__`, and `public/force-update.js` is imported by the generated worker.
-- Precache covers `js,css,html,ico,png,svg,ttf` and ignores the `windows11/`, `android/`, `ios/` icon folders; images are runtime-cached with NetworkFirst (`svara-images`).
-- Manifest is generated inline in `vite.config.ts` (icons are scanned from `public/{windows11,ios,android}`).
+Svara is an installable music-player PWA by Reold (Aadhi Krishna), live at
+https://reold.github.io/svara/ . It is a YouTube-Music-style recreation built
+from reverse-engineering measurements of the YTM Android app — **no Google
+assets, icons, fonts or branding**; Svara name/logo, Material Symbols icons.
 
-## Commands
-- `npm run dev` — Vite dev server. The shared instance is usually running at `http://127.0.0.1:5173/` (`--host 127.0.0.1`).
-- `npm run check` — `svelte-check` + `tsc -p tsconfig.node.json`. Must pass before committing.
-- `npm run build:ghp` / `npm run build:cfp` / `npm run build` — production builds.
-- `npm run bandd` — build both targets and deploy both branches.
-- `npm run deploy:ghp`, `npm run deploy:cfp`, `npm run clean-cache` — individual deploy steps.
+Current build: a **vanilla single-file HTML/CSS/JS app** (`index.html` at repo
+root, ~618 KB) plus root `sw.js`, `manifest.webmanifest`, `icons/svara.svg`.
+No framework, no build step for the live bundle.
 
-## Architecture map
-- `src/main.ts` — mounts `App` on `#app`, applies `html.dark` from `prefers-color-scheme` (live listener), cleans `?v=` params, registers the service worker and update toast.
-- `src/App.svelte` — hash router (`home`, `dash`, `geet`, `auth`, `experiment`; `#dash/track/<id>` deep link), global `<Toasts />`, lazy route components, and the module-level **modal registry** (`registerModal`, `isTopModal`, `getModalIndex`, `hasOpenModal`). Opening a modal pushes a history entry; the back button (popstate) closes the topmost registered modal. Each modal id must be registered exactly once — never conditionally mount two copies of an ActionSheet with the same id.
-- `src/store.svelte.ts` — `ViewInfo` (writable store): `sheets {actions, selectPlaylist, queue, track, jam}`, `select.track`, `tab`; `TabEnum`; `P2PInfo`.
-- `src/player.svelte.ts` — audio element, queue, play/pause/seek, queue mutation, color extraction (lazy `colorthief`), lyrics loading, JAM sync hooks. `PlayerInfo` includes `prevColors`/`colorFade` for cross-fading track backgrounds.
-- `src/source.svelte.ts` — JioSaavn search/fetch/decrypt (lazy `node-forge`).
-- `src/storage.svelte.ts` — OPFS-backed config and library (`useLibrary.liked/playlist/recent`). Config file: OPFS `reold-app-ammp/config.json`; shape `{version:0, connections, preferences, library:{playlists, liked, recentlyPlayed}}`.
-- `src/services.svelte.ts` — PeerJS P2P JAM sync.
-- `src/pages/dash/Dash.svelte` — dashboard shell: lazy tabs, mini-player, fullscreen player, queue/lyrics tail, Sheets.
-- `src/pages/dash/Lyrics.svelte` — synced lyrics; auto-follow, click-to-seek, user-scroll immersive mode.
-- `src/pages/dash/TrackActions.svelte`, `SelectPlaylist.svelte`, `Queue.svelte` — track "more options" sheet, add-to-playlist sheet, queue sheet.
-- `src/components/ActionSheet.svelte` — bottom action sheet with modal registration, focus trap, drag-to-dismiss, managed CSS enter/exit transitions. Always mount it and drive it through `bind:visible`.
-- `src/components/Sheet.svelte` — taller sheet used by Queue / library sheets.
-- `src/app.css` — reset, dark class, 420px desktop column (`#app`), view-transition timing, reduced-motion view-transition rules, shared icon-size helpers.
+### Features (all real, no fake catalog anywhere)
 
-## Player & UI behavior notes
-- Mini-player → fullscreen uses `document.startViewTransition` with `flushSync` when supported; `player-thumbnail`, `player-title`, `player-artist` share `view-transition-name`s between the two views. When unsupported, the fullscreen view uses a CSS `trackEnter` fallback animation. There is no drop transition on the track view (it would conflict with the view transition).
-- The fullscreen `.track-view` is `position: fixed; inset: 0` so it covers the whole viewport on desktop (escaping the 420px column) and all scroll positions. `.track-bg` is also fixed full-viewport. `.track-view-inner` is the scroll container; player content is capped at readable widths while `.tail-content` / lyrics are full-bleed.
-- Lyrics are always a dark panel with light text, regardless of `html.dark`. When a cover image is present, the backdrop is the blurred album art (`lyrics-art`, opacity 0.85) under a tint that starts with solid `--lyr-secondary` track color at the top and fades toward transparent by the bottom, revealing the blurred cover; a subtle dark scrim keeps text readable. Without an image, it falls back to the solid dark tint. Color and image changes crossfade over 4s. Auto-follow scrolls the list programmatically; only real user scroll intent (wheel / touch drag / scroll keys) switches to immersive full-screen. Programmatic scrolling and click-to-seek never enter immersive. Escape exits immersive first, then closes the player; open action sheets keep priority. The "Lyrics · Powered by LRCLIB" header is shown only in immersive mode; inline lyrics rely on the Queue/Lyrics tab selector. Immersive mode shows a full-width top mini-player (cover, title, artist, play/pause, next, progress) above the lyrics.
-- Liked heart stays `#ef4444` in dark mode (rule ordering in `Dash.svelte` matters).
-- Icons: inline 24×24 SVG, `fill="none"` + `stroke="currentColor"` with round caps/joins (or solid fill for active play/heart states), `aria-hidden="true"` when decorative. Avoid text glyphs (`▶ × ↑ ↓ ↗`) for controls.
-- ActionSheet handoff: TrackActions "Add to playlist" closes actions and opens SelectPlaylist in one step. Both sheets are always mounted exactly once in Dash.
+- Real JioSaavn catalogue/playback: Home (speed dial, Quick picks, New
+  releases, Trending, Top playlists, Charts, Top searches, Browse), Search
+  (songs/albums/artists/playlists), Library, artist/album/playlist/category
+  pages. Empty states when there is no real data; gradient only as artwork
+  placeholder. Chips/tiles render only after validation that real curated
+  results exist.
+- Player: staged mini→full drag sheet (owner-praised feel — do not regress),
+  three inner-sheet stops (peek handle+source; half with full-bleed artwork,
+  seek/transport visible, queue below; max compact row + Up next/Lyrics/Related
+  tabs), hard-pull spring gate past half, bundled swipe carousel
+  (artwork+title+artist+tint peek/return/commit), long-title marquee with
+  end fades, single play/pause button on the miniplayer.
+- Song/Video switcher: shown **only** when a strict YouTube matcher is
+  confident (official-video/OMV evidence, artist/title/duration gates,
+  version-token symmetry, runner-up margin, keyless Innertube via proxy).
+  No confident match = switcher hidden entirely, never a wrong video.
+  Video renders in the same square artwork frame, black bars, zero layout shift.
+- Queue: chips (All/Discover/Familiar/Romance/Popular/Downloaded)
+  **regenerate** the upcoming queue (YTM behaviour found by REA), they are not
+  a view filter; current + played + manually queued items are preserved.
+  Autoplay has its own full-width switch row under the scrolling chips.
+  Grip reorder (two-bar grip), swipe-left delete (trash black <50%, red >50%).
+- Search tap queues **only that song**; autoplay fills Up next from JioSaavn
+  webradio/artist/album, language-filtered and title-deduped — never the
+  same-title search list.
+- Like|Dislike: outlined inactive, filled active, tri-state, one shared pill
+  background (state shown by thumb fill only). Dislike is a local blacklist:
+  disliking the playing song skips immediately with Undo; disliked ids are
+  hard-skipped by next/prev/shuffle/repeat/autoplay/radio/mix generation;
+  explicit tap still plays. Disliked-songs library playlist + setting.
+- Lyrics: tab pane only (no fullscreen button — YTM REA), blurred-artwork
+  backdrop, Apple-Music-style distance blur/opacity/scale, feathered white
+  word wipe, dynamic dense-line scroll/emphasis. Source stack:
+  LyricsDB → Unison → LRCLIB (Lyricsfile word sync / LRC / plain) →
+  JioSaavn plain `lyrics.getLyrics`, with local cache and per-source credit.
+  Benchmark: "Arukil Nee · K.J. Yesudas" finds 33 line-synced Malayalam lines.
+- Persistence: config v2 envelope (`{app, version, rev, updatedAt, data}`)
+  in OPFS `svara-config.json` + localStorage boot mirror, migration,
+  export/import in Settings → Data. Downloads in OPFS with offline playback.
+  History/liked/disliked/playlists/recent searches persisted. No cloud sync yet.
+- Playlists: create (Playlist + Mix only in the New sheet), rename, add/remove,
+  swipe-delete, edit details/track list, save JioSaavn playlist/album.
+  Auto playlists (Liked/History/Downloads/Disliked) are locked.
+- Account/Settings/Notifications/Help as a modal stack; bell with real-events
+  inbox; installed-PWA notification pre-dialog before the native prompt.
+- Sleep timer: wall-clock deadline with redundant enforcement
+  (interval/timeupdate/ended/visibility), pauses audio and video.
+- Share: player/song-sheet Share gives a Svara deep link
+  (`https://reold.github.io/svara/?song=<id>`); "Share JioSaavn link" gives
+  the source link.
+- PWA: root `sw.js` (precache shell, SWR artwork/API, offline fallback,
+  Range slicing for downloaded audio, push handlers), update prompt that
+  **never reloads mid-playback**, install education, safe-area/standalone
+  handling, native zoom lock, iOS standalone top/bottom fixes.
+- Artwork: JioSaavn URL size token, HQ capped at 500 (512/1000 return 404),
+  srcset for cards/rows. Player tint from an exact reimplementation of YTM's
+  colour extractor (HSB clustering, no saturation floor), crossfaded by opacity.
 
-## Verification
-- Browser helpers and prior scripts: `/home/reold/Documents/code/24E/svara/verify/tools/` (Puppeteer with `puppeteer-core`, `/usr/bin/chromium`, `headless: 'new'`, `--no-sandbox --disable-gpu --autoplay-policy=no-user-gesture-required --mute-audio`).
-- Use a fresh temp workspace per run (e.g. `/tmp/svara-verify-<n>`), symlinking `node_modules` from the tools folder; don't reuse old `/tmp/svara-verify-*` directories.
-- Seed fixtures before load: `localStorage` `cache-search-*` for search results; OPFS `reold-app-ammp/config.json` for library/liked/playlists. Library plays use `{url, meta:{id,title,img,artist,album,colors:{primary,secondary},lyrics:{type:'synced',content:[{time,text}],id}}}`. Fake audio URLs may fail — expected, filter those errors.
-- Viewports: mobile 390×844 (`isMobile`, `hasTouch`) and desktop 1280×800; emulate light and dark via `emulateMediaFeatures([{name:'prefers-color-scheme', value:'light'|'dark'}])`.
-- Check behavior at mid-transition, on reverse, and under reduced motion, in light and dark, mobile and desktop.
+### Architecture
 
-## Git workflow
-- `main` is the source branch; `gh-pages` and `cf-pages` are deploy branches written by `gh-pages`.
-- Re-check remote refs before pushing; commit source changes first, then deploy.
+- Vanilla DOM, compositor-only animation (transform/opacity), native scroll
+  for shelves/queue/lyrics, WAAPI/CSS for settle/marquee. No per-frame
+  framework state on drag paths.
+- JioSaavn origin `api.php` calls go through the owner's `svara-integrations`
+  proxy. Summit/sumitkolhe's jiosaavn-api is documentation/source reference
+  only — **never call his hosted API**.
+- Stream URLs: DES-ECB decrypt of JioSaavn `encrypted_media_url`
+  (key `38346591` is JioSaavn's known public media key, not a secret).
+- YouTube matcher: keyless Innertube + YouTube search via the same proxy,
+  oEmbed embeddability check, `youtube-nocookie` embed. No API keys in repo.
+
+## WHEN
+
+- **Old Svara (pre-2026-12-20):** Svelte 5 + TypeScript PWA, ~3 weeks of human
+  labour, originally built after Spotify killed its free tier. QA'd and
+  fix-queued via the owner's rserve log book; that queue was archived
+  2026-12-20.
+- **2026-12-20:** YTM 9.51.51 APK reverse-engineered (layouts, dimens,
+  colours, dex logic) and Svara rebuilt as a YTM-style recreation in a preview
+  Space (slug `svara-test`), then completed with real JioSaavn playback,
+  lyrics stack, downloads, queue regeneration, dislike blacklist, config v2.
+  Same day it went live at `/svara-test`, then replaced old Svara at `/svara`.
+- **Archive branches:** `archive/pre-test-main-2026-12-20` (old Svelte source)
+  and `archive/pre-test-gh-pages-2026-12-20` (old built site). Old source files
+  also still sit alongside the bundle on `main`; nothing was deleted.
+- **2026-12-20 evening:** owner decision — keep the `reold/svara-test` repo/site
+  as-is, **stop deploying to svara-test**. Future pushes go only to
+  `reold/svara` unless the owner reverses this.
+- **Next week (queued):** benchmark extra sources (ListenBrainz, Deezer,
+  iTunes Search, MusicBrainz/Cover Art Archive, Genius, Radio Browser, Audius,
+  more lyrics aggregators) on Malayalam/Hindi/global seeds, implement winners
+  only. ReccoBeats recommendations already tested and rejected (language-blind);
+  Last.fm reading/new keys are Pro-gated.
+- **Later:** Reold account + cloud sync. Single source of authentication for
+  all Reold apps: `auth.reold.workers.dev` (Discord OAuth, Reold-issued JWT)
+  + `reold/reold-shared` components. Svara adopts that JWT; config file syncs
+  per user. Foundation (config v2) is in; cloud sync is not.
+
+## WHERE
+
+- Live: https://reold.github.io/svara/ (GitHub Pages, branch `gh-pages` root).
+  Same bundle also on `main` root. Deploy = push `index.html` + `sw.js`
+  (bumped cache version) to both branches; verify live size/title/sw version.
+- Repo: `reold/svara`. Preview Space slug: `svara-test` (internal builder;
+  export is a single HTML file that gets root-adapted for Pages:
+  manifest data-URI → `manifest.webmanifest`, embedded SW fallback version
+  bumped, "Svara Test" rebranded to "Svara", share home `/svara/`).
+- `reold/svara-test`: former test deploy target, kept as-is, no longer updated.
+- Proxy: `svara-integrations` (owner's Vercel proxy) for JioSaavn `api.php`,
+  Innertube and YouTube search. Lyrics: LyricsDB, Unison, LRCLIB direct.
+- Storage: OPFS (config + downloads), localStorage (boot mirror, caches,
+  liked/disliked ids, matcher/lyrics caches). `/svara` and `/svara-test`
+  storage are separate.
+- Owner's log book: rserve (tasks/notes shared across his models). Research
+  reports and REA specs live with the owner's agent workspace, not this repo.
+
+## HOW
+
+See `AGENTS.md` for the binding rules. Short version: preview first, batch
+deploy only on owner say-so, flag fake/no-op UI before building it, research
+checkable facts instead of asking, audit for missing pieces before claiming
+complete, preserve the praised sheet/drag/lyrics/matcher behaviours, bump the
+SW cache on every deploy and verify live (200, byte size, title, sw version,
+manifest + icon 200, no `AIza` strings).
+
+## WHY (key decisions)
+
+- **Vanilla single-file, no Svelte/framework:** owner chose ultimate fastest
+  runtime. Compositor/native-scroll motion is the 60fps path; framework
+  runtime adds nothing on drag paths and risks the sheet feel. Split modules
+  later only for maintainability if the owner asks.
+- **Strict video matcher, hidden switcher:** a wrong video is worse than no
+  video. Confidence gates + runner-up margin; hide rather than disable/toast.
+- **Queue chips regenerate:** REA proved YTM chips generate a new queue;
+  a view filter left Next playing the old list — that was a bug, fixed.
+- **Dislike = local blacklist:** YTM's is a soft server penalty; Svara has no
+  recommendation server, so honest local hard-skip + Undo instead of a fake
+  "we'll show less like this" toast.
+- **Lyrics multi-source stack:** no single free source beats LRCLIB for
+  Malayalam word sync; LyricsDB/Unison fill gaps, JioSaavn plain is the
+  exact-id fallback. Cache + attribution per source.
+- **Config file foundation before cloud:** versioned JSON in OPFS +
+  localStorage mirror now, so a future cloud account just syncs the same file.
+- **No fake anything:** fake shelves/playlists/counts/comments were removed
+  on sight during the rebuild. If a control cannot do something real, say so
+  first and do not ship it as decoration.
+
+## Known limits (honest list)
+
+- Push notifications: handlers + permission flow exist, no push server/VAPID,
+  toggles are local-only.
+- Playlist visibility (Public/Unlisted/Private) is a local label only; no
+  server sharing. Playlist comment icon actually shares.
+- Colour extractor: exact algorithm, but input artwork differs from YTM's
+  (e.g. Gehra Hua renders muted grey, YTM shows teal from a different bitmap).
+- Server-driven YTM internals (queue ranking, home composition, lyrics
+  internals) are not in the APK; Svara choices there are informed, not extracted.
+- iOS PWA limits remain: no programmatic install, no background sync/fetch,
+  JS/rAF capped at 60Hz on ProMotion, standalone background audio not guaranteed.
