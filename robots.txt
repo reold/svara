@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /svara/
+
+Sitemap: https://reold.github.io/svara/sitemap.xml
