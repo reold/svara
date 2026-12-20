@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
         },
         injectRegister: null,
         workbox: {
-          cacheId: "svara-v11",
+          cacheId: "svara-v12",
           globPatterns: ["**/*.{js,css,html,ico,png,svg,ttf}"],
           globIgnores: ["**/windows11/**", "**/android/**", "**/ios/**"],
           skipWaiting: false,

@@ -39,6 +39,8 @@
   const handleAddToPlaylist = () => {
     if (!track?.meta?.id) return;
     buzz();
+    open = false;
+    $ViewInfo.sheets.actions = false;
     $ViewInfo.sheets.selectPlaylist = true;
   };
 

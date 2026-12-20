@@ -4,7 +4,7 @@
   import { fade, fly } from "svelte/transition";
   import JamEntry from "../JAMEntry.svelte";
 
-  import { onMount } from "svelte";
+  import { flushSync, onMount } from "svelte";
   import { usePlayer } from "../../player.svelte";
   import SelectPlaylist from "./SelectPlaylist.svelte";
   import TrackActions from "./TrackActions.svelte";
@@ -20,6 +20,7 @@
   let { jamInfo = { create: true } } = $props();
 
   let tailTab = $state("lyrics");
+  let lyricsImmersive = $state(false);
   let loadingShared = $state(false);
   let trackViewEl: HTMLDivElement | undefined = $state();
   let previousTrackFocus: HTMLElement | null = $state(null);
@@ -29,7 +30,15 @@
   });
 
   $effect(() => {
-    if ($ViewInfo.sheets.track) {
+    if (!$ViewInfo.sheets.track) lyricsImmersive = false;
+  });
+
+  let trackWasOpen = false;
+  $effect(() => {
+    const open = $ViewInfo.sheets.track;
+    if (open === trackWasOpen) return;
+    trackWasOpen = open;
+    if (open) {
       previousTrackFocus = (document.activeElement as HTMLElement) ?? null;
       setTimeout(() => trackViewEl?.focus({ preventScroll: true }), 0);
     } else if (previousTrackFocus) {
@@ -37,6 +46,7 @@
       previousTrackFocus = null;
     }
   });
+
   let initializing = $state(true);
 
   $effect(() => {
@@ -99,6 +109,11 @@
 
     $ViewInfo.tab = name;
   };
+
+  let supportsViewTransition = $state(false);
+  onMount(() => {
+    supportsViewTransition = typeof document.startViewTransition === "function";
+  });
 
   const openSharedTrack = async (id: string) => {
     try {
@@ -283,7 +298,11 @@
                   $ViewInfo.sheets.track = true;
                 else
                   document.startViewTransition(
-                    () => ($ViewInfo.sheets.track = true)
+                    () => {
+                      flushSync(() => {
+                        $ViewInfo.sheets.track = true;
+                      });
+                    }
                   );
               }}
             >
@@ -368,14 +387,13 @@
       aria-labelledby="track-view-title"
       tabindex="-1"
       onkeydown={(e) => {
-        if (e.key === "Escape" && !hasOpenModal()) {
+        if (e.key === "Escape" && !lyricsImmersive && !hasOpenModal()) {
           e.preventDefault();
           $ViewInfo.sheets.track = false;
         }
       }}
-      in:fly={{ duration: 500, y: 750 }}
-      out:fly={{ duration: 500, y: 750 }}
       class="track-view"
+      class:vt-fallback={!supportsViewTransition}
       class:fading={usePlayer.info.colorFade}
     >
       <div class="track-bg layer-old" style="background-color: {usePlayer.info.prevColors.secondary}92;"></div>
@@ -455,7 +473,7 @@
           />
         </div>
         <div class="track-info">
-                     <h1 id="track-view-title" class="track-title">
+          <h1 id="track-view-title" class="track-title" style="view-transition-name: player-title">
             {decodeHtml(usePlayer.info.meta.title)}
           </h1>
           <p class="track-artist" style="view-transition-name: player-artist">
@@ -699,7 +717,15 @@
                   {#each usePlayer.info.queue as track, i (i)}
                     <li class="tail-q-row {i === usePlayer.info.qi ? 'current' : ''}">
                       <span class="tail-q-index">
-                        {i === usePlayer.info.qi ? '▶' : i + 1}
+                        {#if i === usePlayer.info.qi}
+                          <span class="tail-q-playing" role="img" aria-label="now playing">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M8 5.14v13.72a.75.75 0 0 0 1.14.64l10.9-6.86a.75.75 0 0 0 0-1.28L9.14 4.5A.75.75 0 0 0 8 5.14Z" />
+                            </svg>
+                          </span>
+                        {:else}
+                          {i + 1}
+                        {/if}
                       </span>
                       {#if track.meta?.img}
                         <img src={track.meta.img} alt="" class="tail-q-cover" loading="lazy" />
@@ -713,7 +739,9 @@
                         aria-label="remove from queue"
                         onclick={() => usePlayer.playback.removeFromQueue(i)}
                       >
-                        ×
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
                       </button>
                     </li>
                   {/each}
@@ -731,6 +759,7 @@
               handleSeek={(time: number) => {
                 usePlayer.info.audioElm.currentTime = time;
               }}
+              bind:immersive={lyricsImmersive}
             />
           {:else}
             <p class="tail-empty">No lyrics available.</p>
@@ -739,19 +768,8 @@
       </div>
     </div>
   {/if}
-  {#if $ViewInfo.sheets.actions || $ViewInfo.sheets.selectPlaylist}
-    <div
-      in:fade={{ duration: 250 }}
-      out:fade={{ duration: 250, delay: 100 }}
-      class="sheet-overlay"
-    >
-      {#if $ViewInfo.sheets.selectPlaylist}
-        <SelectPlaylist />
-      {:else if $ViewInfo.sheets.actions}
-        <TrackActions />
-      {/if}
-    </div>
-  {/if}
+  <TrackActions />
+  <SelectPlaylist />
 
   <Queue />
 
@@ -790,8 +808,10 @@
   :global(.dark) .ctrl-btn.disabled { color: rgba(255,255,255,0.25); }
   .ctrl-btn:not(.disabled) { color: #fff; font-weight: 700; }
   .ctrl-icon { width: 1.5rem; height: 1.5rem; margin: 0; }
-  .track-view { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; background: #fff; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); z-index: 50; }
-  .track-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .track-view { position: fixed; inset: 0; width: 100%; height: 100dvh; background: #fff; overflow: hidden; z-index: 50; }
+  .track-view.vt-fallback { animation: trackEnter 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes trackEnter { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .track-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
   .track-view-inner { position: relative; z-index: 1; }
   .layer-old { opacity: 0; }
   .layer-new { opacity: 1; }
@@ -800,17 +820,19 @@
   @keyframes trackFadeOut { from { opacity: 1; } to { opacity: 0; } }
   @keyframes trackFadeIn { from { opacity: 0; } to { opacity: 1; } }
   :global(.dark) .track-view { background: #000; }
-  .track-view-inner { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
-  .track-view-top { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
+  .track-view-inner { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
+  .track-view-inner > * { flex-shrink: 0; }
+  .track-view-top { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; box-sizing: border-box; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
   .top-actions { display: flex; gap: 0.5rem; }
   .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }
   .icon-btn.glass { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; color: #111; background: rgba(255,255,255,0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
   .icon-btn.glass.liked { color: #ef4444; }
   :global(.dark) .icon-btn.glass { color: #fff; background: rgba(255,255,255,0.14); }
+  :global(.dark) .icon-btn.glass.liked { color: #ef4444; }
   .header-icon { width: 1.35rem; height: 1.35rem; }
   .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 8dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
   .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem; }
-  .track-info { width: 90%; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
+  .track-info { width: 90%; max-width: 560px; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
   .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
   :global(.dark) .track-title { text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
   .track-artist { font-size: 1rem; color: rgba(0,0,0,0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; min-width: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
@@ -821,14 +843,14 @@
   :global(.dark) .meta-chip { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
   .meta-text { font-size: 0.72rem; color: rgba(0,0,0,0.58); }
   :global(.dark) .meta-text { color: rgba(255,255,255,0.5); }
-  .seek-wrap-inner { width: 95dvw; cursor: pointer; }
-  .seek-bar { height: 0.3125rem; width: 95dvw; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; position: relative; transition: transform 200ms; }
+  .seek-wrap-inner { width: min(95dvw, 560px); cursor: pointer; }
+  .seek-bar { height: 0.3125rem; width: 100%; background: rgba(0,0,0,0.05); border-radius: 9999px; overflow: hidden; position: relative; transition: transform 200ms; }
   .seek-bar.seek-active { height: 0.625rem; }
   :global(.dark) .seek-bar { background: rgba(255,255,255,0.05); }
   .played-fill { height: 100%; background: #ef4444; position: absolute; }
   :global(.dark) .played-fill { background: #7f1d1d; }
-  .time-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.875rem; width: 95dvw; margin-top: 0.25rem; }
-  .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: 95dvw; margin-top: 0.75rem; }
+  .time-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.875rem; width: min(95dvw, 560px); margin-top: 0.25rem; }
+  .controls-row { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; width: min(95dvw, 560px); margin-top: 0.75rem; }
   .ctrl-btn-sm { padding: 0; margin: 0; width: 1.5rem; background: transparent; border: none; cursor: pointer; }
   .ctrl-btn-sm.active { color: #7c3aed; }
   :global(.dark) .ctrl-btn-sm.active { color: #7c3aed; }
@@ -839,20 +861,21 @@
   .ctrl-btn-lg { padding: 0.75rem; margin: 0; width: 4rem; height: 4rem; border-radius: 999px; background: transparent; color: #7c3aed; border: none; cursor: pointer; }
   :global(.dark) .ctrl-btn-lg { color: #7c3aed; }
   .ctrl-icon { width: 100%; height: 100%; }
-  .sheet-overlay { position: absolute; top: 0; height: 100dvh; width: 100%; background: transparent; z-index: 100; }
 
   .tail-tabs { display: flex; gap: 0.5rem; width: 90%; max-width: 420px; margin: 1.25rem auto 0; padding: 0.25rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
   :global(.dark) .tail-tabs { background: rgba(255,255,255,0.08); }
   .tail-tab { flex: 1; border: none; border-radius: 999px; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; background: transparent; color: inherit; opacity: 0.6; }
   .tail-tab.active { background: #7c3aed; color: #fff; opacity: 1; }
   .tail-content { width: 100%; display: flex; flex-direction: column; align-items: stretch; margin-top: 0.75rem; padding-bottom: 0; }
-  .tail-queue { width: 100%; }
+  .tail-queue { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 1rem; box-sizing: border-box; }
   .tail-q-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.25rem; max-height: 40dvh; overflow-y: auto; overflow-x: hidden; }
   .tail-q-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.08); }
   :global(.dark) .tail-q-row { border-bottom-color: rgba(255,255,255,0.08); }
   .tail-q-row.current { background: rgba(124,58,237,0.08); border-radius: 0.5rem; }
   .tail-q-index { width: 1.25rem; text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.58); flex-shrink: 0; }
   :global(.dark) .tail-q-index { color: rgba(255,255,255,0.5); }
+  .tail-q-playing { display: inline-grid; place-items: center; color: #7c3aed; }
+  .tail-q-playing svg { width: 0.8rem; height: 0.8rem; display: block; }
   .tail-q-cover { width: 2.25rem; height: 2.25rem; border-radius: 0.4rem; object-fit: cover; flex-shrink: 0; }
   .tail-q-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
   .tail-q-name { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
@@ -860,9 +883,14 @@
   .tail-q-artist { font-size: 0.75rem; color: rgba(0,0,0,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.15); }
   :global(.dark) .tail-q-artist { text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
   :global(.dark) .tail-q-artist { color: rgba(255,255,255,0.55); }
-  .tail-q-remove { width: 1.9rem; height: 1.9rem; border: none; border-radius: 999px; background: rgba(0,0,0,0.06); color: #ef4444; cursor: pointer; font-size: 1.1rem; }
+  .tail-q-remove { width: 1.9rem; height: 1.9rem; padding: 0; display: grid; place-items: center; border: none; border-radius: 999px; background: rgba(0,0,0,0.06); color: #ef4444; cursor: pointer; }
+  .tail-q-remove svg { width: 1rem; height: 1rem; display: block; }
   :global(.dark) .tail-q-remove { background: rgba(255,255,255,0.1); color: #f87171; }
   .tail-empty { padding: 1rem 0; text-align: center; color: rgba(0,0,0,0.55); font-size: 0.875rem; }
   :global(.dark) .tail-empty { color: rgba(255,255,255,0.55); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track-view.vt-fallback { animation: none; }
+  }
 
 </style>

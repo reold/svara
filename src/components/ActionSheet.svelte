@@ -1,14 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { fade, fly } from "svelte/transition";
   import { registerModal, isTopModal, getModalIndex } from "../App.svelte";
 
   let { visible = $bindable(false), id, title = undefined, body } = $props();
 
   let previousVisible = $state(false);
   let panel: HTMLDivElement | undefined = $state();
+  let bodyEl: HTMLDivElement | undefined = $state();
   let previousFocus: HTMLElement | null = $state(null);
   let modalIndex = $derived(getModalIndex(id));
+
+  // Mount stays alive through the closing transition. `active` drives the
+  // CSS open/closed states; `visible` (the prop) stays the source of truth
+  // for focus trapping and the modal history stack.
+  let mounted = $state(false);
+  let active = $state(false);
+  let isMounted = false;
+  let openToken = 0;
+  let openRaf1 = 0;
+  let openRaf2 = 0;
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
+  let focusTimer: ReturnType<typeof setTimeout> | null = null;
+  const CLOSE_MS = 260;
+
+  const prefersReducedMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const getFocusables = () => {
     if (!panel) return [] as HTMLElement[];
@@ -74,24 +91,83 @@
         previousVisible = visible;
       }
     });
+
+    return () => {
+      if (closeTimer) clearTimeout(closeTimer);
+      if (focusTimer) clearTimeout(focusTimer);
+      cancelAnimationFrame(openRaf1);
+      cancelAnimationFrame(openRaf2);
+    };
+  });
+
+  // Drive the enter/exit CSS transitions while keeping the sheet mounted
+  // just long enough to animate out.
+  $effect(() => {
+    if (visible) {
+      const token = ++openToken;
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      cancelAnimationFrame(openRaf1);
+      cancelAnimationFrame(openRaf2);
+      mounted = true;
+      isMounted = true;
+      // Let the closed styles paint once before switching to open.
+      openRaf1 = requestAnimationFrame(() => {
+        openRaf2 = requestAnimationFrame(() => {
+          if (token === openToken && visible) active = true;
+        });
+      });
+    } else {
+      openToken++;
+      cancelAnimationFrame(openRaf1);
+      cancelAnimationFrame(openRaf2);
+      if (isMounted) {
+        active = false;
+        if (closeTimer) clearTimeout(closeTimer);
+        closeTimer = setTimeout(
+          () => {
+            mounted = false;
+            isMounted = false;
+            closeTimer = null;
+          },
+          prefersReducedMotion() ? 0 : CLOSE_MS,
+        );
+      }
+    }
   });
 
   $effect(() => {
     if (visible) {
-      const t = setTimeout(openFocus, 0);
-      return () => clearTimeout(t);
+      focusTimer = setTimeout(openFocus, 0);
+      return () => {
+        if (focusTimer) {
+          clearTimeout(focusTimer);
+          focusTimer = null;
+        }
+      };
     }
     closeFocus();
   });
 
   function onTouchStart(e: TouchEvent) {
+    if (e.touches.length !== 1) return;
     startY = e.touches[0].clientY;
-    scrollAtStart = panel?.scrollTop ?? 0;
+    scrollAtStart = bodyEl?.scrollTop ?? 0;
     dragging = false;
   }
 
   function onTouchMove(e: TouchEvent) {
+    if (e.touches.length !== 1) return;
     const dy = e.touches[0].clientY - startY;
+    if (dy <= 0) {
+      if (dragging) {
+        dragging = false;
+        dragY = 0;
+      }
+      return;
+    }
     if (scrollAtStart > 0 && !dragging) return;
     if (dy > 0) {
       dragging = true;
@@ -101,20 +177,22 @@
 
   function onTouchEnd() {
     if (!dragging) return;
-    if (dragY > 110) close();
-    dragY = 0;
+    const shouldClose = dragY > 110;
     dragging = false;
+    dragY = 0;
+    if (shouldClose) close();
   }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
-{#if visible}
+{#if mounted}
   <div
     class="as-overlay"
+    class:open={active}
     data-sheet={id}
     style={`z-index: ${100 + modalIndex};`}
-    transition:fade={{ duration: 160 }}
+    aria-hidden={!visible}
     onclick={(e) => {
       if (e.target === e.currentTarget) close();
     }}
@@ -127,12 +205,12 @@
       aria-labelledby={title ? `${id}-title` : undefined}
       aria-label={title ? undefined : "Dialog"}
       tabindex="-1"
-      in:fly={{ y: 56, duration: 280, opacity: 0.4 }}
-      out:fly={{ y: 56, duration: 180, opacity: 0.4 }}
+      inert={!visible}
       style={dragging ? `transform: translateY(${dragY}px); transition: none;` : ""}
       ontouchstart={onTouchStart}
       ontouchmove={onTouchMove}
       ontouchend={onTouchEnd}
+      ontouchcancel={onTouchEnd}
     >
       <div class="as-grabber-wrap">
         <div class="as-grabber"></div>
@@ -142,7 +220,7 @@
           {@render title()}
         </div>
       {/if}
-      <div class="as-body">
+      <div class="as-body" bind:this={bodyEl}>
         {@render body()}
       </div>
     </div>
@@ -157,9 +235,23 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(3px);
+    background-color: rgba(0, 0, 0, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      background-color 240ms ease,
+      backdrop-filter 240ms ease,
+      -webkit-backdrop-filter 240ms ease,
+      opacity 240ms ease;
+  }
+  .as-overlay.open {
+    background-color: rgba(0, 0, 0, 0.4);
     -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    opacity: 1;
+    pointer-events: auto;
   }
   .as-panel {
     width: 100%;
@@ -168,13 +260,27 @@
     display: flex;
     flex-direction: column;
     background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(28px) saturate(1.4);
     -webkit-backdrop-filter: blur(28px) saturate(1.4);
+    backdrop-filter: blur(28px) saturate(1.4);
     border-radius: 1.5rem 1.5rem 0 0;
     border-top: 1px solid rgba(255, 255, 255, 0.7);
     box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.22);
     padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
-    will-change: transform;
+    will-change: transform, opacity;
+    transform: translate3d(0, 110%, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 180ms ease;
+  }
+  .as-overlay.open .as-panel {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
   }
   :global(.dark) .as-panel {
     background: rgba(24, 24, 27, 0.92);
@@ -202,5 +308,15 @@
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .as-overlay,
+    .as-overlay.open,
+    .as-panel,
+    .as-overlay.open .as-panel {
+      transition-duration: 0.01ms !important;
+    }
   }
 </style>
