@@ -24,16 +24,18 @@
 
   let prevColor = $state(color);
   let prevSecondary = $state(secondary);
+  let prevImage = $state(image);
   let fading = $state(false);
   let fadeTimer: ReturnType<typeof setTimeout> | null = null;
 
   $effect(() => {
-    if (color === prevColor && secondary === prevSecondary) return;
+    if (color === prevColor && secondary === prevSecondary && image === prevImage) return;
     fading = true;
     if (fadeTimer) clearTimeout(fadeTimer);
     fadeTimer = setTimeout(() => {
       prevColor = color;
       prevSecondary = secondary;
+      prevImage = image;
       fading = false;
       fadeTimer = null;
     }, 4000);
@@ -249,10 +251,10 @@
 </script>
 
 <div class="lyrics-panel {immersive ? 'immersive' : ''}" class:dark-panel={true}>
-  <div class="lyrics-backdrop" class:fading>
+  <div class="lyrics-backdrop" class:fading class:has-image={!!image}>
     <div class="lyrics-layer layer-old" style="--lyr-color: {prevColor}; --lyr-secondary: {prevSecondary};">
-      {#if image}
-        <div class="lyrics-art" style:background-image="url('{image}')"></div>
+      {#if prevImage}
+        <div class="lyrics-art" style:background-image="url('{prevImage}')"></div>
       {/if}
       <div class="lyrics-tint"></div>
     </div>
@@ -411,7 +413,7 @@
   @property --lyr-color { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
   @property --lyr-secondary { syntax: "<color>"; inherits: true; initial-value: #7008e7; }
   .lyrics-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #09090b; }
-  .lyrics-layer { position: absolute; inset: 0; overflow: hidden; background-color: var(--lyr-color); }
+  .lyrics-layer { position: absolute; inset: 0; overflow: hidden; background-color: var(--lyr-secondary); }
   .lyrics-art {
     position: absolute;
     inset: -20%;
@@ -419,7 +421,7 @@
     background-position: center;
     filter: blur(28px) saturate(1.3);
     transform: scale(1.1);
-    opacity: 0.6;
+    opacity: 0.85;
   }
   .lyrics-tint {
     position: absolute;
@@ -428,6 +430,15 @@
       180deg,
       color-mix(in srgb, var(--lyr-secondary) 55%, #09090b),
       color-mix(in srgb, var(--lyr-color) 42%, #09090b)
+    );
+  }
+  .lyrics-backdrop.has-image .lyrics-tint {
+    background: linear-gradient(
+      180deg,
+      var(--lyr-secondary) 0%,
+      color-mix(in srgb, var(--lyr-secondary) 78%, transparent) 24%,
+      color-mix(in srgb, var(--lyr-color) 30%, transparent) 56%,
+      color-mix(in srgb, var(--lyr-color) 10%, transparent) 100%
     );
   }
   .lyrics-scrim {
@@ -440,6 +451,15 @@
       rgba(9, 9, 11, 0.78)
     );
     pointer-events: none;
+  }
+  .lyrics-backdrop.has-image .lyrics-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(9, 9, 11, 0) 0%,
+      rgba(9, 9, 11, 0.12) 40%,
+      rgba(9, 9, 11, 0.38) 78%,
+      rgba(9, 9, 11, 0.5) 100%
+    );
   }
   .layer-old { opacity: 0; }
   .layer-new { opacity: 1; }

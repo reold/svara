@@ -21,6 +21,7 @@
 
   let tailTab = $state("lyrics");
   let lyricsImmersive = $state(false);
+  let trackScrolled = $state(false);
   let loadingShared = $state(false);
   let trackViewEl: HTMLDivElement | undefined = $state();
   let previousTrackFocus: HTMLElement | null = $state(null);
@@ -399,7 +400,14 @@
       <div class="track-bg layer-old" style="background-color: {usePlayer.info.prevColors.secondary}92;"></div>
       <div class="track-bg layer-new" style="background-color: {usePlayer.info.meta.colors.secondary}92;"></div>
       <!-- bg-white/85 dark:bg-zinc-900/85 -->
-      <div class="track-view-inner">
+      <div
+        class="track-view-inner"
+        class:lyrics-tail={tailTab === "lyrics"}
+        onscroll={(e) => {
+          trackScrolled = e.currentTarget.scrollTop > 4;
+        }}
+      >
+        <div class="track-view-top-scrim" class:visible={trackScrolled} aria-hidden="true"></div>
         <div class="track-view-top">
           <button
             onclick={() => ($ViewInfo.sheets.track = false)}
@@ -821,7 +829,11 @@
   @keyframes trackFadeIn { from { opacity: 0; } to { opacity: 1; } }
   :global(.dark) .track-view { background: #000; }
   .track-view-inner { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
+  .track-view-inner.lyrics-tail { padding-bottom: 0; }
   .track-view-inner > * { flex-shrink: 0; }
+  .track-view-top-scrim { position: fixed; top: 0; left: 0; right: 0; height: 6rem; z-index: 10; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.34) 42%, rgba(255,255,255,0) 100%); opacity: 0; transition: opacity 220ms ease; }
+  .track-view-top-scrim.visible { opacity: 1; }
+  :global(.dark) .track-view-top-scrim { background: linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.3) 42%, rgba(0,0,0,0) 100%); }
   .track-view-top { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; box-sizing: border-box; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
   .top-actions { display: flex; gap: 0.5rem; }
   .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }
