@@ -1,9 +1,9 @@
-/* Svara Test service worker — adapted from Svara main's Workbox setup
+/* Svara service worker — adapted from Svara main's Workbox setup
    (vite-plugin-pwa generateSW, registerType "prompt", skipWaiting:false,
    clientsClaim:false, cleanupOutdatedCaches, NetworkFirst images).
    Shipped at the app root on GitHub Pages so its scope controls the page. */
 "use strict";
-var VERSION = "svara-v16";
+var VERSION = "svara-v17";
 var SHELL_CACHE = VERSION + "-shell";
 var IMAGE_CACHE = VERSION + "-images";
 var API_CACHE = VERSION + "-api";
@@ -119,7 +119,7 @@ self.addEventListener("push", function (event) {
     data = {body: event.data ? event.data.text() : ""};
   }
   event.waitUntil(self.registration.showNotification(
-    data.title || "Svara Test", {
+    data.title || "Svara", {
       body: data.body || "",
       icon: "icons/192.png",
       badge: "icons/192.png",
