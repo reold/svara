@@ -11,9 +11,9 @@
      status bar gets the Liquid Glass scroll-edge effect -- a black gradient
      band fading out ~107pt down, smeared over the player tint (measured on
      device) -- with no CSS/meta opt-out. With default, iOS draws an opaque
-     status bar painted from theme-color, which applyTint/syncThemeColor keep
-     equal to the sheet's tint-top while the player is open (black otherwise),
-     so the tint runs seamless through the status bar. env(safe-area-inset-top)
+     status bar painted from theme-color, which stays black: the player
+     tint fades in from black at its top edge, so status bar and sheet
+     meet seamlessly with no tint bleed. env(safe-area-inset-top)
      then reports 0 in standalone and every --sat padding collapses on its own.
      Note: iOS caches this style when the app is added to the Home Screen, so
      an already-installed copy must be removed and re-added to pick it up. -->
@@ -34,11 +34,11 @@
   --divider:rgba(255,255,255,.08); --divider2:rgba(255,255,255,.15);
   --link:#3ea6ff; --red:#ff4e45;
   --p:0; --art:0; --o-nav:1; --o-mini:1; --o-top:0; --o-title:0;
-  --o-seek:0; --o-transport:0; --o-tabs:0; --o-scrim:0;
+  --o-seek:0; --o-transport:0; --o-tabs:0; --o-scrim:0; --o-topfade:0;
   --dx:0px; --dy:0px; --s:.14; --swipe:0px;
   --tint-top:#000; --tint-mid:#000; --tint-deep:#000; --tint-row:#000;
   --tint-row-hover:#161616; --tint-playing:#1c1c1c; --tint-lyrics:#000;
-  --q:0; --o-actions:0; --o-compact:0; --o-toggle:0; --seek-ty:0px; --tabs-h:60dvh; --tabs-travel:320px; --compact-y:0px; --rubber-y:0px;
+  --q:0; --o-actions:0; --o-compact:0; --o-toggle:0; --tabs-h:60dvh; --tabs-travel:320px; --compact-y:0px; --rubber-y:0px;
   --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   --sat:env(safe-area-inset-top,0px); --sal:env(safe-area-inset-left,0px);
   --sar:env(safe-area-inset-right,0px);
@@ -491,7 +491,12 @@ body.player-moving #bottomNav,body.player-open #bottomNav{pointer-events:none}
   will-change:transform;overflow:hidden;transform:translate(-50%,calc(100% - 68px - 56px - var(--bottom-pad)))}
 /* Artwork tint (ytm-color-spec): top colour extracted once per track from
    the artwork histogram, darkened in HSL, cached; two layers crossfade
-   opacity 300ms. Fallback is pure black, never a default hue. */
+   opacity 300ms. Fallback is pure black, never a default hue. The tint
+   fades IN from opaque black at the very top (owner screenshot
+   2026-12-20): iOS keeps the status bar black regardless of
+   theme-color, so a tinted top edge seamed hard against it -- now
+   status bar, top strip and sheet top are all black, tint bleeding
+   in only below the top bar. */
 #playerSheet{transition:--tint-top .3s ease,--tint-mid .3s ease,--tint-deep .3s ease,
   --tint-row .3s ease,--tint-row-hover .3s ease,--tint-playing .3s ease,--tint-lyrics .3s ease}
 /* Carousel swipe drives tint proportionally from JS: no CSS transition
@@ -502,7 +507,15 @@ body.player-moving #bottomNav,body.player-open #bottomNav{pointer-events:none}
   background:linear-gradient(180deg,rgba(0,0,0,.40) 0%,rgba(0,0,0,.62) 55%,rgba(0,0,0,.85) 100%),
     linear-gradient(180deg,var(--tint-top) 0%,var(--tint-mid) 38%,var(--tint-deep) 72%,#000 100%)}
 .sheet-tint.on{opacity:1}
-/* 50:50: the single artwork layer itself morphs (scale/translate only);
+/* Black top fade, open player only (--o-topfade follows p): opaque
+   black at the sheet's top edge easing out by 168px, so the tint
+   bleeds in below the top bar instead of seaming against the black
+   status bar. At mini (p=0) it is off -- the mini strip is the sheet
+   top and keeps its tint. */
+.sheet-topfade{position:absolute;top:0;left:0;right:0;height:168px;
+  pointer-events:none;opacity:var(--o-topfade,0);will-change:opacity;
+  background:linear-gradient(180deg,#000 0,rgba(0,0,0,.92) 40px,rgba(0,0,0,.55) 88px,rgba(0,0,0,0) 168px)}
+/* Half detent: the single artwork layer itself morphs (scale/translate only);
    backdrop is the precomputed tint above -- no duplicate artwork image
    behind it to ghost/offset during the drag. */
 #miniLayer{position:absolute;top:0;left:0;right:0;height:68px;z-index:6;display:flex;align-items:center;
@@ -561,12 +574,17 @@ body.player-moving #bottomNav,body.player-open #bottomNav{pointer-events:none}
 .song-video-toggle button::after{content:"";position:absolute;inset:-8px 0}
 .song-video-toggle button.active{background:#fff;color:#000}
 .song-video-toggle[hidden]{display:none}
-#videoWrap{width:min(calc(100% - 32px),560px);margin:8px auto 0;aspect-ratio:16/9;
-  border-radius:12px;overflow:hidden;background:#000;box-shadow:0 20px 54px rgba(0,0,0,.55);
-  transform:translateX(var(--swipe))}
+/* One media box (ytm-video-frame-spec): the iframe lives absolutely
+   inside the square artwork container, same rect/radius in both modes,
+   so Song<->Video moves nothing below it. YouTube letter/pillar-boxes
+   the native aspect on pure black inside the square; never cropped,
+   never tinted. It rides the artwork transform through mini/half/max
+   morphs; pointer events only at rest in the full player so sheet
+   gestures win everywhere else. */
+#videoWrap{position:absolute;inset:0;z-index:2;background:#000;pointer-events:none}
 #videoWrap[hidden]{display:none}
-#videoWrap iframe{width:100%;height:100%;border:0;display:block}
-body.video-mode #artWrap{display:none}
+#videoWrap iframe{width:100%;height:100%;border:0;display:block;background:#000}
+body.video-mode.player-open:not(.player-moving):not(.tabs-open) #videoWrap{pointer-events:auto}
 #artWrap{width:min(calc(100% - 32px),calc(100dvh - 432px));
   min-width:min(200px,calc(100% - 32px));margin:8px auto 0;transform:translateX(var(--swipe));
   touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
@@ -591,19 +609,23 @@ body.video-mode #artWrap{display:none}
   mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 .mq-track{display:inline-flex;white-space:nowrap;will-change:transform}
 .mq-copy{flex:none}
-/* iOS top edge: fixed full-width near-opaque strip (alpha .92, NO
-   backdrop-filter) so Safari/iOS scroll-edge blur has an opaque,
-   tint-synced surface at the top instead of smearing content.
+/* iOS top edge: fixed full-width OPAQUE black strip (NO
+   backdrop-filter) so Safari/iOS scroll-edge blur has a solid surface
+   at the top instead of smearing content, matching the black status
+   bar and the player tint's black top fade -- no tint bleed, no seam.
    Height = safe-area inset (+2px edge in standalone where inset is 0). */
 #topStrip{position:fixed;top:0;left:0;right:0;height:calc(var(--sat) + 2px);
-  z-index:70;pointer-events:none;
-  background:color-mix(in srgb,var(--top-strip,#000) 92%,transparent)}
-.like-btn{color:var(--text2)}
-.like-btn.liked{color:#fff}
-.like-btn.liked .ic{fill:#fff}
+  z-index:70;pointer-events:none;background:#000}
 .row-liked{display:none;color:#fff;flex:none}.row-liked .ic{width:18px;height:18px;fill:#fff}
 .row.is-liked .row-liked{display:grid;place-items:center}
-.seek-wrap{padding:8px 16px 0;margin-top:auto;margin-bottom:10px;position:relative;z-index:3;opacity:var(--o-seek);transform:translateY(calc(var(--seek-ty) + (1 - var(--o-seek)) * 8px))}
+/* Disliked rows stay visible (catalog/queue order is the user's) but
+   dimmed with a filled thumb-down, so it reads why auto-advance
+   passes them over; the playing row stays full strength. */
+.row-disliked{display:none;color:#fff;flex:none}.row-disliked .ic{width:18px;height:18px;fill:#fff}
+.row.is-disliked .row-disliked{display:grid;place-items:center}
+.row.is-disliked:not(.playing) .row-main-btn{opacity:.45}
+.card.is-disliked{opacity:.55}
+.seek-wrap{padding:8px 16px 0;margin-top:auto;margin-bottom:10px;position:relative;z-index:3;opacity:var(--o-seek);transform:translateY(calc((1 - var(--o-seek)) * 8px))}
 .seek-hit{height:24px;display:flex;align-items:center;cursor:pointer;touch-action:none}
 .seek-track{position:relative;flex:1;height:2px;background:rgba(255,255,255,.1);border-radius:1px}
 .seek-fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#fff;border-radius:1px;
@@ -615,7 +637,7 @@ body.video-mode #artWrap{display:none}
 .seek-times{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.67);margin-top:4px;font-variant-numeric:tabular-nums}
 .transport{display:flex;align-items:center;justify-content:space-between;padding:0 8px;margin-bottom:0;position:relative;z-index:3;
   opacity:var(--o-transport);will-change:transform,opacity;
-  transform:translateY(calc(var(--trans-y,0px) + (1 - var(--o-transport)) * 12px)) scale(calc(.96 + .04 * var(--o-transport)))}
+  transform:translateY(calc((1 - var(--o-transport)) * 12px)) scale(calc(.96 + .04 * var(--o-transport)))}
 .transport .icon-btn{width:52px;height:52px}
 .transport .icon-btn .ic{width:34px;height:34px}
 .transport .side-btn{width:48px;height:48px;color:var(--text2);position:relative}
@@ -634,7 +656,7 @@ body.video-mode #artWrap{display:none}
   padding:14px 16px 6px;scrollbar-width:none;scroll-padding-inline:16px;
   touch-action:pan-x;overscroll-behavior-x:contain;position:relative;z-index:3;
   opacity:var(--o-actions);
-  transform:translateY(calc(var(--pill-ty,0px) + (1 - var(--o-actions)) * 12px))}
+  transform:translateY(calc((1 - var(--o-actions)) * 12px))}
 .action-pills::-webkit-scrollbar{display:none}
 .pill{flex:none;display:inline-flex;align-items:center;gap:8px;height:40px;
   padding:0 16px;border-radius:1000px;background:rgba(255,255,255,.12);
@@ -645,7 +667,14 @@ body.video-mode #artWrap{display:none}
 .pill-like button{display:inline-flex;align-items:center;gap:8px;padding:0 16px;
   color:rgba(255,255,255,.75);touch-action:pan-x}
 .pill-like button .ic{width:22px;height:22px}
+/* Like state reads from the glyph itself, every surface: outlined
+   thumb when unliked, filled when liked (options sheet heart and the
+   row liked-indicator already switch outline/solid the same way) */
+.pill-like button .ic{fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linejoin:round}
 .pill-like button[aria-pressed="true"]{color:#fff;background:rgba(255,255,255,.14)}
+.pill-like button[aria-pressed="true"] .ic{fill:currentColor;stroke:none}
+.pill-like button + button{border-left:1px solid rgba(255,255,255,.18);padding:0 14px}
 .player-tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabs-h);z-index:4;
   display:flex;flex-direction:column;margin-top:0;border-radius:16px 16px 0 0;
   border-top:1px solid var(--divider2);box-shadow:0 -12px 32px rgba(0,0,0,.5);
@@ -1113,8 +1142,11 @@ body.player-moving .full-only,body.player-open .full-only{visibility:visible}
 #toast{position:fixed;left:50%;bottom:calc(68px + 56px + var(--bottom-pad) + 18px);transform:translate(-50%,12px);
   z-index:90;background:var(--surface2);color:#fff;padding:12px 16px;border-radius:4px;font-size:14px;font-weight:500;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(92vw,420px);text-align:center;
-  box-shadow:0 10px 32px rgba(0,0,0,.55)}
+  box-shadow:0 10px 32px rgba(0,0,0,.55);display:flex;align-items:center;gap:16px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.has-action{pointer-events:auto;text-align:left}
+#toastAction{flex:none;color:#fff;font-weight:700;font-size:14px;padding:4px 2px;margin:-4px -2px}
+#toastAction[hidden]{display:none}
 body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 
 @media(max-height:700px){
@@ -1363,6 +1395,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 <section id="playerSheet" aria-label="Player">
   <div class="sheet-tint" id="tintA" aria-hidden="true"></div>
   <div class="sheet-tint" id="tintB" aria-hidden="true"></div>
+  <div class="sheet-topfade" aria-hidden="true"></div>
 
   <div id="fullLayer">
     <div class="player-topbar full-only">
@@ -1380,9 +1413,8 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 
     <div class="player-main">
       <div class="player-left">
-        <div id="videoWrap" hidden></div>
         <div id="artWrap" role="button" aria-label="Expand player" aria-expanded="false" tabindex="0">
-          <div class="art" id="playerArt"><img id="playerArtImg" alt="" hidden decoding="async"><span class="art-letter" id="playerArtLetter">M</span></div>
+          <div class="art" id="playerArt"><img id="playerArtImg" alt="" hidden decoding="async"><span class="art-letter" id="playerArtLetter">M</span><div id="videoWrap" hidden></div></div>
         </div>
         <div class="player-info full-only">
           <div class="player-info-text">
@@ -1396,8 +1428,10 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
         </div>
         <div class="action-pills full-only" aria-label="Song actions">
           <span class="pill pill-like">
-            <button id="pillLike" aria-label="Like song" aria-pressed="false">
+            <button id="pillLike" aria-label="Like" aria-pressed="false">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.96 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>Like</span></button>
+            <button id="pillDislike" aria-label="Dislike" aria-pressed="false">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.85.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg></button>
           </span>
           <button class="pill" id="actionLyrics">
             <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M140-300v-520 520ZM80-80v-740q0-24.75 17.625-42.375T140-880h480q24.75 0 42.375 17.625T680-820v59q-17 9-32.357 21T620-713v-107H140v520h480v-187q12.286 15 27.643 27Q663-448 680-439v139q0 24.75-17.625 42.375T620-240H240L80-80Zm160-330h160v-60H240v60Zm519.882-80Q714-490 682-522.118q-32-32.117-32-78Q650-646 682.061-678q32.061-32 77.863-32 10.076 0 22.576 3t27.5 8v-221h150v60h-90v260q0 45.833-32.118 77.917-32.117 32.083-78 32.083ZM240-530h280v-60H240v60Zm0-120h280v-60H240v60Z"/></svg><span>Lyrics</span></button>
@@ -1522,7 +1556,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
     <button id="notifAllow">Allow</button>
   </div>
 </section>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction" hidden>Undo</button></div>
 <div id="updateBar" role="status">
   <div class="grow" id="updateText">Update available</div>
   <button id="updateLater">Later</button>
@@ -1601,7 +1635,7 @@ var USER_PLAYLISTS = []; /* user-created, persisted: {id,title,desc,tracks:[snap
 var SAVED_ENTITIES = []; /* saved JioSaavn playlists/albums {id,kind,title,subtitle,image} */
 var FOLLOWED_ARTISTS = []; /* followed artists {id,name,image}, persisted */
 var PLAYLISTS = []; /* transient real playlists/albums opened this session */
-var EMPTY_TRACK = {id:null,title:"",artist:"",album:"",dur:0,h1:262,h2:190,plays:"",liked:false,real:false};
+var EMPTY_TRACK = {id:null,title:"",artist:"",album:"",dur:0,h1:262,h2:190,plays:"",liked:false,disliked:false,real:false};
 function trackById(id){ return REAL[id] || EMPTY_TRACK; }
 function normId(v){ return v; }
 function allRealTracks(){ return Object.keys(REAL).map(function(k){ return REAL[k]; }); }
@@ -1629,7 +1663,7 @@ var state = {
   queue:[], queueSource:"Queue",
   qIndex:0, currentId:null, playing:false, time:0,
   shuffle:false, repeat:0, tab:"queue",
-  recent:[], recentSearches:[], settings:{quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true,
+  recent:[], recentSearches:[], settings:{quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true, skipDisliked:true,
     notifMaster:false, notifPromptSeen:false,
     notifChannels:{download:true,sleep:true,update:true,connection:true}},
   autoplayIds:{}, autoplaySeed:"", autoplayLoading:false,
@@ -1644,6 +1678,8 @@ var ICONS = {
   search:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M378-329q-108.162 0-183.081-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l242 240q9 8.556 9 21.778T818-143q-9 9-22.222 9-13.222 0-21.778-9L533-384q-30 26-69.959 40.5T378-329Zm-1-60q81.25 0 138.125-57.5T572-585q0-81-56.875-138.5T377-781q-82.083 0-139.542 57.5Q180-666 180-585t57.458 138.5Q294.917-389 377-389Z"/></svg>',
   heart:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-140q-10.699 0-21.78-3.869-11.082-3.869-19.488-12.381L386-205Q262-320 171-424.5T80-643q0-90.155 60.5-150.577Q201-854 290-854q51 0 101 24.5t89 80.5q44-56 91-80.5t99-24.5q89 0 149.5 60.423Q880-733.155 880-643q0 114-91 218.5T574-205l-53 49q-8.25 8.381-19.125 12.19Q491-140 480-140Zm-26-543q-27-49-71-80t-93-31q-66 0-108 42.5t-42 108.929q0 57.571 38.881 121.225 38.882 63.654 93 123.5Q326-338 384-286.5q58 51.5 96 86.5 38-34 96-86t112-112.5q54-60.5 93-124.192Q820-586.385 820-643q0-66-42.5-108.5T670-794q-50 0-93.5 30.5T504-683q-5 8-11 11.5t-14 3.5q-8 0-14.5-3.5T454-683Zm26 186Z"/></svg>',
   heartSolid:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-140q-10.699 0-21.78-3.869-11.082-3.869-19.488-12.381L386-205Q262-320 171-424.5T80-643q0-90.155 60.5-150.577Q201-854 290-854q51 0 101 24.5t89 80.5q44-56 91-80.5t99-24.5q89 0 149.5 60.423Q880-733.155 880-643q0 114-91 218.5T574-205l-53 49q-8.25 8.381-19.125 12.19Q491-140 480-140Z"/></svg>',
+  thumbDown:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.85.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg>',
+  thumbDownLine:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.85.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg>',
   queue:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M642.941-160Q595-160 561.5-193.559t-33.5-81.5Q528-323 560.667-356.5 593.333-390 640-390q15.968 0 30.484 3Q685-384 698-377v-308q0-14.875 10.35-24.938Q718.7-720 734-720h111q14.875 0 24.938 10.289Q880-699.421 880-684.211 880-669 869.938-659 859.875-649 845-649h-87v375q0 47.5-33.559 80.75t-81.5 33.25ZM150-320q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-380h246q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T396-320H150Zm0-170q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-550h413q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T563-490H150Zm0-170q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-720h413q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T563-660H150Z"/></svg>',
   nextUp:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M150-330q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-390h246q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T396-330H150Zm0-165q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-555h413q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T563-495H150Zm0-165q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T150-720h413q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T563-660H150Zm536 522q-4 3-8 3.5t-8-1.5q-4-2-6-5.6-2-3.6-2-8.4v-262q0-4.8 2-8.4 2-3.6 6-5.6 4-2 8-1.5t8 3.5l178 131q3.333 2.118 4.667 5.294Q870-284.529 870-281q0 3.529-1.333 6.706-1.334 3.176-4.667 5.294L686-138Z"/></svg>',
   plus:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M450-450H230q-12.75 0-21.375-8.675-8.625-8.676-8.625-21.5 0-12.825 8.625-21.325T230-510h220v-220q0-12.75 8.675-21.375 8.676-8.625 21.5-8.625 12.825 0 21.325 8.625T510-730v220h220q12.75 0 21.375 8.675 8.625 8.676 8.625 21.5 0 12.825-8.625 21.325T730-450H510v220q0 12.75-8.675 21.375-8.676 8.625-21.5 8.625-12.825 0-21.325-8.625T450-230v-220Z"/></svg>',
@@ -1689,13 +1725,14 @@ function collageHTML(pl, cls, kind){
 function rowHTML(t, opts){
   opts = opts || {};
   var playing = t.id === state.currentId;
-  var html = '<div class="row'+(playing?" playing":"")+(t.liked?" is-liked":"")+'" data-track-row="'+t.id+'"'
+  var html = '<div class="row'+(playing?" playing":"")+(t.liked?" is-liked":"")+(t.disliked?" is-disliked":"")+'" data-track-row="'+t.id+'"'
     + (opts.queueRow ? ' data-queue-index="'+(opts.index||0)+'"' : '') + '>'
     + '<button class="row-main-btn" data-play-track="'+t.id+'" data-queue="'+esc(opts.queue||"")+'">'
     + artHTML(t,"small-letter")
     + '<span class="row-main"><span class="row-title">'+esc(t.title)+'</span>'
     + '<span class="row-sub">'+esc(opts.sub || (t.artist+" · "+t.plays))+'</span></span></button>'
     + '<span class="row-liked" aria-label="Liked">'+ICONS.heartSolid+'</span>'
+    + '<span class="row-disliked" aria-label="Disliked">'+ICONS.thumbDown+'</span>'
     + '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
     + (opts.meta ? '<span class="row-meta">'+esc(opts.meta)+'</span>' : '')
     + (opts.queueRow
@@ -1711,7 +1748,7 @@ function rowHTML(t, opts){
 }
 function cardHTML(t, queueKey){
   var playing = t.id === state.currentId;
-  return '<button class="card'+(playing?" playing":"")+'" data-play-track="'+t.id+'" data-queue="'+esc(queueKey||"")+'" data-track-card="'+t.id+'">'
+  return '<button class="card'+(playing?" playing":"")+(t.disliked?" is-disliked":"")+'" data-play-track="'+t.id+'" data-queue="'+esc(queueKey||"")+'" data-track-card="'+t.id+'">'
     + '<span class="art-wrap">'+artHTML(t,"","card")
     + '<span class="card-play'+(playing && state.playing ? " show-pause" : "")+'">'+ICONS.playPause+'</span></span>'
     + '<span class="card-title">'+esc(t.title)+'</span>'
@@ -1932,7 +1969,7 @@ function openCategory(title, fromPop){
       categoryPlayBtn.addEventListener("click", function(){
         if (!tracks.length) return;
         if (isCurrentContext(state.categoryTrackIds, title)) togglePlay();
-        else playQueue(state.categoryTrackIds, 0, title); });
+        else playQueue(state.categoryTrackIds, 0, title, {playAll:true}); });
       $("#categoryDownload").addEventListener("click", function(){
         if (tracks.length) downloadPlaylist(state.categoryTrackIds); });
       $("#categoryShare").addEventListener("click", function(){
@@ -1941,7 +1978,7 @@ function openCategory(title, fromPop){
       $("#categoryShuffle").addEventListener("click", function(){
         if (!tracks.length) return;
         state.shuffle = true; syncTransportToggles();
-        playQueue(state.categoryTrackIds, Math.floor(Math.random() * tracks.length), title);
+        playQueue(state.categoryTrackIds, Math.floor(Math.random() * tracks.length), title, {shuffle:true});
       });
       syncPlayingUI();
     });
@@ -2025,7 +2062,7 @@ function artistCircleEntityHTML(a){
    never padded. */
 function speedDialTracks(){
   var out = [], seen = {};
-  function add(t){ if (t && t.id && !seen[t.id] && out.length < 27){ seen[t.id] = 1; out.push(t); } }
+  function add(t){ if (t && t.id && !seen[t.id] && out.length < 27 && playableId(t.id)){ seen[t.id] = 1; out.push(t); } }
   state.history.forEach(function(x){ add(REAL[x.id]); });
   likedTracks().forEach(add);
   (HOME.quick || []).forEach(add);
@@ -2328,7 +2365,8 @@ function registerReal(raw){
     if (!ex.enc) ex.enc = raw.more_info.encrypted_media_url;
     if (!ex.perma) ex.perma = raw.perma_url || "";
     if (raw.image && !ex.img){ ex.img = saavnImg(raw.image,500); ex.imgSmall = saavnImg(raw.image,150); }
-    ex.liked = ex.liked || !!LIKED_IDS[raw.id];
+    ex.disliked = ex.disliked || !!DISLIKED_IDS[raw.id];
+    ex.liked = !ex.disliked && (ex.liked || !!LIKED_IDS[raw.id]);
     return ex;
   }
   var img = raw.image || "";
@@ -2342,7 +2380,8 @@ function registerReal(raw){
     dur:parseInt(raw.more_info.duration,10) || 0,
     img:saavnImg(img,500), imgSmall:saavnImg(img,150),
     enc:raw.more_info.encrypted_media_url,
-    perma:raw.perma_url || "", liked:!!LIKED_IDS[raw.id],
+    perma:raw.perma_url || "", disliked:!!DISLIKED_IDS[raw.id],
+    liked:!DISLIKED_IDS[raw.id] && !!LIKED_IDS[raw.id],
     playCount:parseInt(raw.play_count || raw.more_info.play_count, 10) || 0,
     plays:"", mood:"", genre:"",
     h1:hueOf(id), h2:(hueOf(id)+50)%360, streamUrls:null, streamIdx:0 };
@@ -2499,6 +2538,7 @@ function openRealPlaylist(id){
 
 /* ---------------- library / playlist ---------------- */
 function likedTracks(){ return allRealTracks().filter(function(t){ return t.liked; }); }
+function dislikedTracks(){ return allRealTracks().filter(function(t){ return t.disliked; }); }
 function libRow(attr, art, title, sub){
   return '<div class="row"><button class="row-main-btn" '+attr+'>'
     + art + '<span class="row-main"><span class="row-title">'+esc(title)+'</span>'
@@ -2557,13 +2597,15 @@ function renderLibrary(){
             "Recently played · "+state.history.length+" songs")
         + libRow('data-open-playlist="downloads"', glyphArt(ICONS.download,150,190), "Downloads",
             "Offline · "+dlIds.length+" songs")
-        + libRow('data-open-playlist="liked"', glyphArt(ICONS.heart,330,262), "Liked songs",
-            "Playlist · "+liked.length+" songs");
+        + libRow('data-open-playlist="liked"', glyphArt(ICONS.heartSolid,330,262), "Liked songs",
+            "Playlist · "+liked.length+" songs")
+        + libRow('data-open-playlist="disliked"', glyphArt(ICONS.thumbDown,262,205), "Disliked songs",
+            "Playlist · "+dislikedTracks().length+" songs");
     } else {
       var likedDl = liked.filter(function(t){ return state.downloads[t.id]; }).length;
       rows += libRow('data-open-playlist="downloads"', glyphArt(ICONS.download,150,190), "Downloads",
             "Auto playlist · "+dlIds.length+" songs");
-      if (likedDl) rows += libRow('data-open-playlist="liked"', glyphArt(ICONS.heart,330,262), "Liked songs",
+      if (likedDl) rows += libRow('data-open-playlist="liked"', glyphArt(ICONS.heartSolid,330,262), "Liked songs",
             "Auto playlist · "+likedDl+" of "+liked.length+" downloaded");
       userPls = userPls.filter(function(pl){
         return pl.tracks.some(function(id){ return state.downloads[id]; }); });
@@ -2751,6 +2793,12 @@ function openPlaylist(id, keepScroll){
   var pl, ids;
   if (id === "liked"){ ids = likedTracks().map(function(t){return t.id;});
     pl = {id:"liked", title:"Liked songs", desc:"Everything you have hearted, in one place.", tracks:ids, meta:"Auto playlist"}; }
+  else if (id === "disliked"){ ids = dislikedTracks().map(function(t){return t.id;});
+    pl = {id:"disliked", title:"Disliked songs",
+      desc: state.settings.skipDisliked === false
+        ? "Songs you disliked. Tap one to play it, or undo the dislike from its options."
+        : "Songs you disliked. Skipped in queues and mixes \u2014 tap one to play it anyway.",
+      tracks:ids, meta:"Auto playlist"}; }
   else if (id === "history"){ ids = state.history.map(function(x){ return x.id; }).filter(function(x){ return REAL[x]; });
     pl = {id:"history", title:"History", desc:"Recently played, newest first.", tracks:ids, meta:"Auto playlist"}; }
   else if (id === "downloads"){ ids = Object.keys(state.downloads).filter(function(x){ return REAL[x]; });
@@ -2764,7 +2812,7 @@ function openPlaylist(id, keepScroll){
   var scrollTop = keepScroll ? $("#mainScroll").scrollTop : 0;
   var total = ids.reduce(function(s,i){ return s + trackById(i).dur; },0);
   var isEntity = /^(real|album):/.test(pl.id);
-  var isAuto = id === "liked" || id === "history" || id === "downloads";
+  var isAuto = id === "liked" || id === "disliked" || id === "history" || id === "downloads";
   var saved = isEntity && isSavedEntity(String(pl.id).replace(/^(real|album):/,""));
   var canSwipe = !!pl.user || isEntity; /* auto playlists are not editable */
   var metaLine = pl.user
@@ -2801,6 +2849,7 @@ function openPlaylist(id, keepScroll){
         return row; }).join("")
       : '<div class="empty"><strong>Nothing here yet</strong>'
         + (pl.id === "history" ? "Songs you play will show up here."
+          : pl.id === "disliked" ? "Dislike a song and it lands here."
           : pl.id === "downloads" ? "Download a song from its options menu."
           : pl.user ? "Add a song above, or from any song\u2019s options menu." : "")
         + '</div>')
@@ -2816,11 +2865,11 @@ function openPlaylist(id, keepScroll){
   playlistPlayBtn.addEventListener("click", function(){
     if (!ids.length) return;
     if (isCurrentContext(ids, pl.title)) togglePlay();
-    else playQueue(ids, 0, pl.title); });
+    else playQueue(ids, 0, pl.title, {playAll:pl.id !== "disliked"}); });
   $("#playlistShuffle").addEventListener("click", function(){
     if (!ids.length) return;
     state.shuffle = true; syncTransportToggles();
-    playQueue(ids, Math.floor(Math.random()*ids.length), pl.title);
+    playQueue(ids, Math.floor(Math.random()*ids.length), pl.title, {shuffle:pl.id !== "disliked"});
   });
   var sv = $("#playlistSave"); if (sv) sv.addEventListener("click", function(){ toggleSaveEntity(pl); });
   var dl = $("#playlistDownload"); if (dl) dl.addEventListener("click", function(){ if (ids.length) downloadPlaylist(ids); });
@@ -3010,7 +3059,7 @@ function fetchSuggestions(pl){
     if (editState !== e) return;
     e.suggestLoading = false;
     e.suggestions = list.filter(function(t){
-      return t && t.id && e.staged.indexOf(t.id) === -1;
+      return t && t.id && e.staged.indexOf(t.id) === -1 && playableId(t.id);
     }).slice(0, 12);
     paintTrackList(true);
   };
@@ -3464,12 +3513,13 @@ function startMix(artistId, name){
       return jsStationSuggestions(seed.rawId, 20).then(function(station){
         var ids = [seed.id].concat(station.map(registerReal).filter(Boolean)
           .map(function(t){ return t.id; }));
-        return ids.filter(function(id, i){ return ids.indexOf(id) === i; });
+        return ids.filter(function(id, i){ return ids.indexOf(id) === i && playableId(id); });
       }).catch(function(){
-        return songs.map(function(t){ return t.id; });
+        return songs.map(function(t){ return t.id; }).filter(playableId);
       });
     })
     .then(function(ids){
+      if (!ids.length) throw new Error("all disliked");
       playQueue(ids, 0, name + " Mix");
       expandPlayer();
     })
@@ -3926,7 +3976,7 @@ function openArtist(id){
       $("#artistFollow").addEventListener("click", function(){
         toggleFollowArtist(artist); paintFollow();
       });
-      var playAll = function(){ if (songs.length) playQueue(state.artistSongIds, 0, name); };
+      var playAll = function(){ if (songs.length) playQueue(state.artistSongIds, 0, name, {playAll:true}); };
       var artistPlayBtn = $("#artistPlay");
       artistPlayBtn._ppIds = state.artistSongIds.slice();
       artistPlayBtn._ppSource = name; syncPlayIcons();
@@ -3938,7 +3988,7 @@ function openArtist(id){
       $("#artistShuffle").addEventListener("click", function(){
         if (!songs.length) return;
         state.shuffle = true; syncTransportToggles();
-        playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), name);
+        playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), name, {shuffle:true});
       });
       $("#artistRadio").addEventListener("click", function(){ if (songs.length) startRadio(songs[0]); });
       var more = $("#artistTopMore");
@@ -3999,7 +4049,7 @@ function openArtistOptions(artist, d, songs, paintFollow){
       if (act === "follow"){ toggleFollowArtist(artist); paintFollow(); }
       else if (act === "shuffle"){
         state.shuffle = true; syncTransportToggles();
-        playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), artist.name);
+        playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), artist.name, {shuffle:true});
       }
       else if (act === "radio" && songs.length) startRadio(songs[0]);
       else if (act === "share")
@@ -4011,7 +4061,7 @@ function startRadio(t, asMix){
   toast(asMix ? "Creating mix…" : "Starting radio…");
   jsStationSuggestions(t.rawId, 20).then(function(songs){
     var ids = songs.map(registerReal).filter(Boolean).map(function(x){ return x.id; });
-    ids = [t.id].concat(ids.filter(function(id){ return id !== t.id; }));
+    ids = [t.id].concat(ids.filter(function(id){ return id !== t.id && playableId(id); }));
     playQueue(ids, 0, t.title + (asMix ? " mix" : " radio")); expandPlayer();
   }).catch(function(){ toast(asMix ? "Couldn't create mix" : "Couldn't start radio"); });
 }
@@ -4202,6 +4252,9 @@ function renderSettings(){
     + '<button class="settings-row" data-setting-autoplay aria-pressed="'+!!state.settings.autoplay+'">'
     + '<div class="grow"><div>Autoplay</div><div class="sub">Add similar songs when the queue ends</div></div>'
     + '<span class="switch'+(state.settings.autoplay?" on":"")+'" aria-hidden="true"></span></button>'
+    + '<button class="settings-row" data-setting-skip-disliked aria-pressed="'+(state.settings.skipDisliked !== false)+'">'
+    + '<div class="grow"><div>Skip disliked songs</div><div class="sub">Disliked songs never play in queues, mixes or autoplay \u00b7 tapping one still plays it</div></div>'
+    + '<span class="switch'+(state.settings.skipDisliked !== false?" on":"")+'" aria-hidden="true"></span></button>'
     + '<button class="settings-row" data-open-sleep><div class="grow"><div>Sleep timer</div>'
     + '<div class="sub" id="sleepSettingSub">'+sleepStatusText()+'</div></div>'+ICONS.chevron+'</button>'
     + '<button class="settings-row" data-setting-follow aria-pressed="'+!!state.settings.lyricsFollow+'">'
@@ -4234,6 +4287,11 @@ function renderSettings(){
     + '<div class="settings-group">Library</div>'
     + '<button class="settings-row" data-clear-history><div class="grow"><div>Clear history</div>'
     + '<div class="sub">'+state.history.length+' songs</div></div></button>'
+    + '<div class="settings-group">Data</div>'
+    + '<button class="settings-row" data-export-config><div class="grow"><div>Export config</div>'
+    + '<div class="sub">'+esc(typeof configStatusText === "function" ? configStatusText() : "Library, likes, dislikes, playlists and settings as JSON")+'</div></div></button>'
+    + '<button class="settings-row" data-import-config><div class="grow"><div>Import config</div>'
+    + '<div class="sub">Replace this device\'s library and settings from a config file</div></div></button>'
     + '<div class="settings-group">About</div>'
     + '<button class="settings-row" data-install-app><div class="grow"><div>Install app</div>'
     + '<div class="sub" id="installSub">Add Svara to your home screen</div></div><span>›</span></button>'
@@ -4265,12 +4323,25 @@ function renderSettings(){
 <script>
 "use strict";
 /* ---------------- toast ---------------- */
-var toastTimer = null;
-function toast(msg){
-  var el = $("#toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+var toastTimer = null, toastActionFn = null;
+function hideToast(){
+  var el = $("#toast"); el.classList.remove("show"); el.classList.remove("has-action");
+  toastActionFn = null; clearTimeout(toastTimer);
 }
+function toast(msg, action){
+  var el = $("#toast");
+  $("#toastMsg").textContent = msg;
+  var btn = $("#toastAction");
+  if (action){ btn.textContent = action.label; btn.hidden = false;
+    toastActionFn = action.fn; el.classList.add("has-action"); }
+  else { btn.hidden = true; toastActionFn = null; el.classList.remove("has-action"); }
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 5200 : 2400);
+}
+$("#toastAction").addEventListener("click", function(){
+  var fn = toastActionFn; hideToast(); if (fn) fn();
+});
 
 /* ---------------- player core ---------------- */
 function currentTrack(){ return trackById(state.currentId); }
@@ -4291,12 +4362,37 @@ function queueForKey(key){
   if (key === "category") return {ids: (state.categoryTrackIds || []).slice(), source:"Category"};
   return {ids: libraryTracks().map(function(t){return t.id;}), source:"Library"};
 }
-function playQueue(ids, index, source){
-  if (!ids.length) return;
+/* Dislike (ytm-dislike-spec): tri-state like/dislike, persisted ids
+   hard-skipped in every auto-advance path while "Skip disliked songs"
+   is on; an explicit tap always plays. playableId is the one gate. */
+function skipDislikedOn(){ return state.settings.skipDisliked !== false; }
+function isDislikedId(id){
+  var t = REAL[id];
+  return !!(t && (t.disliked ||
+    (t.rawId && typeof DISLIKED_IDS !== "undefined" && DISLIKED_IDS[t.rawId])));
+}
+function playableId(id){ return !skipDislikedOn() || !isDislikedId(id); }
+function scanPlayable(from, to){ /* inclusive forward scan, -1 if none */
+  for (var i = from; i <= to; i++) if (playableId(state.queue[i])) return i;
+  return -1;
+}
+function playQueue(ids, index, source, opts){
+  if (!ids.length) return false;
+  opts = opts || {};
+  if (skipDislikedOn() && (opts.playAll || opts.shuffle)){
+    /* Play-all starts at the first non-disliked track; shuffle picks
+       among non-disliked only. Explicit row taps never pass opts. */
+    var playable = [];
+    ids.forEach(function(id, i){ if (playableId(id)) playable.push(i); });
+    if (!playable.length){ toast("All songs here are disliked"); return false; }
+    index = opts.shuffle
+      ? playable[Math.floor(Math.random()*playable.length)] : playable[0];
+  }
   state.queue = ids.slice(); state.queueSource = source || "Queue";
   state.autoplayIds = {}; state.autoplaySeed = ""; autoplayFailedKey = ""; autoplayPendingPlay = false;
   state.qIndex = Math.min(Math.max(index,0), ids.length-1);
   setTrack(ids[state.qIndex], true);
+  return true;
 }
 function playTrackInContext(id, key){
   var ctx = queueForKey(key);
@@ -4540,27 +4636,15 @@ function setTintVars(el, colors){
   el.style.setProperty("--tint-playing", colors.playing);
   el.style.setProperty("--tint-lyrics", colors.lyrics);
 }
-/* Status bar colour (theme-color): black while the sheet is closed/mini
-   (the app behind it is black), crossfading to tint-top over the last
-   10% of the sheet's rise so the opaque iOS status bar matches the tint
-   gradient's top edge exactly when the sheet arrives under it. Quantised
-   to 24 steps so a drag does not rewrite the meta every frame. */
-var tintTopHex = "#000000", themeStep = -1;
-function syncThemeColor(force){
+/* Status bar colour (theme-color): always black. Tinting it to match
+   the artwork never took on device (status bar stayed black while the
+   sheet top went navy -- a hard seam, owner screenshot 2026-12-20);
+   instead the sheet tint fades in from black at its top edge, so the
+   black status bar, opaque top strip and sheet top all match. */
+function syncThemeColor(){
   var theme = $("#themeColor");
-  if (!theme) return;
-  var open = (typeof p === "number") ? Math.max(0, Math.min(1, (p - 0.9) / 0.1)) : 0;
-  open = open * open * (3 - 2 * open);
-  var step = Math.round(open * 24);
-  if (!force && step === themeStep) return;
-  themeStep = step;
-  var t = step / 24, hex = tintTopHex;
-  var rgb = [1, 3, 5].map(function(i){ return parseInt(hex.slice(i, i + 2), 16); });
-  var hexOut = "#" + rgb.map(function(v){
-    return ("0" + Math.round(v * t).toString(16)).slice(-2);
-  }).join("");
-  theme.setAttribute("content", hexOut);
-  document.documentElement.style.setProperty("--top-strip", hexOut);
+  if (theme && theme.getAttribute("content") !== "#000000")
+    theme.setAttribute("content", "#000000");
 }
 function applyTint(tint){
   currentTint = tint || null;
@@ -4576,11 +4660,7 @@ function applyTint(tint){
   next.classList.add("on");
   if (tintFront) tintFront.classList.remove("on");
   tintFront = next;
-  /* status bar matches the scrim-darkened top edge, not raw section1 */
-  tintTopHex = "#" + [1,3,5].map(function(i){
-    return ("0" + Math.round(parseInt(colors.top.slice(i, i + 2), 16) * 0.6).toString(16)).slice(-2);
-  }).join("");
-  syncThemeColor(true);
+  syncThemeColor();
 }
 function sampleArtwork(url){
   return new Promise(function(resolve, reject){
@@ -4628,10 +4708,15 @@ function prefetchNeighbours(){
   neighbourTimer = setTimeout(function(){
     var len = state.queue.length;
     if (len < 2 || !state.currentId) return;
-    var idxs = [(state.qIndex - 1 + len) % len];
+    var idxs = [];
+    for (var step = 1; step < len; step++){
+      var pi = (state.qIndex - step + len) % len;
+      if (playableId(state.queue[pi])){ idxs.push(pi); break; }
+    }
     if (!state.shuffle){
-      if (state.qIndex < len - 1) idxs.push(state.qIndex + 1);
-      else if (state.repeat === 1) idxs.push(0);
+      var ni = scanPlayable(state.qIndex + 1, len - 1);
+      if (ni === -1 && state.repeat === 1) ni = scanPlayable(0, state.qIndex - 1);
+      if (ni !== -1) idxs.push(ni);
     }
     idxs.forEach(function(i){
       var t = trackById(state.queue[i]);
@@ -4753,11 +4838,16 @@ function syncPlayIcons(){
 function syncLikeUI(){
   /* action pills: like pressed state + download label */
   var t = currentTrack();
-  var liked = !!t.liked;
+  var liked = !!t.liked, disliked = !!t.disliked;
   var like = $("#pillLike");
   if (like){
     like.setAttribute("aria-pressed", liked ? "true" : "false");
-    like.setAttribute("aria-label", liked ? "Unlike song" : "Like song");
+    like.setAttribute("aria-label", liked ? "Undo like" : "Like");
+  }
+  var dislike = $("#pillDislike");
+  if (dislike){
+    dislike.setAttribute("aria-pressed", disliked ? "true" : "false");
+    dislike.setAttribute("aria-label", disliked ? "Undo dislike" : "Dislike");
   }
   var dl = $("#actionDownload"), dlLabel = $("#downloadLabel");
   if (dl && dlLabel){
@@ -4769,6 +4859,11 @@ function syncLikeUI(){
   $$("[data-track-row]").forEach(function(el){
     var t = REAL[normId(el.dataset.trackRow)];
     el.classList.toggle("is-liked", !!(t && t.liked));
+    el.classList.toggle("is-disliked", !!(t && t.disliked));
+  });
+  $$("[data-track-card]").forEach(function(el){
+    var t = REAL[normId(el.dataset.trackCard)];
+    el.classList.toggle("is-disliked", !!(t && t.disliked));
   });
 }
 function syncPlayingUI(){
@@ -4789,9 +4884,15 @@ var autoplayInFlight = false, autoplayPendingPlay = false, autoplayFailedKey = "
 function atQueueEnd(){ return state.qIndex >= state.queue.length - 1; }
 function canNext(){
   if (!state.queue.length || !state.currentId) return false;
-  if (state.shuffle && state.queue.length > 1) return true;
-  if (!atQueueEnd()) return true;
-  return state.repeat > 0 || !!state.settings.autoplay;
+  var anyOther = state.queue.some(function(id, i){
+    return i !== state.qIndex && playableId(id); });
+  if (state.shuffle && state.queue.length > 1)
+    return anyOther || (state.repeat === 0 && !!state.settings.autoplay);
+  if (scanPlayable(state.qIndex + 1, state.queue.length - 1) !== -1) return true;
+  if (state.repeat > 0)
+    return anyOther || playableId(state.currentId) ||
+      (state.repeat === 2 && !!state.settings.autoplay);
+  return !!state.settings.autoplay;
 }
 function syncNextButtons(){
   var off = !canNext();
@@ -4849,7 +4950,7 @@ function extendAutoplay(playNext){
     if (!state.settings.autoplay){ renderQueuePanel(); syncNextButtons(); return; }
     var inQueue = {}; state.queue.forEach(function(id){ inQueue[id] = 1; });
     var fresh = (songs || []).map(registerReal).filter(Boolean)
-      .filter(function(t){ return !inQueue[t.id]; }).slice(0, 15);
+      .filter(function(t){ return !inQueue[t.id] && playableId(t.id); }).slice(0, 15);
     if (!fresh.length){
       autoplayFailedKey = seed.id + ":" + state.queue.length;
       renderQueuePanel(); syncNextButtons();
@@ -4890,18 +4991,41 @@ function setAutoplay(on){
 }
 function nextTrack(auto){
   if (!state.queue.length || !state.currentId) return;
-  if (state.repeat === 2 && (auto || (!state.shuffle && atQueueEnd()))){ replayCurrent(); return; }
-  if (state.shuffle && state.queue.length > 1){
-    var idx;
-    do { idx = Math.floor(Math.random()*state.queue.length); } while (idx === state.qIndex);
-    state.qIndex = idx; setTrack(state.queue[idx], true); return;
+  var len = state.queue.length;
+  var curPlayable = playableId(state.currentId);
+  /* Repeat-one never replays a disliked song: dislike wins. */
+  if (state.repeat === 2 && curPlayable &&
+      (auto || (!state.shuffle && atQueueEnd()))){ replayCurrent(); return; }
+  if (state.shuffle && len > 1){
+    var cand = [];
+    state.queue.forEach(function(id, i){
+      if (i !== state.qIndex && playableId(id)) cand.push(i); });
+    if (cand.length){
+      state.qIndex = cand[Math.floor(Math.random()*cand.length)];
+      setTrack(state.queue[state.qIndex], true); return;
+    }
+    if (state.repeat === 1 && curPlayable){ replayCurrent(); return; }
+    if (state.repeat === 0 && state.settings.autoplay){
+      state.qIndex = len - 1; extendAutoplay(true); return; }
+    if (auto) stopAtQueueEnd();
+    else { syncNextButtons(); toast("End of queue"); }
+    return;
   }
-  if (!atQueueEnd()){
-    state.qIndex += 1; setTrack(state.queue[state.qIndex], true); return;
+  var idx = scanPlayable(state.qIndex + 1, len - 1);
+  if (idx !== -1){ state.qIndex = idx; setTrack(state.queue[idx], true); return; }
+  /* nothing playable ahead (end of queue, or the rest is disliked) */
+  if (state.repeat === 1){
+    idx = scanPlayable(0, state.qIndex - 1);
+    if (idx !== -1){ state.qIndex = idx; setTrack(state.queue[idx], true); return; }
+    if (curPlayable){ replayCurrent(); return; } /* only playable track */
+    if (auto) stopAtQueueEnd();
+    else { syncNextButtons(); toast("End of queue"); }
+    return;
   }
-  /* last song */
-  if (state.repeat === 1){ state.qIndex = 0; setTrack(state.queue[0], true); return; }
-  if (state.settings.autoplay){ extendAutoplay(true); return; }
+  if (state.settings.autoplay){
+    /* pass over any disliked remainder so the extension plays next */
+    state.qIndex = len - 1; extendAutoplay(true); return;
+  }
   if (auto) stopAtQueueEnd();
   else { syncNextButtons(); toast("End of queue"); }
 }
@@ -4910,8 +5034,40 @@ function prevTrack(){
   if (state.time > 3){ state.time = 0;
     if (videoMode){ videoPos = 0; videoPosAt = Date.now(); ytCommand("seekTo", [0, true]); }
     else if (currentTrack().real) audio.currentTime = 0; if (!state.playing) togglePlay(); updateProgressUI(); return; }
-  state.qIndex = (state.qIndex - 1 + state.queue.length) % state.queue.length;
-  setTrack(state.queue[state.qIndex], true);
+  var len = state.queue.length;
+  for (var step = 1; step < len; step++){
+    var idx = (state.qIndex - step + len) % len;
+    if (playableId(state.queue[idx])){
+      state.qIndex = idx; setTrack(state.queue[idx], true); return; }
+  }
+  if (len === 1 || playableId(state.currentId)){ replayCurrent(); return; }
+  toast("No playable songs \u2014 the rest are disliked");
+}
+/* Disliking the playing track skips immediately (YTM redirection),
+   preserving play/pause intent. Returns true if playback moved (or
+   stopped at the end), so Undo knows to return to the track. */
+function advancePastDisliked(wasPlaying){
+  var len = state.queue.length;
+  if (!len || state.queue[state.qIndex] !== state.currentId) return false;
+  if (state.shuffle && len > 1){
+    var cand = [];
+    state.queue.forEach(function(id, i){
+      if (i !== state.qIndex && playableId(id)) cand.push(i); });
+    if (cand.length){
+      state.qIndex = cand[Math.floor(Math.random()*cand.length)];
+      setTrack(state.queue[state.qIndex], wasPlaying); return true;
+    }
+  } else {
+    var idx = scanPlayable(state.qIndex + 1, len - 1);
+    if (idx === -1 && state.repeat === 1) idx = scanPlayable(0, state.qIndex - 1);
+    if (idx !== -1){ state.qIndex = idx; setTrack(state.queue[idx], wasPlaying); return true; }
+  }
+  if (state.repeat !== 1 && state.settings.autoplay){
+    if (!wasPlaying){ extendAutoplay(false); return false; }
+    state.qIndex = len - 1; extendAutoplay(true); return true;
+  }
+  if (wasPlaying){ stopAtQueueEnd(); return true; }
+  return false; /* paused with nothing next: stay put */
 }
 function updateProgressUI(){
   var t = currentTrack();
@@ -5220,17 +5376,22 @@ function jsStationSuggestions(rawId, limit){
 }
 function fetchRelated(t){
   state.relatedFor = t.id; state.relatedIds = []; state.relatedError = false;
+  state.relatedLoaded = false;
   jsStationSuggestions(t.rawId, 20).then(function(songs){
     if (state.relatedFor !== t.id) return;
+    state.relatedLoaded = true;
     state.relatedIds = songs.map(registerReal).filter(Boolean)
-      .map(function(x){ return x.id; }).filter(function(id){ return id !== t.id; });
+      .map(function(x){ return x.id; })
+      .filter(function(id){ return id !== t.id && playableId(id); });
     if (!state.relatedIds.length) throw new Error("empty station");
     if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
   }).catch(function(){
     jsSearch(t.artist1 || t.artist, "track").then(function(data){
       if (state.relatedFor !== t.id) return;
+      state.relatedLoaded = true;
       state.relatedIds = (data.results||[]).map(registerReal).filter(Boolean)
-        .map(function(x){ return x.id; }).filter(function(id){ return id !== t.id; });
+        .map(function(x){ return x.id; })
+        .filter(function(id){ return id !== t.id && playableId(id); });
       if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
     }).catch(function(){
       if (state.relatedFor !== t.id) return;
@@ -5810,6 +5971,8 @@ function renderTabPanel(){
                 var rt = trackById(id);
                 return rowHTML(rt,{queue:"related", sub:rt.artist+" · "+rt.album, meta:rt.dur?fmt(rt.dur):""});
               }).join("") + '</div>'
+            : state.relatedLoaded && !state.relatedError
+              ? '<div class="empty"><strong>No related songs to show</strong>Disliked songs are hidden here.</div>'
             : state.relatedError
               ? '<div class="empty"><strong>Couldn\'t load related songs</strong>'
                 + '<div style="margin-top:14px"><button class="pill-btn white" data-related-retry>Retry</button></div></div>'
@@ -6191,9 +6354,8 @@ function setTab(tab){ state.tab = tab; lastLyric = -2; lastWordKey = ""; cancelW
 var s = 0, p = 0, q = 0, travel = 600, travel2 = 320, qHalf = 0.5;
 var snapAnim = null, navStrip = 56, lastDragMovedAt = 0, topbarBottom = 52;
 var artGeom = {dxMini:0, dyMini:0, dxCompact:0, dyCompact:0, scale:0.14,
-  dxExpand:0, dyExpand:0, scaleExpand:1.3, infoDx:0, infoDy:0,
-  seekDyHalf:0, transDyHalf:0, bgH:320};
-/* q progress split: a = full -> 50:50 expanded artwork, b = 50:50 -> pane full */
+  dxExpand:0, dyExpand:0, scaleExpand:0.8, infoDx:0, infoDy:0};
+/* q progress split: a = full -> half (shrunk artwork), b = half -> pane full */
 function expandProgress(qv, qh){
   return {a:smooth(range(qv, 0, qh)), b:smooth(range(qv, qh, 1))};
 }
@@ -6301,7 +6463,7 @@ function snapTarget(v, startStop){
   return v < b - 0.35*(b-a) ? a : b;
 }
 var elMini = $("#miniLayer"), elArt = $("#playerArt"), elTabsHandle = $("#tabsHandle");
-var elCompact = $("#compactRow"), seekDy = 0;
+var elCompact = $("#compactRow");
 var elSheet = $("#playerSheet"), elFull = $("#fullLayer");
 var elNav = $("#bottomNav"), elScrim = $("#playerScrim");
 var elFadeOnQ = [".player-info",".transport",".action-pills"].map(function(sel){ return $(sel); });
@@ -6344,31 +6506,23 @@ function setS(value){
   writeVar("--o-top", range(p, 0.3, 0.7) * (1 - range(expandProgress(q, qHalf).b, 0.55, 0.95)));
   writeVar("--o-peek-src", 1 - range(q, 0, qHalf * 0.35));
   writeVar("--o-pane-chrome", range(q, qHalf * 0.15, qHalf * 0.7));
-  /* 50:50 detent (q=qHalf): the SINGLE artwork layer scales to its half
-     size anchored at its top; title/artist translate to OVERLAY the
-     artwork's bottom edge, seek/transport sit below it, queue beneath.
-     Past half (b) that same layer morphs continuously into the 48px
-     compact-row slot while the pane takes the screen. No duplicate
-     artwork backdrop, transform/opacity only throughout. */
+  /* Half detent (q=qHalf, sheet top ~56% viewport): the SINGLE artwork
+     layer shrinks, left-aligned, anchored at its top; title/artist
+     translate to sit BELOW it, just above the sheet top. Seek,
+     transport and pills do NOT follow -- they stay put, fade out, and
+     the rising pane (z4 over the player column's z3) covers them, so
+     transport is hidden at half. Past half (b) that same artwork
+     layer morphs continuously into the 48px compact-row slot while
+     the pane takes the screen. No duplicate artwork backdrop,
+     transform/opacity only throughout. */
   var ep = expandProgress(q, qHalf), ea = ep.a, eb = ep.b;
   writeVar("--o-expand", ea * (1 - eb));
   writeVar("--o-toggle", range(p, 0.3, 0.7) * (1 - range(eb, 0, 0.45)));
   writeVar("--o-title", range(p, 0.1, 0.7) * (1 - range(eb, 0, 0.55)));
-  writeVar("--o-seek", range(p, 0.45, 0.8) * (1 - range(eb, 0.45, 0.9)));
-  writeVar("--o-transport", range(p, 0.55, 0.9) * (1 - range(eb, 0, 0.5)));
+  writeVar("--o-seek", range(p, 0.45, 0.8) * (1 - range(q, 0, qHalf * 0.6)));
+  writeVar("--o-transport", range(p, 0.55, 0.9) * (1 - range(q, 0, qHalf * 0.6)));
   writeVar("--o-actions", range(p, 0.55, 0.9) * (1 - range(q, 0, qHalf * 0.4)));
   writeVar("--o-compact", smooth(range(eb, 0.35, 0.85)));
-  var seekTy = Math.round(artGeom.seekDyHalf * ea * 10) / 10;
-  if (lastWritten._seekTy !== seekTy){
-    lastWritten._seekTy = seekTy;
-    elSheet.style.setProperty("--seek-ty", seekTy + "px");
-    elSheet.style.setProperty("--pill-ty", seekTy + "px");
-  }
-  var transTy = Math.round(artGeom.transDyHalf * ea * 10) / 10;
-  if (lastWritten._transTy !== transTy){
-    lastWritten._transTy = transTy;
-    elSheet.style.setProperty("--trans-y", transTy + "px");
-  }
   var infoX = Math.round(artGeom.infoDx * ea * 10) / 10;
   var infoY = Math.round(artGeom.infoDy * ea * 10) / 10;
   if (lastWritten._infoX !== infoX){
@@ -6380,6 +6534,7 @@ function setS(value){
     elSheet.style.setProperty("--info-y", infoY + "px");
   }
   writeVar("--o-tabs", range(p, 0.7, 1));
+  writeVar("--o-topfade", range(p, 0.65, 1)); /* black top fade, open only */
   writeVar("--o-scrim", range(p, 0, 0.6), elScrim);
   var ty = Math.round(((1-p)*travel + sheetRubber) * 10) / 10;
   if (lastWritten._ty !== ty){
@@ -6390,6 +6545,9 @@ function setS(value){
   if (lastWritten._radius !== radius){
     lastWritten._radius = radius;
     elSheet.style.borderRadius = radius + "px " + radius + "px 0 0";
+    /* fully open, the sheet's top edge meets the black status bar:
+       no light border line seaming across it (mini keeps its edge) */
+    elSheet.style.borderTopColor = p > 0.98 ? "transparent" : "";
   }
   var a1 = smooth(range(p, 0, 0.85));
   var tx, aty, sc, artO = 1;
@@ -6438,10 +6596,14 @@ function setS(value){
     elCompact.style.visibility = eb > 0.3 ? "visible" : "hidden";
     elFadeOnQ.forEach(function(el){ el.style.pointerEvents = eb > 0.5 ? "none" : ""; });
     $(".player-topbar").style.pointerEvents = eb > 0.6 ? "none" : "";
+    /* seek/transport/pills are hidden at half: untappable as soon as
+       the sheet starts covering them (title/artist stay live at half,
+       handled by elFadeOnQ above) */
     $(".action-pills").style.pointerEvents = q > qHalf * 0.2 ? "none" : "";
+    $(".transport").style.pointerEvents = q > qHalf * 0.2 ? "none" : "";
     updateMarqueePause();
-    $(".seek-wrap").style.pointerEvents = eb > 0.7 ? "none" : "";
-    /* Song/Video switcher (top bar centre) stays through the 50:50
+    $(".seek-wrap").style.pointerEvents = q > qHalf * 0.2 ? "none" : "";
+    /* Song/Video switcher (top bar centre) stays through the half
        detent; gone (not just transparent) once past half toward the
        compact row. */
     var toggle = $(".song-video-toggle");
@@ -6451,9 +6613,9 @@ function setS(value){
     $("#miniText").setAttribute("aria-label", "Expand player");
     $("#artWrap").setAttribute("aria-expanded", s > 0.5);
     $("#artWrap").setAttribute("aria-label", q > 0.05 ? "Back to player" : (p > 0.5 ? "Collapse player" : "Expand player"));
-    if (videoMode && (p < 0.5 || eb > 0.05)) exitVideoMode(true);
-    else if (!videoMode && videoWanted && p > 0.9 && q <= qHalf + 0.02 &&
-             videoMatchState === "found" && videoMatch) enterVideoMode(true);
+    /* Video rides the artwork morph (mini/half/max): the iframe is
+       inside #playerArt, so it scales with the square and keeps
+       playing; pointer events are gated in CSS to rest-at-full. */
     updatePaneGestureClass();
     elTabsHandle.setAttribute("aria-expanded", q > qHalf * 0.5);
     elTabsHandle.setAttribute("aria-label", q > qHalf * 0.5 ? "Lower queue and lyrics" : "Expand queue and lyrics");
@@ -6495,42 +6657,53 @@ function measurePlayer(){
      player-left flexes to fill, so remaining-space math no longer applies */
   var fullPaneH = Math.max(peek, sheet.offsetHeight - (compactTop + 72));
   travel2 = Math.max(80, fullPaneH - peek);
-  var seekEl = $(".seek-wrap"), transEl = $(".transport"), infoEl = $(".player-info");
-  var seekRect = seekEl.getBoundingClientRect();
-  var transRect = transEl.getBoundingClientRect();
+  var infoEl = $(".player-info");
   var infoRect = infoEl.getBoundingClientRect();
-  /* Stop 2 (half): artwork anchored at its full-player top, expanded to
-     the largest square leaving seek + transport below it and a usable
-     queue under transport. Title/artist OVERLAY the artwork bottom;
-     pills fade out. In a short webview art shrinks, never overlaps. */
+  /* Stop 2 (half, owner screenshot 2026-12-20): inner-sheet top at ~56%
+     of the viewport -- NOT the old ~75% with transport showing. The
+     artwork SHRINKS, left-aligned at x16, title/artist sit BELOW it
+     (never overlaid), and the sheet top lands just under the artist
+     line; seek/transport/pills fade out as the sheet rises over them
+     (setS), so none show at half. In standalone the web view starts
+     below the opaque status bar, so 56% of the physical screen is
+     0.56*screenH minus that status-bar offset in sheet coordinates
+     (device: 0.56*852 - ~57 = ~420, matching the screenshot's sheet
+     top); in a browser tab the sheet is the viewport, so plain 56%. */
   var sheetW = sheet.offsetWidth, sheetH = sheet.offsetHeight;
   var artLeft0 = artRect.left - sheetRect.left, artTop0 = artRect.top - sheetRect.top;
-  var tabsHalfMin = 168; /* handle + tab bar + queue head/first rows */
-  var fitArt = sheetH - artTop0 - seekRect.height
-    - transRect.height - 24 - tabsHalfMin; /* title overlays art */
-  var expandSize = Math.max(120, Math.min(sheetW - 32, fitArt));
-  var infoDy = (artTop0 + expandSize - infoRect.height - 10) - (infoRect.top - sheetRect.top);
-  var seekDyHalf = (artTop0 + expandSize + 6) - (seekRect.top - sheetRect.top);
-  var halfPaneTop = (transRect.bottom - sheetRect.top) + seekDyHalf + 10;
+  var standalone = window.matchMedia(
+    "(display-mode: standalone), (display-mode: fullscreen)").matches;
+  var statusOffset = standalone
+    ? Math.max(0, Math.min(80, (window.screen.height || sheetH) - sheetH)) : 0;
+  var halfPaneTop = Math.round(0.56 * (sheetH + statusOffset) - statusOffset);
+  /* Artwork fills the space above the sheet top once the title block
+     below it is reserved (info top tucks 5px under the artwork so its
+     20px top padding reads as the screenshot's title gap; sheet top
+     sits ~4px under the info block). Short webviews shrink the art
+     further and let the sheet top slip below 56% rather than covering
+     the title. */
+  var expandSize = halfPaneTop - artTop0 - infoRect.height + 1;
+  expandSize = Math.max(96, Math.min(sheetW - 32, expandSize));
+  halfPaneTop = Math.max(halfPaneTop,
+    Math.round(artTop0 + expandSize + infoRect.height - 1));
+  var infoDy = (artTop0 + expandSize - 5) - (infoRect.top - sheetRect.top);
   var halfPaneH = Math.max(120, sheetH - halfPaneTop);
   qHalf = Math.min(0.7, Math.max(0.08, (halfPaneH - peek) / travel2));
   var root = document.documentElement.style;
   root.setProperty("--tabs-h", fullPaneH + "px");
   root.setProperty("--tabs-travel", travel2 + "px");
   root.setProperty("--compact-y", compactTop + "px");
-  seekDy = (compactTop + 72) - (seekRect.top - sheetRect.top);
   var miniX = isDesktop() ? 24 : 16;
   var artLeft = artRect.left - sheetRect.left, artTop = artRect.top - sheetRect.top;
   artGeom = artRect.width ? {
     dxMini: miniX - artLeft, dyMini: 10 - artTop,
     dxCompact: 16 - artLeft, dyCompact: (compactTop + 12) - artTop,
     scale: 48 / artRect.width,
-    dxExpand: (sheetW - expandSize) / 2 - artLeft,
+    dxExpand: 16 - artLeft, /* half: shrunk artwork stays left-aligned at x16 */
     dyExpand: 0, /* anchored at full-player top; never slides under topbar */
     scaleExpand: expandSize / artRect.width,
     infoDx: 16 - 16 - (infoRect.left - sheetRect.left), /* text lands at x16 (16px padding) */
-    infoDy: infoDy, /* title overlays artwork bottom at half */
-    seekDyHalf: seekDyHalf, transDyHalf: seekDyHalf, bgH: expandSize
+    infoDy: infoDy /* title/artist below the shrunk artwork at half */
   } : prevArtGeom; /* video mode hides artwork: keep song geometry */
   lastWritten = {}; lastBucket = "";
   setS(prevS);
@@ -6698,8 +6871,7 @@ function mapHalfGate(rawPx, d){
       tintDrag.incomingEl.style.opacity = 1;
       if (tintDrag.frontEl) tintDrag.frontEl.style.opacity = 1 - t;
     }
-    tintTopHex = mixed.top;
-    syncThemeColor(true);
+    syncThemeColor();
   }
   function endSwipeTint(){
     tintDragSeq++;
@@ -6714,8 +6886,7 @@ function mapHalfGate(rawPx, d){
     var colors = tintColors(currentTint);
     setTintVars(elSheet, colors);
     if (tintFront) setTintVars(tintFront, colors);
-    tintTopHex = colors.top;
-    syncThemeColor(true);
+    syncThemeColor();
   }
   function startSwipeTint(travel, t){
     var seq = ++tintDragSeq;
@@ -6758,7 +6929,7 @@ function mapHalfGate(rawPx, d){
     else { img.hidden = true; img.removeAttribute("src"); letter.style.display = ""; }
     letter.textContent = t.title.charAt(0);
     if (mode === "full"){
-      /* match the live artwork + info geometry (full or 50:50 expanded)
+      /* match the live artwork + info geometry (full or half, shrunk)
          so the page lands exactly where the new current unit renders;
          measured rects include the current swipe offset, subtract it */
       var sheetRect = elSheet.getBoundingClientRect();
@@ -6808,20 +6979,34 @@ function mapHalfGate(rawPx, d){
     var len = state.queue.length;
     if (!len || !state.currentId) return null;
     if (dir < 0){
-      if (len > 1) return {index:(state.qIndex - 1 + len) % len};
+      for (var step = 1; step < len; step++){
+        var pi = (state.qIndex - step + len) % len;
+        if (playableId(state.queue[pi])) return {index:pi};
+      }
       return {action:"replay"};
     }
     if (state.shuffle && len > 1){
       if (d.shuffleIdx == null){
-        var idx;
-        do { idx = Math.floor(Math.random() * len); } while (idx === state.qIndex);
-        d.shuffleIdx = idx; /* picked once: preview == committed track */
+        var cand = [];
+        state.queue.forEach(function(id, i){
+          if (i !== state.qIndex && playableId(id)) cand.push(i); });
+        if (!cand.length)
+          return state.repeat === 0 && state.settings.autoplay
+            ? {action:"autoplay"} : null;
+        d.shuffleIdx = cand[Math.floor(Math.random() * cand.length)];
+        /* picked once: preview == committed track */
       }
       return {index:d.shuffleIdx};
     }
-    if (!atQueueEnd()) return {index:state.qIndex + 1};
-    if (state.repeat === 1) return {index:0};
-    if (state.repeat === 2) return {action:"replay"};
+    var idx = scanPlayable(state.qIndex + 1, len - 1);
+    if (idx !== -1) return {index:idx};
+    if (state.repeat === 1){
+      idx = scanPlayable(0, state.qIndex - 1);
+      if (idx !== -1) return {index:idx};
+      return playableId(state.currentId) ? {action:"replay"} : null;
+    }
+    if (state.repeat === 2 && playableId(state.currentId))
+      return {action:"replay"};
     if (state.settings.autoplay) return {action:"autoplay"};
     return null;
   }
@@ -6900,7 +7085,7 @@ function mapHalfGate(rawPx, d){
        touch-action classes): native scroll owns the panel only when the
        pane is full AND the list is scrolled. Otherwise JS owns it so a
        pull can raise/lower the inner sheet (full -> half -> full) and hand
-       the excess delta to the list -- the 50/50 pull. */
+       the excess delta to the list -- the half pull. */
     var panelScroller = panel.querySelector(".lyrics-scroll") || panel;
     var queueRowEl = inPanel ? e.target.closest("#queueRows [data-track-row]") : null;
     var nativePanel = inPanel && (isDesktop() || (q >= 0.99 && panelScroller.scrollTop > 0));
@@ -6923,7 +7108,7 @@ function mapHalfGate(rawPx, d){
       var ebNow = expandProgress(q, qHalf).b;
       if (s < 0.5) carousel = "mini";
       else if (ebNow > 0.6) carousel = "compact";
-      else if (p > 0.9 && ebNow <= 0.05) carousel = "full"; /* full + 50:50 */
+      else if (p > 0.9 && ebNow <= 0.05) carousel = "full"; /* full + half */
     }
     drag = {id:e.pointerId, x0:e.clientX, y0:e.clientY, px0:sToPx(s), axis:null, lock:0,
       surface:surface, moved:false, captured:false, wasSpring:wasSpring, inheritedVel:inheritedVel,
@@ -7158,8 +7343,20 @@ function removeQueueAt(at){
   if (at < state.qIndex) state.qIndex--;
   if (wasCurrent){
     if (state.queue.length){
-      state.qIndex = Math.min(at, state.queue.length - 1);
-      setTrack(state.queue[state.qIndex], state.playing);
+      var ni = scanPlayable(Math.min(at, state.queue.length - 1),
+                             state.queue.length - 1);
+      if (ni === -1) ni = scanPlayable(0, state.queue.length - 1);
+      if (ni !== -1){
+        state.qIndex = ni;
+        setTrack(state.queue[ni], state.playing);
+      } else { /* everything left is disliked: park paused on the first */
+        state.qIndex = Math.min(at, state.queue.length - 1);
+        state.playing = false;
+        setTrack(state.queue[state.qIndex], false);
+        if (videoMode) ytCommand("pauseVideo");
+        else if (!audio.paused) audio.pause();
+        syncPlayIcons();
+      }
     } else {
       audio.pause(); state.playing = false; state.currentId = null;
       document.body.classList.add("no-track"); collapsePlayer();
@@ -7476,6 +7673,7 @@ function openOptions(id, mode){
       + '<button class="opt-row" data-opt="add-queue">'+ICONS.queue+'<span>Add to queue</span></button>'
       + '<button class="opt-row" data-opt="save">'+ICONS.plus+'<span>Save to playlist</span></button>'
       + '<button class="opt-row" data-opt="like">'+(t.liked ? ICONS.heartSolid : ICONS.heart)+'<span>'+(t.liked?'Remove from liked songs':'Save to liked songs')+'</span></button>'
+      + '<button class="opt-row" data-opt="dislike">'+(t.disliked ? ICONS.thumbDown : ICONS.thumbDownLine)+'<span>'+(t.disliked?'Undo dislike':'Dislike')+'</span></button>'
       + '<button class="opt-row" data-opt="radio">'+ICONS.radio+'<span>Start radio</span></button>'
       + '<button class="opt-row" data-opt="artist">'+ICONS.user+'<span>Go to artist</span></button>'
       + '<button class="opt-row" data-opt="album">'+ICONS.disc+'<span>Go to album</span></button>'
@@ -7528,17 +7726,72 @@ function shareTrack(t){
   if (!t || !t.id){ toast("Pick a song first"); return; }
   shareText(t.title + " · " + t.artist + (t.perma ? " — " + t.perma : ""));
 }
+function setLiked(t, on){
+  t.liked = !!on;
+  if (t.rawId){ if (on) LIKED_IDS[t.rawId] = 1; else delete LIKED_IDS[t.rawId]; }
+}
+function setDisliked(t, on){
+  t.disliked = !!on;
+  if (t.rawId){ if (on) DISLIKED_IDS[t.rawId] = 1; else delete DISLIKED_IDS[t.rawId]; }
+}
+function syncLikeSurfaces(){
+  syncLikeUI(); /* player pills + every visible row/card */
+  renderLibrary();
+  syncNextButtons();
+  if (state.view === "playlist" && state.openPlaylist &&
+      (state.openPlaylist.id === "liked" || state.openPlaylist.id === "disliked"))
+    openPlaylist(state.openPlaylist.id, true);
+  var dial = $("#listenSection");
+  if (dial && typeof HOME !== "undefined" && HOME.loaded)
+    dial.hidden = HOME.chip !== "all" || !renderSpeedDial();
+}
 function toggleLike(id){
   var t = trackById(id);
   if (!t || !t.id) return;
-  t.liked = !t.liked;
-  if (t.rawId){ if (t.liked) LIKED_IDS[t.rawId] = 1; else delete LIKED_IDS[t.rawId]; }
+  var nowLiked = !t.liked;
+  setLiked(t, nowLiked);
+  if (nowLiked && t.disliked) setDisliked(t, false); /* tri-state */
   persist();
-  syncLikeUI(); /* player states + every visible row, not just current */
-  renderLibrary();
-  if (state.view === "playlist" && state.openPlaylist && state.openPlaylist.id === "liked")
-    openPlaylist("liked");
+  syncLikeSurfaces();
   toast(t.liked ? "Saved to liked songs" : "Removed from liked songs");
+}
+function toggleDislike(id){
+  var t = trackById(id);
+  if (!t || !t.id) return;
+  if (t.disliked){
+    setDisliked(t, false); persist(); syncLikeSurfaces();
+    toast("Dislike removed");
+    return;
+  }
+  var wasLiked = !!t.liked;
+  var isCurrent = id === state.currentId;
+  var undoCtx = isCurrent
+    ? {qIndex:state.qIndex, time:state.time, wasPlaying:state.playing,
+       queue:state.queue} : null;
+  setDisliked(t, true);
+  if (wasLiked) setLiked(t, false); /* tri-state: leaves Liked songs */
+  persist(); syncLikeSurfaces();
+  var moved = false;
+  if (isCurrent && skipDislikedOn())
+    moved = advancePastDisliked(undoCtx.wasPlaying);
+  toast(skipDislikedOn()
+      ? "Disliked \u2014 won't play in queue or mixes" : "Disliked",
+    {label:"Undo", fn:function(){
+      setDisliked(t, false);
+      if (wasLiked) setLiked(t, true);
+      persist(); syncLikeSurfaces();
+      if (moved && undoCtx && state.queue === undoCtx.queue &&
+          state.queue[undoCtx.qIndex] === id){
+        state.qIndex = undoCtx.qIndex;
+        setTrack(id, undoCtx.wasPlaying);
+        state.time = undoCtx.time;
+        if (videoMode){ videoPos = undoCtx.time; videoPosAt = Date.now();
+          ytCommand("seekTo", [undoCtx.time, true]); }
+        else if (audio.src) audio.currentTime = undoCtx.time;
+        updateProgressUI();
+      }
+      toast("Dislike removed");
+    }});
 }
 $("#optionsScrim").addEventListener("pointerdown", function(){ closeOptions(); });
 $("#optionsScrim").addEventListener("click", function(){ closeOptions(); });
@@ -7576,6 +7829,7 @@ $("#optionsBody").addEventListener("click", function(e){
     state.queue.push(optionsTrackId); toast("Added to queue"); renderTabPanel(); syncNextButtons(); closeOptions();
   } else if (act === "save"){ openOptions(optionsTrackId, "playlists"); }
   else if (act === "like"){ toggleLike(optionsTrackId); closeOptions(); }
+  else if (act === "dislike"){ var did = optionsTrackId; closeOptions(); toggleDislike(did); }
   else if (act === "radio"){ closeOptions(); startRadio(t); }
   else if (act === "artist"){ goToArtist(t); }
   else if (act === "album"){ goToAlbum(t); }
@@ -7642,8 +7896,23 @@ document.addEventListener("click", function(e){
   if (e.target.closest("[data-open-settings]")){ showView("settings"); return; }
   if (e.target.closest("[data-open-help]")){ showView("help"); return; }
   if (e.target.closest("[data-open-sleep]")){ openSleepSheet(); return; }
+  if (e.target.closest("[data-export-config]")){ exportConfig(); return; }
+  if (e.target.closest("[data-import-config]")){
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.addEventListener("change", function(){
+      importConfigFile(input.files && input.files[0]); });
+    input.click();
+    return; }
   if (e.target.closest("[data-setting-autoplay]")){
     setAutoplay(!state.settings.autoplay); renderSettings(); return; }
+  if (e.target.closest("[data-setting-skip-disliked]")){
+    state.settings.skipDisliked = state.settings.skipDisliked === false;
+    persist(); renderSettings(); syncNextButtons();
+    toast(state.settings.skipDisliked
+      ? "Disliked songs will be skipped" : "Disliked songs will play normally");
+    return; }
   var dq = e.target.closest("[data-setting-dl-quality]");
   if (dq){ state.settings.downloadQuality = dq.dataset.settingDlQuality; persist();
     renderSettings(); toast("Download quality " + dq.dataset.settingDlQuality + " kbps"); return; }
@@ -7726,7 +7995,7 @@ document.addEventListener("click", function(e){
   var opt = e.target.closest("[data-options]");
   if (opt){ openOptions(normId(opt.dataset.options)); return; }
   if (e.target.closest("[data-related-retry]")){
-    state.relatedFor = null; state.relatedError = false; renderTabPanel(); return; }
+    state.relatedFor = null; state.relatedError = false; state.relatedLoaded = false; renderTabPanel(); return; }
   var gripEl = e.target.closest("[data-queue-grip]");
   if (gripEl && state.queueFilter && state.queueFilter !== "all"){
     toast("Switch to All to reorder the queue"); return; }
@@ -7734,7 +8003,7 @@ document.addEventListener("click", function(e){
   if (shelf){
     var ctx = queueForKey(shelf.dataset.playShelf);
     if (!ctx.ids.length){ toast("Nothing to play yet"); return; }
-    playQueue(ctx.ids, 0, ctx.source); return;
+    playQueue(ctx.ids, 0, ctx.source, {playAll:true}); return;
   }
   var play = e.target.closest("[data-play-track]");
   if (play){
@@ -7750,6 +8019,37 @@ document.addEventListener("click", function(e){
        surface, and the full row/card scan delayed the icon flip */
   }
 });
+
+/* Queue rows have a grip, not an overflow button: long-press or
+   right-click opens the song sheet (Dislike lives there), mirroring
+   the speed-dial tiles. Movement cancels, so swipe-delete and
+   sheet drags are untouched. */
+(function initQueueLongPress(){
+  var panel = $("#tabPanel");
+  var lpTimer = 0, lpX = 0, lpY = 0, lpFired = false;
+  panel.addEventListener("pointerdown", function(e){
+    var row = e.target.closest("#queueRows [data-track-row]");
+    if (!row || e.target.closest("[data-queue-grip]")) return;
+    lpFired = false; lpX = e.clientX; lpY = e.clientY;
+    clearTimeout(lpTimer);
+    var id = row.dataset.trackRow;
+    lpTimer = setTimeout(function(){ lpFired = true; openOptions(id); }, 500);
+  });
+  ["pointermove","pointerup","pointercancel"].forEach(function(t){
+    panel.addEventListener(t, function(e){
+      if (t === "pointermove" &&
+          Math.hypot(e.clientX - lpX, e.clientY - lpY) < 8) return;
+      clearTimeout(lpTimer);
+    }, {passive:true});
+  });
+  panel.addEventListener("click", function(e){
+    if (lpFired){ lpFired = false; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  panel.addEventListener("contextmenu", function(e){
+    var row = e.target.closest("#queueRows [data-track-row]");
+    if (row){ e.preventDefault(); openOptions(row.dataset.trackRow); }
+  });
+})();
 
 /* ---------------- transport / chrome wiring ---------------- */
 function syncTransportToggles(){
@@ -7786,6 +8086,7 @@ $("#repeatBtn").addEventListener("click", function(){
   if (state.repeat === 0) maybeAutoplayExtend(false);
 });
 $("#pillLike").addEventListener("click", function(){ toggleLike(state.currentId); });
+$("#pillDislike").addEventListener("click", function(){ toggleDislike(state.currentId); });
 $("#actionDownload").addEventListener("click", function(){
   var t = currentTrack();
   if (state.downloads[t.id]) deleteDownload(t); else downloadTrack(t);
@@ -7848,8 +8149,8 @@ $("#shuffleLibraryBtn").addEventListener("click", function(){
   var ids = libraryTracks().map(function(t){return t.id;});
   if (!ids.length){ toast("Your library is empty — play a song first"); return; }
   state.shuffle = true; syncTransportToggles();
-  playQueue(ids, Math.floor(Math.random()*ids.length), "Library");
-  expandPlayer();
+  if (playQueue(ids, Math.floor(Math.random()*ids.length), "Library", {shuffle:true}))
+    expandPlayer();
 });
 $("#actionSleep").addEventListener("click", openSleepSheet);
 $("#artWrap").addEventListener("keydown", function(e){
@@ -8016,10 +8317,24 @@ $("#optionsBody").addEventListener("click", function(e){
   closeOptions();
 });
 
-/* ---------------- persistence: history / liked / searches / download meta
-   localStorage (owner-requested for this preview; Svelte port keeps shape) */
-var LS_KEY = "svara-test:v1";
-var LIKED_IDS = {}; /* rawId -> 1, mirrors localStorage liked list */
+/* ---------------- persistence: versioned config JSON ----------------
+   One envelope {app, version, rev, updatedAt, data} mirrored to OPFS
+   (svara-config.json, primary) and localStorage (synchronous boot
+   mirror). No cloud. v1 was the flat localStorage object; it migrates
+   to the v2 envelope on first load. A future-version config is never
+   overwritten by this build. Export/import moves the same JSON. */
+var LS_KEY = "svara-test:v1"; /* mirror key kept from v1 */
+var CONFIG_VERSION = 2;
+var CONFIG_OPFS_FILE = "svara-config.json";
+var configRev = 0, configUpdatedAt = 0;
+var configFuture = false;        /* stored config is newer than this build */
+var configLsHad = false;         /* localStorage mirror had a config at boot */
+var configReconcileDone = false; /* OPFS boot reconcile finished */
+var configBootTouched = false;   /* user changed state before reconcile */
+var configInternalPersist = false;
+var configOpfsState = "unknown"; /* ok | unavailable | error */
+var LIKED_IDS = {}; /* rawId -> 1, mirrors config liked list */
+var DISLIKED_IDS = {}; /* rawId -> 1, mirrors config disliked list */
 function snapshot(t){
   return {id:t.id, rawId:t.rawId||null, real:!!t.real, title:t.title, artist:t.artist,
     artist1:t.artist1||"", artistId:t.artistId||"", album:t.album, albumId:t.albumId||"",
@@ -8039,58 +8354,284 @@ function restoreSnapshot(snap){
   var t = {id:snap.id, rawId:snap.rawId, real:true, title:snap.title, artist:snap.artist,
     artist1:snap.artist1, artistId:snap.artistId||"", album:snap.album, albumId:snap.albumId||"",
     dur:snap.dur, img:saavnImg(snap.img||"",500), imgSmall:saavnImg(snap.imgSmall||snap.img||"",150),
-    enc:snap.enc, perma:snap.perma, liked:!!LIKED_IDS[snap.rawId], plays:snap.plays||"", mood:"", genre:"",
+    enc:snap.enc, perma:snap.perma, disliked:!!DISLIKED_IDS[snap.rawId],
+    liked:!DISLIKED_IDS[snap.rawId] && !!LIKED_IDS[snap.rawId],
+    plays:snap.plays||"", mood:"", genre:"",
     h1:snap.h1||262, h2:snap.h2||190, streamUrls:null, streamIdx:0};
   REAL[t.id] = t; return t;
 }
+function defaultSettings(){ /* keep in sync with state.settings init */
+  return {quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true,
+    skipDisliked:true, notifMaster:false, notifPromptSeen:false,
+    notifChannels:{download:true,sleep:true,update:true,connection:true}};
+}
+function configData(){
+  return {
+    history: state.history.slice(0,50),
+    liked: likedTracks().map(snapshot),
+    likedIds: Object.keys(LIKED_IDS),
+    disliked: dislikedTracks().map(snapshot),
+    dislikedIds: Object.keys(DISLIKED_IDS),
+    searches: state.recentSearches,
+    downloads: state.downloads,
+    settings: state.settings,
+    savedEntities: SAVED_ENTITIES,
+    followedArtists: FOLLOWED_ARTISTS,
+    notifications: state.notifications.slice(0,50),
+    userPlaylists: USER_PLAYLISTS.map(function(pl){
+      return {id:pl.id, title:pl.title, desc:pl.desc||"",
+        visibility:pl.visibility||"Private", coverImg:pl.coverImg||"",
+        tracks: pl.tracks.map(function(id){ return snapshot(trackById(id)); })}; })
+  };
+}
+function buildEnvelope(bump){
+  if (bump){ configRev++; configUpdatedAt = Date.now(); }
+  return {app:"svara-test", version:CONFIG_VERSION, rev:configRev,
+    updatedAt:configUpdatedAt, data:configData()};
+}
+var CONFIG_KEYS = ["history","liked","likedIds","disliked","dislikedIds",
+  "searches","downloads","settings","savedEntities","followedArtists",
+  "notifications","userPlaylists"];
+function migrateConfig(obj){
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  if (typeof obj.version === "number"){
+    if (obj.version > CONFIG_VERSION)
+      return {future:true, version:obj.version};
+    var d = (obj.data && typeof obj.data === "object" && !Array.isArray(obj.data))
+      ? obj.data : null;
+    if (!d) return null;
+    return {version:CONFIG_VERSION, rev:+obj.rev || 0,
+      updatedAt:+obj.updatedAt || 0, data:d,
+      migratedFrom: obj.version === CONFIG_VERSION ? 0 : obj.version};
+  }
+  /* v1: flat object, no envelope */
+  return {version:CONFIG_VERSION, rev:0, updatedAt:0, data:obj, migratedFrom:1};
+}
+function configHasKnownKeys(d){
+  return !!d && CONFIG_KEYS.some(function(k){ return k in d; });
+}
+function applyConfigData(d){
+  LIKED_IDS = {}; DISLIKED_IDS = {};
+  allRealTracks().forEach(function(t){ t.liked = false; t.disliked = false; });
+  if (Array.isArray(d.likedIds)) d.likedIds.forEach(function(id){ LIKED_IDS[id] = 1; });
+  if (Array.isArray(d.dislikedIds)) d.dislikedIds.forEach(function(id){ DISLIKED_IDS[id] = 1; });
+  state.history = (Array.isArray(d.history) ? d.history : [])
+    .filter(function(h){ return restoreSnapshot(h); });
+  if (Array.isArray(d.disliked))
+    d.disliked.forEach(function(snap){
+      if (snap && snap.rawId) DISLIKED_IDS[snap.rawId] = 1;
+      var dt = restoreSnapshot(snap);
+      if (dt){ dt.disliked = true; dt.liked = false; }
+    });
+  if (Array.isArray(d.liked))
+    d.liked.forEach(function(snap){
+      if (snap && snap.rawId) LIKED_IDS[snap.rawId] = 1;
+      var t = restoreSnapshot(snap);
+      if (t && !t.disliked) t.liked = true;
+    });
+  var settings = defaultSettings();
+  if (d.settings && typeof d.settings === "object"){
+    var channels = Object.assign({}, settings.notifChannels,
+      d.settings.notifChannels || {});
+    settings = Object.assign(settings, d.settings);
+    settings.notifChannels = channels;
+  }
+  state.settings = settings;
+  SAVED_ENTITIES = Array.isArray(d.savedEntities)
+    ? d.savedEntities.filter(function(e){ return e && e.rawId && e.title; }) : [];
+  FOLLOWED_ARTISTS = Array.isArray(d.followedArtists)
+    ? d.followedArtists.filter(function(a){ return a && a.id && a.name; }) : [];
+  USER_PLAYLISTS = Array.isArray(d.userPlaylists)
+    ? d.userPlaylists.filter(function(pl){ return pl && pl.id && pl.title; })
+      .map(function(pl){
+        return {id:pl.id, title:pl.title, desc:pl.desc||"", meta:"Your playlist",
+          user:true, visibility:pl.visibility||"Private", coverImg:pl.coverImg||"",
+          tracks:(Array.isArray(pl.tracks) ? pl.tracks : [])
+            .map(function(snap){ var t = restoreSnapshot(snap); return t && t.id; })
+            .filter(Boolean)};
+      }) : [];
+  state.recentSearches = Array.isArray(d.searches)
+    ? d.searches.filter(function(x){ return typeof x === "string"; }).slice(0,5) : [];
+  state.notifications = Array.isArray(d.notifications)
+    ? d.notifications.filter(function(n){ return n && n.title; }).slice(0,50) : [];
+  state.downloads = (d.downloads && typeof d.downloads === "object" &&
+    !Array.isArray(d.downloads)) ? d.downloads : {};
+  Object.keys(state.downloads).forEach(function(id){
+    restoreSnapshot(state.downloads[id]); });
+}
+function opfsConfigRoot(){
+  if (!navigator.storage || !navigator.storage.getDirectory)
+    return Promise.reject(new Error("OPFS unavailable"));
+  return navigator.storage.getDirectory();
+}
+var opfsPendingPayload = null, opfsWriteTimer = 0, opfsWriting = false;
+function scheduleOpfsWrite(payload){
+  opfsPendingPayload = payload;
+  clearTimeout(opfsWriteTimer);
+  opfsWriteTimer = setTimeout(flushOpfsWrite, 250);
+}
+function flushOpfsWrite(){
+  if (opfsWriting || !opfsPendingPayload) return;
+  var payload = opfsPendingPayload;
+  opfsPendingPayload = null; opfsWriting = true;
+  opfsConfigRoot()
+    .then(function(root){
+      return root.getFileHandle(CONFIG_OPFS_FILE, {create:true}); })
+    .then(function(h){ return h.createWritable(); })
+    .then(function(w){
+      return w.write(payload).then(function(){ return w.close(); }); })
+    .then(function(){ configOpfsState = "ok"; })
+    .catch(function(err){
+      configOpfsState = (err && err.message === "OPFS unavailable")
+        ? "unavailable" : "error";
+      console.warn("config OPFS write failed", err);
+    })
+    .then(function(){
+      opfsWriting = false;
+      if (opfsPendingPayload) flushOpfsWrite();
+    });
+}
+function readOpfsConfig(){
+  return opfsConfigRoot()
+    .then(function(root){ return root.getFileHandle(CONFIG_OPFS_FILE); })
+    .then(function(h){ return h.getFile(); })
+    .then(function(f){ return f.text(); })
+    .then(function(text){ configOpfsState = "ok"; return text; })
+    .catch(function(err){
+      if (err && err.name === "NotFoundError"){
+        configOpfsState = "ok"; return null; }
+      configOpfsState = (err && err.message === "OPFS unavailable")
+        ? "unavailable" : "error";
+      return null;
+    });
+}
 function persist(){
-  try {
-    localStorage.setItem(LS_KEY, JSON.stringify({
-      history: state.history.slice(0,50),
-      liked: likedTracks().map(snapshot),
-      likedIds: Object.keys(LIKED_IDS),
-      searches: state.recentSearches,
-      downloads: state.downloads,
-      settings: state.settings,
-      savedEntities: SAVED_ENTITIES,
-      followedArtists: FOLLOWED_ARTISTS,
-      notifications: state.notifications.slice(0,50),
-      userPlaylists: USER_PLAYLISTS.map(function(pl){
-        return {id:pl.id, title:pl.title, desc:pl.desc||"",
-          visibility:pl.visibility||"Private", coverImg:pl.coverImg||"",
-          tracks: pl.tracks.map(function(id){ return snapshot(trackById(id)); })}; })
-    }));
-  } catch(e){ console.warn("persist failed", e); }
+  if (configFuture) return; /* never clobber a newer build's config */
+  if (!configReconcileDone && !configInternalPersist)
+    configBootTouched = true;
+  var payload;
+  try { payload = JSON.stringify(buildEnvelope(true)); }
+  catch(e){ console.warn("persist failed", e); return; }
+  try { localStorage.setItem(LS_KEY, payload); }
+  catch(e){ console.warn("config mirror write failed", e); }
+  scheduleOpfsWrite(payload);
 }
 function restorePersist(){
   var raw; try { raw = localStorage.getItem(LS_KEY); } catch(e){}
   if (!raw) return;
   try {
-    var d = JSON.parse(raw);
-    state.history = (d.history||[]).filter(function(h){ return restoreSnapshot(h); });
-    if (Array.isArray(d.likedIds)) d.likedIds.forEach(function(id){ LIKED_IDS[id] = 1; });
-    if (Array.isArray(d.liked))
-      d.liked.forEach(function(snap){
-        if (snap && snap.rawId) LIKED_IDS[snap.rawId] = 1;
-        var t = restoreSnapshot(snap); if (t) t.liked = true;
-      });
-    if (d.settings) state.settings = Object.assign(state.settings, d.settings);
-    if (Array.isArray(d.savedEntities)) SAVED_ENTITIES = d.savedEntities;
-    if (Array.isArray(d.followedArtists))
-      FOLLOWED_ARTISTS = d.followedArtists.filter(function(a){ return a && a.id && a.name; });
-    if (Array.isArray(d.userPlaylists))
-      USER_PLAYLISTS = d.userPlaylists.map(function(pl){
-        return {id:pl.id, title:pl.title, desc:pl.desc||"", meta:"Your playlist", user:true,
-          visibility:pl.visibility||"Private", coverImg:pl.coverImg||"",
-          tracks:(pl.tracks||[]).map(function(snap){ var t=restoreSnapshot(snap); return t && t.id; }).filter(Boolean)};
-      });
-    if (Array.isArray(d.searches) && d.searches.length) state.recentSearches = d.searches;
-    if (Array.isArray(d.notifications))
-      state.notifications = d.notifications.filter(function(n){ return n && n.title; }).slice(0,50);
-    state.downloads = d.downloads || {};
-    Object.keys(state.downloads).forEach(function(id){ restoreSnapshot(state.downloads[id]); });
+    var cfg = migrateConfig(JSON.parse(raw));
+    if (!cfg || !configHasKnownKeys(cfg.data)) return;
+    if (cfg.future){ configFuture = true; configLsHad = true; return; }
+    configLsHad = true;
+    configRev = cfg.rev; configUpdatedAt = cfg.updatedAt;
+    applyConfigData(cfg.data);
+    if (cfg.migratedFrom){
+      configInternalPersist = true; persist(); configInternalPersist = false;
+    }
   } catch(e){ console.warn("restore failed", e); }
 }
+function refreshAfterConfigApply(){
+  renderLibrary(); renderHome(); renderSearch();
+  syncLikeUI(); syncNextButtons(); paintAvatarBadge();
+  if (typeof modalVisible !== "undefined" && modalVisible &&
+      typeof modalTop === "function" && modalTop() === "settings")
+    renderSettings();
+  if (state.view === "playlist" && state.openPlaylist){
+    var id = state.openPlaylist.id;
+    if (id === "liked" || id === "disliked" || id === "history" ||
+        id === "downloads" || playlistById(id)) openPlaylist(id, true);
+  }
+}
+/* Boot reconcile: OPFS is primary, localStorage the sync mirror. Adopt
+   OPFS when it is newer (or the mirror was cleared); otherwise push
+   the current envelope to OPFS (first run / migration seed). A user
+   change made before reconcile lands wins over adoption. */
+function reconcileOpfsConfig(){
+  readOpfsConfig().then(function(text){
+    configReconcileDone = true;
+    if (configFuture) return;
+    var cfg = null;
+    if (text){
+      try { cfg = migrateConfig(JSON.parse(text)); } catch(e){}
+      if (cfg && cfg.future){ configFuture = true; return; }
+      if (cfg && !configHasKnownKeys(cfg.data)) cfg = null;
+    }
+    var opfsNewer = cfg && (!configLsHad || cfg.rev > configRev ||
+      (cfg.rev === configRev && cfg.updatedAt > configUpdatedAt));
+    if (opfsNewer && !configBootTouched){
+      configRev = cfg.rev; configUpdatedAt = cfg.updatedAt;
+      applyConfigData(cfg.data);
+      try { localStorage.setItem(LS_KEY, JSON.stringify(buildEnvelope(false))); }
+      catch(e){}
+      if (!state.currentId && state.history.length &&
+          REAL[state.history[0].id]){
+        state.queue = state.history.map(function(x){ return x.id; })
+          .filter(function(id){ return REAL[id]; });
+        state.queueSource = "History"; state.qIndex = 0;
+        setTrack(state.queue[0], false);
+      }
+      refreshAfterConfigApply();
+      return;
+    }
+    if (!cfg || cfg.rev < configRev || cfg.migratedFrom)
+      scheduleOpfsWrite(JSON.stringify(buildEnvelope(false)));
+  });
+}
+function configStatusText(){
+  var where = configOpfsState === "unavailable"
+    ? "local mirror only (OPFS unavailable on this device)"
+    : "OPFS + local mirror, no cloud";
+  return "Version " + CONFIG_VERSION + " \u00b7 rev " + configRev +
+    " \u00b7 " + where;
+}
+function exportConfig(){
+  var env = buildEnvelope(false);
+  env.exportedAt = new Date().toISOString();
+  var blob = new Blob([JSON.stringify(env, null, 2)],
+    {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "svara-config-v" + CONFIG_VERSION + "-" +
+    new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("Config exported");
+}
+function importConfigFile(file){
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024){
+    toast("That config file is too large"); return; }
+  file.text().then(function(text){
+    var cfg = null;
+    try { cfg = migrateConfig(JSON.parse(text)); } catch(e){}
+    if (cfg && cfg.future){
+      toast("That config was made by a newer version of Svara"); return; }
+    if (!cfg || !configHasKnownKeys(cfg.data)){
+      toast("That file isn't a Svara config"); return; }
+    var d = cfg.data;
+    var count = function(k){ return Array.isArray(d[k]) ? d[k].length : 0; };
+    var summary = count("userPlaylists") + " playlists \u00b7 " +
+      count("liked") + " liked \u00b7 " + count("disliked") + " disliked \u00b7 " +
+      count("history") + " history. This replaces the library and " +
+      "settings on this device. Downloaded audio stays on the device " +
+      "it was downloaded on.";
+    openSheetMenu(menuHead("Import config?", summary),
+      menuRow("replace", ICONS.download, "Replace with imported config", true) +
+      menuRow("cancel", ICONS.close, "Cancel"),
+      function(pick){
+        closeOptions();
+        if (pick !== "replace") return;
+        configFuture = false;
+        applyConfigData(cfg.data);
+        configRev = Math.max(configRev, cfg.rev);
+        persist();
+        refreshAfterConfigApply();
+        toast("Config imported");
+      });
+  }).catch(function(){ toast("Couldn't read that file"); });
+}
+
 function recordHistory(t){
   state.history = [{id:t.id, at:Date.now(), title:t.title, artist:t.artist, artist1:t.artist1||"",
       artistId:t.artistId||"", album:t.album, albumId:t.albumId||"",
@@ -8459,12 +9000,12 @@ function watchRegistration(reg){
 function registerServiceWorker(){
   if (!("serviceWorker" in navigator)) return;
   if (!window.isSecureContext) return;
-  /* Root sw.js first (GitHub deployment); data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgU2hpcHBlZCBhdCB0aGUgYXBwIHJvb3Qgb24gR2l0SHViIFBhZ2VzIHNvIGl0cyBzY29wZSBjb250cm9scyB0aGUgcGFnZS4gKi8KInVzZSBzdHJpY3QiOwp2YXIgVkVSU0lPTiA9ICJzdmFyYS12MTciOwp2YXIgU0hFTExfQ0FDSEUgPSBWRVJTSU9OICsgIi1zaGVsbCI7CnZhciBJTUFHRV9DQUNIRSA9IFZFUlNJT04gKyAiLWltYWdlcyI7CnZhciBBUElfQ0FDSEUgPSBWRVJTSU9OICsgIi1hcGkiOwp2YXIgU0hFTEwgPSBbIi4vIiwgImluZGV4Lmh0bWwiLCAibWFuaWZlc3Qud2VibWFuaWZlc3QiLCAiaWNvbnMvc3ZhcmEuc3ZnIiwgIi4uL3N2YXJhL2lvcy8xODAucG5nIiwgIi4uL3N2YXJhL2lvcy8xOTIucG5nIiwgIi4uL3N2YXJhL2lvcy81MTIucG5nIl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICAvKiBObyBza2lwV2FpdGluZzogYW4gdXBkYXRlIHdhaXRzIHVudGlsIHRoZSB1c2VyIGFjY2VwdHMgaXQgaW4gdGhlCiAgICAgcGFnZSwgc28gcGxheWJhY2sgaXMgbmV2ZXIgaW50ZXJydXB0ZWQgYnkgYSByZWxvYWQuICovCiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChTSEVMTC5tYXAoZnVuY3Rpb24gKHVybCkgewogICAgICAgIHJldHVybiBjYWNoZS5hZGQobmV3IFVSTCh1cmwsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikuY2F0Y2goZnVuY3Rpb24gKCkge30pOwogICAgICB9KSk7CiAgICB9KQogICk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cwogICAgICAgIC5maWx0ZXIoZnVuY3Rpb24gKGtleSkgeyByZXR1cm4ga2V5LmluZGV4T2YoVkVSU0lPTikgIT09IDA7IH0pCiAgICAgICAgLm1hcChmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBjYWNoZXMuZGVsZXRlKGtleSk7IH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm1lc3NhZ2UiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBpZiAoZXZlbnQuZGF0YSAmJiBldmVudC5kYXRhLnR5cGUgPT09ICJTS0lQX1dBSVRJTkciKSBzZWxmLnNraXBXYWl0aW5nKCk7Cn0pOwoKZnVuY3Rpb24gc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIGNhY2hlTmFtZSkgewogIHJldHVybiBjYWNoZXMub3BlbihjYWNoZU5hbWUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICByZXR1cm4gY2FjaGUubWF0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciBuZXR3b3JrID0gZmV0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiAocmVzLm9rIHx8IHJlcy50eXBlID09PSAib3BhcXVlIikpIGNhY2hlLnB1dChldmVudC5yZXF1ZXN0LCByZXMuY2xvbmUoKSk7CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCBuZXR3b3JrOwogICAgfSk7CiAgfSk7Cn0KCi8qIFJhbmdlIHJlcXVlc3RzIGFnYWluc3QgYSBjYWNoZWQgZnVsbCByZXNwb25zZTogQ2FjaGUgQVBJIGNhbm5vdCBzdG9yZQogICAyMDZzIGFuZCBjYWNoZS5tYXRjaCBkb2VzIG5vdCBzbGljZSwgYnV0IFNhZmFyaSByZXF1aXJlcyBSYW5nZSBmb3IKICAgYXVkaW8gc2VlayDigJQgc2xpY2UgdGhlIGNhY2hlZCBibG9iIGFuZCBhbnN3ZXIgMjA2IG91cnNlbHZlcy4gKi8KZnVuY3Rpb24gcmFuZ2VSZXNwb25zZShldmVudCkgewogIHJldHVybiBjYWNoZXMubWF0Y2goZXZlbnQucmVxdWVzdCwge2lnbm9yZVNlYXJjaDogdHJ1ZX0pLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgaWYgKCFoaXQpIHJldHVybiBmZXRjaChldmVudC5yZXF1ZXN0KTsKICAgIHJldHVybiBoaXQuYmxvYigpLnRoZW4oZnVuY3Rpb24gKGJsb2IpIHsKICAgICAgdmFyIG0gPSAvYnl0ZXM9KFxkKiktKFxkKikvLmV4ZWMoZXZlbnQucmVxdWVzdC5oZWFkZXJzLmdldCgicmFuZ2UiKSB8fCAiIik7CiAgICAgIGlmICghbSkgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLCB7c3RhdHVzOiAyMDAsCiAgICAgICAgaGVhZGVyczogeyJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZX19KTsKICAgICAgdmFyIHN0YXJ0ID0gbVsxXSA/ICttWzFdIDogTWF0aC5tYXgoMCwgYmxvYi5zaXplIC0gKCttWzJdIHx8IDApKTsKICAgICAgdmFyIGVuZCA9IG1bMV0gJiYgbVsyXSA/IE1hdGgubWluKCttWzJdLCBibG9iLnNpemUgLSAxKSA6IGJsb2Iuc2l6ZSAtIDE7CiAgICAgIGlmIChzdGFydCA+IGVuZCkgcmV0dXJuIG5ldyBSZXNwb25zZShudWxsLCB7c3RhdHVzOiA0MTYsCiAgICAgICAgaGVhZGVyczogeyJDb250ZW50LVJhbmdlIjogImJ5dGVzICovIiArIGJsb2Iuc2l6ZX19KTsKICAgICAgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLnNsaWNlKHN0YXJ0LCBlbmQgKyAxKSwge3N0YXR1czogMjA2LCBoZWFkZXJzOiB7CiAgICAgICAgIkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgIiArIHN0YXJ0ICsgIi0iICsgZW5kICsgIi8iICsgYmxvYi5zaXplLAogICAgICAgICJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZSB8fCAiYXVkaW8vbXA0IiwKICAgICAgICAiQ29udGVudC1MZW5ndGgiOiBTdHJpbmcoZW5kIC0gc3RhcnQgKyAxKX19KTsKICAgIH0pOwogIH0pOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47IC8qIEFQSSBwcm94eSBQT1NUcyBwYXNzIHRocm91Z2ggKi8KICB2YXIgdXJsID0gbmV3IFVSTChyZXEudXJsKTsKCiAgLyogQXVkaW86IHNlcnZlIGNhY2hlZCBkb3dubG9hZHMgd2l0aCBSYW5nZSBzbGljaW5nOyB1bmNhY2hlZCBzdHJlYW1zCiAgICAgcGFzcyB0aHJvdWdoIHRvIG5ldHdvcmsgKG5ldmVyIGNhY2hlIHBhcnRpYWwvc3RyZWFtZWQgYm9kaWVzKS4gKi8KICBpZiAocmVxLmhlYWRlcnMuaGFzKCJyYW5nZSIpKSB7IGV2ZW50LnJlc3BvbmRXaXRoKHJhbmdlUmVzcG9uc2UoZXZlbnQpKTsgcmV0dXJuOyB9CiAgaWYgKC9cLig/Om00YXxtcDN8bXA0fGFhY3xvZ2d8b3B1cykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIC8qIE5hdmlnYXRpb25zOiBuZXR3b3JrLWZpcnN0LCBvZmZsaW5lIGZhbGxiYWNrIHRvIHRoZSBjYWNoZWQgc2hlbGwuICovCiAgaWYgKHJlcS5tb2RlID09PSAibmF2aWdhdGUiKSB7CiAgICBldmVudC5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKFNIRUxMX0NBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgeyBjYWNoZS5wdXQoIi4uLyIsIGNvcHkpOyB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChuZXcgVVJMKCIuLi8iLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpCiAgICAgICAgICAudGhlbihmdW5jdGlvbiAoaGl0KSB7IHJldHVybiBoaXQgfHwgY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uL2luZGV4Lmh0bWwiLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpOyB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBcnR3b3JrOiBzdGFsZS13aGlsZS1yZXZhbGlkYXRlIChTdmFyYSBtYWluOiBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4gKi8KICBpZiAocmVxLmRlc3RpbmF0aW9uID09PSAiaW1hZ2UiIHx8IC9cLig/OnBuZ3xqcGU/Z3x3ZWJwfHN2Z3xpY28pJC9pLnRlc3QodXJsLnBhdGhuYW1lKSkgewogICAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIElNQUdFX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBUEkgR0VUcyAoSmlvU2Fhdm4gcHJveHksIExSQ0xJQik6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgQVBJX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBzaGVsbCBhc3NldHM6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIFNIRUxMX0NBQ0hFKSk7Cn0pOwoKLyogUHVzaDogZXZlcnkgcHVzaCBtdXN0IHNob3cgYSB2aXNpYmxlIG5vdGlmaWNhdGlvbiAoaU9TIHJldm9rZXMgc2lsZW50CiAgIHN1YnNjcmlwdGlvbnMpLiBObyBwdXNoIHNlcnZlci9WQVBJRCBrZXkgZXhpc3RzIGluIHRoaXMgcHJldmlldyB5ZXQ7CiAgIHRoZXNlIGhhbmRsZXJzIGFyZSB0aGUgY2xpZW50IGhhbGYgZm9yIHdoZW4gb25lIGRvZXMuICovCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigicHVzaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciBkYXRhID0ge307CiAgdHJ5IHsgZGF0YSA9IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLmpzb24oKSA6IHt9OyB9IGNhdGNoIChlKSB7CiAgICBkYXRhID0ge2JvZHk6IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLnRleHQoKSA6ICIifTsKICB9CiAgZXZlbnQud2FpdFVudGlsKHNlbGYucmVnaXN0cmF0aW9uLnNob3dOb3RpZmljYXRpb24oCiAgICBkYXRhLnRpdGxlIHx8ICJTdmFyYSIsIHsKICAgICAgYm9keTogZGF0YS5ib2R5IHx8ICIiLAogICAgICBpY29uOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIGJhZGdlOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIHRhZzogZGF0YS50YWcgfHwgInN2YXJhIiwKICAgICAgZGF0YToge3VybDogZGF0YS51cmwgfHwgIi4uLyJ9CiAgICB9KSk7Cn0pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm5vdGlmaWNhdGlvbmNsaWNrIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQubm90aWZpY2F0aW9uLmNsb3NlKCk7CiAgdmFyIHRhcmdldCA9IG5ldyBVUkwoKGV2ZW50Lm5vdGlmaWNhdGlvbi5kYXRhIHx8IHt9KS51cmwgfHwgIi4uLyIsCiAgICBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWY7CiAgZXZlbnQud2FpdFVudGlsKGNsaWVudHMubWF0Y2hBbGwoe3R5cGU6ICJ3aW5kb3ciLCBpbmNsdWRlVW5jb250cm9sbGVkOiB0cnVlfSkKICAgIC50aGVuKGZ1bmN0aW9uIChsaXN0KSB7CiAgICAgIGZvciAodmFyIGkgPSAwOyBpIDwgbGlzdC5sZW5ndGg7IGkrKykKICAgICAgICBpZiAoImZvY3VzIiBpbiBsaXN0W2ldKSByZXR1cm4gbGlzdFtpXS5mb2N1cygpOwogICAgICByZXR1cm4gY2xpZW50cy5vcGVuV2luZG93KHRhcmdldCk7CiAgICB9KSk7Cn0pOwo= fallback is
+  /* Root sw.js first (GitHub deployment); data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgU2hpcHBlZCBhdCB0aGUgYXBwIHJvb3Qgb24gR2l0SHViIFBhZ2VzIHNvIGl0cyBzY29wZSBjb250cm9scyB0aGUgcGFnZS4gKi8KInVzZSBzdHJpY3QiOwp2YXIgVkVSU0lPTiA9ICJzdmFyYS12MTgiOwp2YXIgU0hFTExfQ0FDSEUgPSBWRVJTSU9OICsgIi1zaGVsbCI7CnZhciBJTUFHRV9DQUNIRSA9IFZFUlNJT04gKyAiLWltYWdlcyI7CnZhciBBUElfQ0FDSEUgPSBWRVJTSU9OICsgIi1hcGkiOwp2YXIgU0hFTEwgPSBbIi4vIiwgImluZGV4Lmh0bWwiLCAibWFuaWZlc3Qud2VibWFuaWZlc3QiLCAiaWNvbnMvc3ZhcmEuc3ZnIiwgIi4uL3N2YXJhL2lvcy8xODAucG5nIiwgIi4uL3N2YXJhL2lvcy8xOTIucG5nIiwgIi4uL3N2YXJhL2lvcy81MTIucG5nIl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICAvKiBObyBza2lwV2FpdGluZzogYW4gdXBkYXRlIHdhaXRzIHVudGlsIHRoZSB1c2VyIGFjY2VwdHMgaXQgaW4gdGhlCiAgICAgcGFnZSwgc28gcGxheWJhY2sgaXMgbmV2ZXIgaW50ZXJydXB0ZWQgYnkgYSByZWxvYWQuICovCiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChTSEVMTC5tYXAoZnVuY3Rpb24gKHVybCkgewogICAgICAgIHJldHVybiBjYWNoZS5hZGQobmV3IFVSTCh1cmwsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikuY2F0Y2goZnVuY3Rpb24gKCkge30pOwogICAgICB9KSk7CiAgICB9KQogICk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cwogICAgICAgIC5maWx0ZXIoZnVuY3Rpb24gKGtleSkgeyByZXR1cm4ga2V5LmluZGV4T2YoVkVSU0lPTikgIT09IDA7IH0pCiAgICAgICAgLm1hcChmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBjYWNoZXMuZGVsZXRlKGtleSk7IH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm1lc3NhZ2UiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBpZiAoZXZlbnQuZGF0YSAmJiBldmVudC5kYXRhLnR5cGUgPT09ICJTS0lQX1dBSVRJTkciKSBzZWxmLnNraXBXYWl0aW5nKCk7Cn0pOwoKZnVuY3Rpb24gc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIGNhY2hlTmFtZSkgewogIHJldHVybiBjYWNoZXMub3BlbihjYWNoZU5hbWUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICByZXR1cm4gY2FjaGUubWF0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciBuZXR3b3JrID0gZmV0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiAocmVzLm9rIHx8IHJlcy50eXBlID09PSAib3BhcXVlIikpIGNhY2hlLnB1dChldmVudC5yZXF1ZXN0LCByZXMuY2xvbmUoKSk7CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCBuZXR3b3JrOwogICAgfSk7CiAgfSk7Cn0KCi8qIFJhbmdlIHJlcXVlc3RzIGFnYWluc3QgYSBjYWNoZWQgZnVsbCByZXNwb25zZTogQ2FjaGUgQVBJIGNhbm5vdCBzdG9yZQogICAyMDZzIGFuZCBjYWNoZS5tYXRjaCBkb2VzIG5vdCBzbGljZSwgYnV0IFNhZmFyaSByZXF1aXJlcyBSYW5nZSBmb3IKICAgYXVkaW8gc2VlayDigJQgc2xpY2UgdGhlIGNhY2hlZCBibG9iIGFuZCBhbnN3ZXIgMjA2IG91cnNlbHZlcy4gKi8KZnVuY3Rpb24gcmFuZ2VSZXNwb25zZShldmVudCkgewogIHJldHVybiBjYWNoZXMubWF0Y2goZXZlbnQucmVxdWVzdCwge2lnbm9yZVNlYXJjaDogdHJ1ZX0pLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgaWYgKCFoaXQpIHJldHVybiBmZXRjaChldmVudC5yZXF1ZXN0KTsKICAgIHJldHVybiBoaXQuYmxvYigpLnRoZW4oZnVuY3Rpb24gKGJsb2IpIHsKICAgICAgdmFyIG0gPSAvYnl0ZXM9KFxkKiktKFxkKikvLmV4ZWMoZXZlbnQucmVxdWVzdC5oZWFkZXJzLmdldCgicmFuZ2UiKSB8fCAiIik7CiAgICAgIGlmICghbSkgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLCB7c3RhdHVzOiAyMDAsCiAgICAgICAgaGVhZGVyczogeyJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZX19KTsKICAgICAgdmFyIHN0YXJ0ID0gbVsxXSA/ICttWzFdIDogTWF0aC5tYXgoMCwgYmxvYi5zaXplIC0gKCttWzJdIHx8IDApKTsKICAgICAgdmFyIGVuZCA9IG1bMV0gJiYgbVsyXSA/IE1hdGgubWluKCttWzJdLCBibG9iLnNpemUgLSAxKSA6IGJsb2Iuc2l6ZSAtIDE7CiAgICAgIGlmIChzdGFydCA+IGVuZCkgcmV0dXJuIG5ldyBSZXNwb25zZShudWxsLCB7c3RhdHVzOiA0MTYsCiAgICAgICAgaGVhZGVyczogeyJDb250ZW50LVJhbmdlIjogImJ5dGVzICovIiArIGJsb2Iuc2l6ZX19KTsKICAgICAgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLnNsaWNlKHN0YXJ0LCBlbmQgKyAxKSwge3N0YXR1czogMjA2LCBoZWFkZXJzOiB7CiAgICAgICAgIkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgIiArIHN0YXJ0ICsgIi0iICsgZW5kICsgIi8iICsgYmxvYi5zaXplLAogICAgICAgICJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZSB8fCAiYXVkaW8vbXA0IiwKICAgICAgICAiQ29udGVudC1MZW5ndGgiOiBTdHJpbmcoZW5kIC0gc3RhcnQgKyAxKX19KTsKICAgIH0pOwogIH0pOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47IC8qIEFQSSBwcm94eSBQT1NUcyBwYXNzIHRocm91Z2ggKi8KICB2YXIgdXJsID0gbmV3IFVSTChyZXEudXJsKTsKCiAgLyogQXVkaW86IHNlcnZlIGNhY2hlZCBkb3dubG9hZHMgd2l0aCBSYW5nZSBzbGljaW5nOyB1bmNhY2hlZCBzdHJlYW1zCiAgICAgcGFzcyB0aHJvdWdoIHRvIG5ldHdvcmsgKG5ldmVyIGNhY2hlIHBhcnRpYWwvc3RyZWFtZWQgYm9kaWVzKS4gKi8KICBpZiAocmVxLmhlYWRlcnMuaGFzKCJyYW5nZSIpKSB7IGV2ZW50LnJlc3BvbmRXaXRoKHJhbmdlUmVzcG9uc2UoZXZlbnQpKTsgcmV0dXJuOyB9CiAgaWYgKC9cLig/Om00YXxtcDN8bXA0fGFhY3xvZ2d8b3B1cykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIC8qIE5hdmlnYXRpb25zOiBuZXR3b3JrLWZpcnN0LCBvZmZsaW5lIGZhbGxiYWNrIHRvIHRoZSBjYWNoZWQgc2hlbGwuICovCiAgaWYgKHJlcS5tb2RlID09PSAibmF2aWdhdGUiKSB7CiAgICBldmVudC5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKFNIRUxMX0NBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgeyBjYWNoZS5wdXQoIi4uLyIsIGNvcHkpOyB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChuZXcgVVJMKCIuLi8iLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpCiAgICAgICAgICAudGhlbihmdW5jdGlvbiAoaGl0KSB7IHJldHVybiBoaXQgfHwgY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uL2luZGV4Lmh0bWwiLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpOyB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBcnR3b3JrOiBzdGFsZS13aGlsZS1yZXZhbGlkYXRlIChTdmFyYSBtYWluOiBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4gKi8KICBpZiAocmVxLmRlc3RpbmF0aW9uID09PSAiaW1hZ2UiIHx8IC9cLig/OnBuZ3xqcGU/Z3x3ZWJwfHN2Z3xpY28pJC9pLnRlc3QodXJsLnBhdGhuYW1lKSkgewogICAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIElNQUdFX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBUEkgR0VUcyAoSmlvU2Fhdm4gcHJveHksIExSQ0xJQik6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgQVBJX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBzaGVsbCBhc3NldHM6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIFNIRUxMX0NBQ0hFKSk7Cn0pOwoKLyogUHVzaDogZXZlcnkgcHVzaCBtdXN0IHNob3cgYSB2aXNpYmxlIG5vdGlmaWNhdGlvbiAoaU9TIHJldm9rZXMgc2lsZW50CiAgIHN1YnNjcmlwdGlvbnMpLiBObyBwdXNoIHNlcnZlci9WQVBJRCBrZXkgZXhpc3RzIGluIHRoaXMgcHJldmlldyB5ZXQ7CiAgIHRoZXNlIGhhbmRsZXJzIGFyZSB0aGUgY2xpZW50IGhhbGYgZm9yIHdoZW4gb25lIGRvZXMuICovCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigicHVzaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciBkYXRhID0ge307CiAgdHJ5IHsgZGF0YSA9IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLmpzb24oKSA6IHt9OyB9IGNhdGNoIChlKSB7CiAgICBkYXRhID0ge2JvZHk6IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLnRleHQoKSA6ICIifTsKICB9CiAgZXZlbnQud2FpdFVudGlsKHNlbGYucmVnaXN0cmF0aW9uLnNob3dOb3RpZmljYXRpb24oCiAgICBkYXRhLnRpdGxlIHx8ICJTdmFyYSIsIHsKICAgICAgYm9keTogZGF0YS5ib2R5IHx8ICIiLAogICAgICBpY29uOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIGJhZGdlOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIHRhZzogZGF0YS50YWcgfHwgInN2YXJhIiwKICAgICAgZGF0YToge3VybDogZGF0YS51cmwgfHwgIi4uLyJ9CiAgICB9KSk7Cn0pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm5vdGlmaWNhdGlvbmNsaWNrIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQubm90aWZpY2F0aW9uLmNsb3NlKCk7CiAgdmFyIHRhcmdldCA9IG5ldyBVUkwoKGV2ZW50Lm5vdGlmaWNhdGlvbi5kYXRhIHx8IHt9KS51cmwgfHwgIi4uLyIsCiAgICBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWY7CiAgZXZlbnQud2FpdFVudGlsKGNsaWVudHMubWF0Y2hBbGwoe3R5cGU6ICJ3aW5kb3ciLCBpbmNsdWRlVW5jb250cm9sbGVkOiB0cnVlfSkKICAgIC50aGVuKGZ1bmN0aW9uIChsaXN0KSB7CiAgICAgIGZvciAodmFyIGkgPSAwOyBpIDwgbGlzdC5sZW5ndGg7IGkrKykKICAgICAgICBpZiAoImZvY3VzIiBpbiBsaXN0W2ldKSByZXR1cm4gbGlzdFtpXS5mb2N1cygpOwogICAgICByZXR1cm4gY2xpZW50cy5vcGVuV2luZG93KHRhcmdldCk7CiAgICB9KSk7Cn0pOwo= fallback is
      scope-limited in this preview and cannot control the page. */
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"})
     .then(watchRegistration)
     .catch(function(){
-      return navigator.serviceWorker.register("data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgU2hpcHBlZCBhdCB0aGUgYXBwIHJvb3Qgb24gR2l0SHViIFBhZ2VzIHNvIGl0cyBzY29wZSBjb250cm9scyB0aGUgcGFnZS4gKi8KInVzZSBzdHJpY3QiOwp2YXIgVkVSU0lPTiA9ICJzdmFyYS12MTciOwp2YXIgU0hFTExfQ0FDSEUgPSBWRVJTSU9OICsgIi1zaGVsbCI7CnZhciBJTUFHRV9DQUNIRSA9IFZFUlNJT04gKyAiLWltYWdlcyI7CnZhciBBUElfQ0FDSEUgPSBWRVJTSU9OICsgIi1hcGkiOwp2YXIgU0hFTEwgPSBbIi4vIiwgImluZGV4Lmh0bWwiLCAibWFuaWZlc3Qud2VibWFuaWZlc3QiLCAiaWNvbnMvc3ZhcmEuc3ZnIiwgIi4uL3N2YXJhL2lvcy8xODAucG5nIiwgIi4uL3N2YXJhL2lvcy8xOTIucG5nIiwgIi4uL3N2YXJhL2lvcy81MTIucG5nIl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICAvKiBObyBza2lwV2FpdGluZzogYW4gdXBkYXRlIHdhaXRzIHVudGlsIHRoZSB1c2VyIGFjY2VwdHMgaXQgaW4gdGhlCiAgICAgcGFnZSwgc28gcGxheWJhY2sgaXMgbmV2ZXIgaW50ZXJydXB0ZWQgYnkgYSByZWxvYWQuICovCiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChTSEVMTC5tYXAoZnVuY3Rpb24gKHVybCkgewogICAgICAgIHJldHVybiBjYWNoZS5hZGQobmV3IFVSTCh1cmwsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikuY2F0Y2goZnVuY3Rpb24gKCkge30pOwogICAgICB9KSk7CiAgICB9KQogICk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cwogICAgICAgIC5maWx0ZXIoZnVuY3Rpb24gKGtleSkgeyByZXR1cm4ga2V5LmluZGV4T2YoVkVSU0lPTikgIT09IDA7IH0pCiAgICAgICAgLm1hcChmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBjYWNoZXMuZGVsZXRlKGtleSk7IH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm1lc3NhZ2UiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBpZiAoZXZlbnQuZGF0YSAmJiBldmVudC5kYXRhLnR5cGUgPT09ICJTS0lQX1dBSVRJTkciKSBzZWxmLnNraXBXYWl0aW5nKCk7Cn0pOwoKZnVuY3Rpb24gc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIGNhY2hlTmFtZSkgewogIHJldHVybiBjYWNoZXMub3BlbihjYWNoZU5hbWUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICByZXR1cm4gY2FjaGUubWF0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciBuZXR3b3JrID0gZmV0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiAocmVzLm9rIHx8IHJlcy50eXBlID09PSAib3BhcXVlIikpIGNhY2hlLnB1dChldmVudC5yZXF1ZXN0LCByZXMuY2xvbmUoKSk7CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCBuZXR3b3JrOwogICAgfSk7CiAgfSk7Cn0KCi8qIFJhbmdlIHJlcXVlc3RzIGFnYWluc3QgYSBjYWNoZWQgZnVsbCByZXNwb25zZTogQ2FjaGUgQVBJIGNhbm5vdCBzdG9yZQogICAyMDZzIGFuZCBjYWNoZS5tYXRjaCBkb2VzIG5vdCBzbGljZSwgYnV0IFNhZmFyaSByZXF1aXJlcyBSYW5nZSBmb3IKICAgYXVkaW8gc2VlayDigJQgc2xpY2UgdGhlIGNhY2hlZCBibG9iIGFuZCBhbnN3ZXIgMjA2IG91cnNlbHZlcy4gKi8KZnVuY3Rpb24gcmFuZ2VSZXNwb25zZShldmVudCkgewogIHJldHVybiBjYWNoZXMubWF0Y2goZXZlbnQucmVxdWVzdCwge2lnbm9yZVNlYXJjaDogdHJ1ZX0pLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgaWYgKCFoaXQpIHJldHVybiBmZXRjaChldmVudC5yZXF1ZXN0KTsKICAgIHJldHVybiBoaXQuYmxvYigpLnRoZW4oZnVuY3Rpb24gKGJsb2IpIHsKICAgICAgdmFyIG0gPSAvYnl0ZXM9KFxkKiktKFxkKikvLmV4ZWMoZXZlbnQucmVxdWVzdC5oZWFkZXJzLmdldCgicmFuZ2UiKSB8fCAiIik7CiAgICAgIGlmICghbSkgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLCB7c3RhdHVzOiAyMDAsCiAgICAgICAgaGVhZGVyczogeyJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZX19KTsKICAgICAgdmFyIHN0YXJ0ID0gbVsxXSA/ICttWzFdIDogTWF0aC5tYXgoMCwgYmxvYi5zaXplIC0gKCttWzJdIHx8IDApKTsKICAgICAgdmFyIGVuZCA9IG1bMV0gJiYgbVsyXSA/IE1hdGgubWluKCttWzJdLCBibG9iLnNpemUgLSAxKSA6IGJsb2Iuc2l6ZSAtIDE7CiAgICAgIGlmIChzdGFydCA+IGVuZCkgcmV0dXJuIG5ldyBSZXNwb25zZShudWxsLCB7c3RhdHVzOiA0MTYsCiAgICAgICAgaGVhZGVyczogeyJDb250ZW50LVJhbmdlIjogImJ5dGVzICovIiArIGJsb2Iuc2l6ZX19KTsKICAgICAgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLnNsaWNlKHN0YXJ0LCBlbmQgKyAxKSwge3N0YXR1czogMjA2LCBoZWFkZXJzOiB7CiAgICAgICAgIkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgIiArIHN0YXJ0ICsgIi0iICsgZW5kICsgIi8iICsgYmxvYi5zaXplLAogICAgICAgICJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZSB8fCAiYXVkaW8vbXA0IiwKICAgICAgICAiQ29udGVudC1MZW5ndGgiOiBTdHJpbmcoZW5kIC0gc3RhcnQgKyAxKX19KTsKICAgIH0pOwogIH0pOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47IC8qIEFQSSBwcm94eSBQT1NUcyBwYXNzIHRocm91Z2ggKi8KICB2YXIgdXJsID0gbmV3IFVSTChyZXEudXJsKTsKCiAgLyogQXVkaW86IHNlcnZlIGNhY2hlZCBkb3dubG9hZHMgd2l0aCBSYW5nZSBzbGljaW5nOyB1bmNhY2hlZCBzdHJlYW1zCiAgICAgcGFzcyB0aHJvdWdoIHRvIG5ldHdvcmsgKG5ldmVyIGNhY2hlIHBhcnRpYWwvc3RyZWFtZWQgYm9kaWVzKS4gKi8KICBpZiAocmVxLmhlYWRlcnMuaGFzKCJyYW5nZSIpKSB7IGV2ZW50LnJlc3BvbmRXaXRoKHJhbmdlUmVzcG9uc2UoZXZlbnQpKTsgcmV0dXJuOyB9CiAgaWYgKC9cLig/Om00YXxtcDN8bXA0fGFhY3xvZ2d8b3B1cykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIC8qIE5hdmlnYXRpb25zOiBuZXR3b3JrLWZpcnN0LCBvZmZsaW5lIGZhbGxiYWNrIHRvIHRoZSBjYWNoZWQgc2hlbGwuICovCiAgaWYgKHJlcS5tb2RlID09PSAibmF2aWdhdGUiKSB7CiAgICBldmVudC5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKFNIRUxMX0NBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgeyBjYWNoZS5wdXQoIi4uLyIsIGNvcHkpOyB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChuZXcgVVJMKCIuLi8iLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpCiAgICAgICAgICAudGhlbihmdW5jdGlvbiAoaGl0KSB7IHJldHVybiBoaXQgfHwgY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uL2luZGV4Lmh0bWwiLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpOyB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBcnR3b3JrOiBzdGFsZS13aGlsZS1yZXZhbGlkYXRlIChTdmFyYSBtYWluOiBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4gKi8KICBpZiAocmVxLmRlc3RpbmF0aW9uID09PSAiaW1hZ2UiIHx8IC9cLig/OnBuZ3xqcGU/Z3x3ZWJwfHN2Z3xpY28pJC9pLnRlc3QodXJsLnBhdGhuYW1lKSkgewogICAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIElNQUdFX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBUEkgR0VUcyAoSmlvU2Fhdm4gcHJveHksIExSQ0xJQik6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgQVBJX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBzaGVsbCBhc3NldHM6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIFNIRUxMX0NBQ0hFKSk7Cn0pOwoKLyogUHVzaDogZXZlcnkgcHVzaCBtdXN0IHNob3cgYSB2aXNpYmxlIG5vdGlmaWNhdGlvbiAoaU9TIHJldm9rZXMgc2lsZW50CiAgIHN1YnNjcmlwdGlvbnMpLiBObyBwdXNoIHNlcnZlci9WQVBJRCBrZXkgZXhpc3RzIGluIHRoaXMgcHJldmlldyB5ZXQ7CiAgIHRoZXNlIGhhbmRsZXJzIGFyZSB0aGUgY2xpZW50IGhhbGYgZm9yIHdoZW4gb25lIGRvZXMuICovCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigicHVzaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciBkYXRhID0ge307CiAgdHJ5IHsgZGF0YSA9IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLmpzb24oKSA6IHt9OyB9IGNhdGNoIChlKSB7CiAgICBkYXRhID0ge2JvZHk6IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLnRleHQoKSA6ICIifTsKICB9CiAgZXZlbnQud2FpdFVudGlsKHNlbGYucmVnaXN0cmF0aW9uLnNob3dOb3RpZmljYXRpb24oCiAgICBkYXRhLnRpdGxlIHx8ICJTdmFyYSIsIHsKICAgICAgYm9keTogZGF0YS5ib2R5IHx8ICIiLAogICAgICBpY29uOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIGJhZGdlOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIHRhZzogZGF0YS50YWcgfHwgInN2YXJhIiwKICAgICAgZGF0YToge3VybDogZGF0YS51cmwgfHwgIi4uLyJ9CiAgICB9KSk7Cn0pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm5vdGlmaWNhdGlvbmNsaWNrIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQubm90aWZpY2F0aW9uLmNsb3NlKCk7CiAgdmFyIHRhcmdldCA9IG5ldyBVUkwoKGV2ZW50Lm5vdGlmaWNhdGlvbi5kYXRhIHx8IHt9KS51cmwgfHwgIi4uLyIsCiAgICBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWY7CiAgZXZlbnQud2FpdFVudGlsKGNsaWVudHMubWF0Y2hBbGwoe3R5cGU6ICJ3aW5kb3ciLCBpbmNsdWRlVW5jb250cm9sbGVkOiB0cnVlfSkKICAgIC50aGVuKGZ1bmN0aW9uIChsaXN0KSB7CiAgICAgIGZvciAodmFyIGkgPSAwOyBpIDwgbGlzdC5sZW5ndGg7IGkrKykKICAgICAgICBpZiAoImZvY3VzIiBpbiBsaXN0W2ldKSByZXR1cm4gbGlzdFtpXS5mb2N1cygpOwogICAgICByZXR1cm4gY2xpZW50cy5vcGVuV2luZG93KHRhcmdldCk7CiAgICB9KSk7Cn0pOwo=", {updateViaCache:"none"})
+      return navigator.serviceWorker.register("data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgU2hpcHBlZCBhdCB0aGUgYXBwIHJvb3Qgb24gR2l0SHViIFBhZ2VzIHNvIGl0cyBzY29wZSBjb250cm9scyB0aGUgcGFnZS4gKi8KInVzZSBzdHJpY3QiOwp2YXIgVkVSU0lPTiA9ICJzdmFyYS12MTgiOwp2YXIgU0hFTExfQ0FDSEUgPSBWRVJTSU9OICsgIi1zaGVsbCI7CnZhciBJTUFHRV9DQUNIRSA9IFZFUlNJT04gKyAiLWltYWdlcyI7CnZhciBBUElfQ0FDSEUgPSBWRVJTSU9OICsgIi1hcGkiOwp2YXIgU0hFTEwgPSBbIi4vIiwgImluZGV4Lmh0bWwiLCAibWFuaWZlc3Qud2VibWFuaWZlc3QiLCAiaWNvbnMvc3ZhcmEuc3ZnIiwgIi4uL3N2YXJhL2lvcy8xODAucG5nIiwgIi4uL3N2YXJhL2lvcy8xOTIucG5nIiwgIi4uL3N2YXJhL2lvcy81MTIucG5nIl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICAvKiBObyBza2lwV2FpdGluZzogYW4gdXBkYXRlIHdhaXRzIHVudGlsIHRoZSB1c2VyIGFjY2VwdHMgaXQgaW4gdGhlCiAgICAgcGFnZSwgc28gcGxheWJhY2sgaXMgbmV2ZXIgaW50ZXJydXB0ZWQgYnkgYSByZWxvYWQuICovCiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChTSEVMTC5tYXAoZnVuY3Rpb24gKHVybCkgewogICAgICAgIHJldHVybiBjYWNoZS5hZGQobmV3IFVSTCh1cmwsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikuY2F0Y2goZnVuY3Rpb24gKCkge30pOwogICAgICB9KSk7CiAgICB9KQogICk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cwogICAgICAgIC5maWx0ZXIoZnVuY3Rpb24gKGtleSkgeyByZXR1cm4ga2V5LmluZGV4T2YoVkVSU0lPTikgIT09IDA7IH0pCiAgICAgICAgLm1hcChmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBjYWNoZXMuZGVsZXRlKGtleSk7IH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm1lc3NhZ2UiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBpZiAoZXZlbnQuZGF0YSAmJiBldmVudC5kYXRhLnR5cGUgPT09ICJTS0lQX1dBSVRJTkciKSBzZWxmLnNraXBXYWl0aW5nKCk7Cn0pOwoKZnVuY3Rpb24gc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIGNhY2hlTmFtZSkgewogIHJldHVybiBjYWNoZXMub3BlbihjYWNoZU5hbWUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICByZXR1cm4gY2FjaGUubWF0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciBuZXR3b3JrID0gZmV0Y2goZXZlbnQucmVxdWVzdCkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiAocmVzLm9rIHx8IHJlcy50eXBlID09PSAib3BhcXVlIikpIGNhY2hlLnB1dChldmVudC5yZXF1ZXN0LCByZXMuY2xvbmUoKSk7CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCBuZXR3b3JrOwogICAgfSk7CiAgfSk7Cn0KCi8qIFJhbmdlIHJlcXVlc3RzIGFnYWluc3QgYSBjYWNoZWQgZnVsbCByZXNwb25zZTogQ2FjaGUgQVBJIGNhbm5vdCBzdG9yZQogICAyMDZzIGFuZCBjYWNoZS5tYXRjaCBkb2VzIG5vdCBzbGljZSwgYnV0IFNhZmFyaSByZXF1aXJlcyBSYW5nZSBmb3IKICAgYXVkaW8gc2VlayDigJQgc2xpY2UgdGhlIGNhY2hlZCBibG9iIGFuZCBhbnN3ZXIgMjA2IG91cnNlbHZlcy4gKi8KZnVuY3Rpb24gcmFuZ2VSZXNwb25zZShldmVudCkgewogIHJldHVybiBjYWNoZXMubWF0Y2goZXZlbnQucmVxdWVzdCwge2lnbm9yZVNlYXJjaDogdHJ1ZX0pLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgaWYgKCFoaXQpIHJldHVybiBmZXRjaChldmVudC5yZXF1ZXN0KTsKICAgIHJldHVybiBoaXQuYmxvYigpLnRoZW4oZnVuY3Rpb24gKGJsb2IpIHsKICAgICAgdmFyIG0gPSAvYnl0ZXM9KFxkKiktKFxkKikvLmV4ZWMoZXZlbnQucmVxdWVzdC5oZWFkZXJzLmdldCgicmFuZ2UiKSB8fCAiIik7CiAgICAgIGlmICghbSkgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLCB7c3RhdHVzOiAyMDAsCiAgICAgICAgaGVhZGVyczogeyJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZX19KTsKICAgICAgdmFyIHN0YXJ0ID0gbVsxXSA/ICttWzFdIDogTWF0aC5tYXgoMCwgYmxvYi5zaXplIC0gKCttWzJdIHx8IDApKTsKICAgICAgdmFyIGVuZCA9IG1bMV0gJiYgbVsyXSA/IE1hdGgubWluKCttWzJdLCBibG9iLnNpemUgLSAxKSA6IGJsb2Iuc2l6ZSAtIDE7CiAgICAgIGlmIChzdGFydCA+IGVuZCkgcmV0dXJuIG5ldyBSZXNwb25zZShudWxsLCB7c3RhdHVzOiA0MTYsCiAgICAgICAgaGVhZGVyczogeyJDb250ZW50LVJhbmdlIjogImJ5dGVzICovIiArIGJsb2Iuc2l6ZX19KTsKICAgICAgcmV0dXJuIG5ldyBSZXNwb25zZShibG9iLnNsaWNlKHN0YXJ0LCBlbmQgKyAxKSwge3N0YXR1czogMjA2LCBoZWFkZXJzOiB7CiAgICAgICAgIkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgIiArIHN0YXJ0ICsgIi0iICsgZW5kICsgIi8iICsgYmxvYi5zaXplLAogICAgICAgICJBY2NlcHQtUmFuZ2VzIjogImJ5dGVzIiwgIkNvbnRlbnQtVHlwZSI6IGJsb2IudHlwZSB8fCAiYXVkaW8vbXA0IiwKICAgICAgICAiQ29udGVudC1MZW5ndGgiOiBTdHJpbmcoZW5kIC0gc3RhcnQgKyAxKX19KTsKICAgIH0pOwogIH0pOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47IC8qIEFQSSBwcm94eSBQT1NUcyBwYXNzIHRocm91Z2ggKi8KICB2YXIgdXJsID0gbmV3IFVSTChyZXEudXJsKTsKCiAgLyogQXVkaW86IHNlcnZlIGNhY2hlZCBkb3dubG9hZHMgd2l0aCBSYW5nZSBzbGljaW5nOyB1bmNhY2hlZCBzdHJlYW1zCiAgICAgcGFzcyB0aHJvdWdoIHRvIG5ldHdvcmsgKG5ldmVyIGNhY2hlIHBhcnRpYWwvc3RyZWFtZWQgYm9kaWVzKS4gKi8KICBpZiAocmVxLmhlYWRlcnMuaGFzKCJyYW5nZSIpKSB7IGV2ZW50LnJlc3BvbmRXaXRoKHJhbmdlUmVzcG9uc2UoZXZlbnQpKTsgcmV0dXJuOyB9CiAgaWYgKC9cLig/Om00YXxtcDN8bXA0fGFhY3xvZ2d8b3B1cykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIC8qIE5hdmlnYXRpb25zOiBuZXR3b3JrLWZpcnN0LCBvZmZsaW5lIGZhbGxiYWNrIHRvIHRoZSBjYWNoZWQgc2hlbGwuICovCiAgaWYgKHJlcS5tb2RlID09PSAibmF2aWdhdGUiKSB7CiAgICBldmVudC5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKFNIRUxMX0NBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgeyBjYWNoZS5wdXQoIi4uLyIsIGNvcHkpOyB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChuZXcgVVJMKCIuLi8iLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpCiAgICAgICAgICAudGhlbihmdW5jdGlvbiAoaGl0KSB7IHJldHVybiBoaXQgfHwgY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uL2luZGV4Lmh0bWwiLCBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWYpOyB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBcnR3b3JrOiBzdGFsZS13aGlsZS1yZXZhbGlkYXRlIChTdmFyYSBtYWluOiBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4gKi8KICBpZiAocmVxLmRlc3RpbmF0aW9uID09PSAiaW1hZ2UiIHx8IC9cLig/OnBuZ3xqcGU/Z3x3ZWJwfHN2Z3xpY28pJC9pLnRlc3QodXJsLnBhdGhuYW1lKSkgewogICAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIElNQUdFX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBBUEkgR0VUcyAoSmlvU2Fhdm4gcHJveHksIExSQ0xJQik6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgQVBJX0NBQ0hFKSk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBzaGVsbCBhc3NldHM6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUuICovCiAgZXZlbnQucmVzcG9uZFdpdGgoc3RhbGVXaGlsZVJldmFsaWRhdGUoZXZlbnQsIFNIRUxMX0NBQ0hFKSk7Cn0pOwoKLyogUHVzaDogZXZlcnkgcHVzaCBtdXN0IHNob3cgYSB2aXNpYmxlIG5vdGlmaWNhdGlvbiAoaU9TIHJldm9rZXMgc2lsZW50CiAgIHN1YnNjcmlwdGlvbnMpLiBObyBwdXNoIHNlcnZlci9WQVBJRCBrZXkgZXhpc3RzIGluIHRoaXMgcHJldmlldyB5ZXQ7CiAgIHRoZXNlIGhhbmRsZXJzIGFyZSB0aGUgY2xpZW50IGhhbGYgZm9yIHdoZW4gb25lIGRvZXMuICovCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigicHVzaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciBkYXRhID0ge307CiAgdHJ5IHsgZGF0YSA9IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLmpzb24oKSA6IHt9OyB9IGNhdGNoIChlKSB7CiAgICBkYXRhID0ge2JvZHk6IGV2ZW50LmRhdGEgPyBldmVudC5kYXRhLnRleHQoKSA6ICIifTsKICB9CiAgZXZlbnQud2FpdFVudGlsKHNlbGYucmVnaXN0cmF0aW9uLnNob3dOb3RpZmljYXRpb24oCiAgICBkYXRhLnRpdGxlIHx8ICJTdmFyYSIsIHsKICAgICAgYm9keTogZGF0YS5ib2R5IHx8ICIiLAogICAgICBpY29uOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIGJhZGdlOiAiaWNvbnMvMTkyLnBuZyIsCiAgICAgIHRhZzogZGF0YS50YWcgfHwgInN2YXJhIiwKICAgICAgZGF0YToge3VybDogZGF0YS51cmwgfHwgIi4uLyJ9CiAgICB9KSk7Cn0pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoIm5vdGlmaWNhdGlvbmNsaWNrIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQubm90aWZpY2F0aW9uLmNsb3NlKCk7CiAgdmFyIHRhcmdldCA9IG5ldyBVUkwoKGV2ZW50Lm5vdGlmaWNhdGlvbi5kYXRhIHx8IHt9KS51cmwgfHwgIi4uLyIsCiAgICBzZWxmLmxvY2F0aW9uLmhyZWYpLmhyZWY7CiAgZXZlbnQud2FpdFVudGlsKGNsaWVudHMubWF0Y2hBbGwoe3R5cGU6ICJ3aW5kb3ciLCBpbmNsdWRlVW5jb250cm9sbGVkOiB0cnVlfSkKICAgIC50aGVuKGZ1bmN0aW9uIChsaXN0KSB7CiAgICAgIGZvciAodmFyIGkgPSAwOyBpIDwgbGlzdC5sZW5ndGg7IGkrKykKICAgICAgICBpZiAoImZvY3VzIiBpbiBsaXN0W2ldKSByZXR1cm4gbGlzdFtpXS5mb2N1cygpOwogICAgICByZXR1cm4gY2xpZW50cy5vcGVuV2luZG93KHRhcmdldCk7CiAgICB9KSk7Cn0pOwo=", {updateViaCache:"none"})
         .then(function(reg){
           watchRegistration(reg);
           console.info("Svara: SW scope limited to", reg.scope,
@@ -8495,6 +9036,7 @@ if (state.history.length && REAL[state.history[0].id]){
   setTrack(state.queue[0], false); /* last played, paused */
 }
 updateProgressUI(); syncTransportToggles();
+reconcileOpfsConfig();
 loadHome();
 measurePlayer(); setS(0);
 /* First installed launch: explain, then ask (see maybeShowNotifPrompt).
