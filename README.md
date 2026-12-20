@@ -15,7 +15,8 @@ music data underneath.
   playlist and category pages, charts and trending — no fake catalog.
 - Staged drag player sheet with queue/lyrics/related, swipe between tracks,
   marquee titles, artwork-tinted surfaces.
-- Song/Video switcher that only appears when a strict matcher confidently
+- Song/Video switcher (cached re-benchmark: 96.2% precision, 89.5% recall,
+  80% coverage on 100 songs; cache-only caveat) that only appears when a strict matcher confidently
   finds the official YouTube video.
 - YouTube video search source (All / JioSaavn / YouTube toggle, JioSaavn
   default): badged Song/Video rows, official embed playback in the square

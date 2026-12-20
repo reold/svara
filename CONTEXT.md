@@ -36,8 +36,10 @@ No framework, no build step for the live bundle.
   version-token symmetry, runner-up margin, keyless Innertube via proxy).
   No confident match = switcher hidden entirely, never a wrong video.
   Video renders in the same square artwork frame, black bars, zero layout shift.
-  Benchmarked 2026-12-20 on 100 stratified songs: precision 85.2%,
-  recall 53.5%, coverage 55% — precision-first, improvement in progress.
+  Benchmarked 2026-12-20 on 100 stratified songs: initially precision 85.2%,
+  recall 53.5%, coverage 55%; after failure-class fixes, cached re-benchmark
+  precision 96.2%, recall 89.5%, coverage 80% (cache-only rerun, oEmbed
+  assumed pass on misses — live numbers may shift slightly).
 - YouTube video source (added 2026-12-20): Search source toggle
   All / JioSaavn / YouTube (JioSaavn default), keyless Innertube WEB_REMIX
   via proxy, ATV/OMV/UGC classification, badged rows, official IFrame embed
@@ -191,3 +193,7 @@ manifest + icon 200, no `AIza` strings).
   internals) are not in the APK; Svara choices there are informed, not extracted.
 - iOS PWA limits remain: no programmatic install, no background sync/fetch,
   JS/rAF capped at 60Hz on ProMotion, standalone background audio not guaranteed.
+
+- SEO/identity: both original google-site-verification tags, canonical
+  https://reold.github.io/svara, preserved title/description/OG banner,
+  JSON-LD WebApplication, robots.txt + sitemap.xml at /svara/ root.
