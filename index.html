@@ -997,6 +997,11 @@ body.tabs-open .tab-bar{pointer-events:auto}
 .queue-chips.fade-r{--fade-r:28px}
 .queue-chips::-webkit-scrollbar{display:none}
 .queue-chips .chip{scroll-snap-align:start;padding:0 12px}
+.queue-chips .chip .chip-spin{display:inline-block;width:12px;height:12px;margin-right:7px;
+  border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+  animation:lyric-spin .8s linear infinite;vertical-align:-2px}
+.queue-chips .chip.active .chip-spin{border-color:rgba(0,0,0,.3);border-top-color:#000}
+@media (prefers-reduced-motion:reduce){.queue-chips .chip .chip-spin{animation:none}}
 .queue-chips-row .queue-add{flex:none}
 .autoplay-row{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;
   padding:6px 2px 10px 0;text-align:left}
@@ -1084,40 +1089,51 @@ body.tabs-open .tab-bar{pointer-events:auto}
 .lyric-line:focus{outline:none}
 .lyric-line:focus-visible{outline:none;background:rgba(255,255,255,.08);border-radius:12px}
 .lyrics::selection,.lyric-line::selection{background:rgba(255,255,255,.28);color:#fff}
-@property --wp{syntax:"<percentage>";inherits:false;initial-value:0%}
-.lyric-word{position:relative;color:rgba(255,255,255,.42);transition:color .18s ease;
-  background:none;border:0;text-decoration:none}
-.lyric-word.sung{color:#fff;background:none}
-/* Karaoke wipe WITHOUT background-clip:text: that paint path (transparent
-   text + gradient clipped to glyphs, inside scaled/transitioning line
-   layers over a blurred backdrop) is what produced the pink/magenta
-   vertical+horizontal lines at word-box edges on iOS. Instead the word is
-   duplicated in ::before/::after (attr(data-w), same font, glyph-aligned)
-   and revealed with clip-path inset driven by --wp: ::before is the soft
-   feather at .75 alpha up to the wipe front, ::after solid white trailing
-   .4em behind it, so at --wp:0% nothing shows (no shading leaking into
-   unsung words) and --wp:110% is uniform white. Only the currently-sung
-   word carries .fill; future words stay plain dim. */
-.lyric-word.current,.lyric-word.fill{color:rgba(255,255,255,.42)}
-.lyric-word.current::before,.lyric-word.fill::before,
-.lyric-word.current::after,.lyric-word.fill::after{
-  content:attr(data-w);position:absolute;left:0;top:0;width:100%;
-  white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;
-  text-decoration:none;border:0}
-.lyric-word.current::before,.lyric-word.fill::before{color:rgba(255,255,255,.75);
-  clip-path:inset(0 calc(100% - var(--wp,0%)) 0 0)}
-.lyric-word.current::after,.lyric-word.fill::after{color:#fff;
-  clip-path:inset(0 calc(100% - var(--wp,0%) + .4em) 0 0)}
-@supports not (clip-path:inset(0 0 0 0)){
-  .lyric-word.current,.lyric-word.fill{color:#fff}
-  .lyric-word.current::before,.lyric-word.fill::before,
-  .lyric-word.current::after,.lyric-word.fill::after{content:none}}
+/* Karaoke fill, Apple Music style (research report
+   apple-music-lyrics-animation-20261220-1210): a feathered gradient
+   wipe across the word being sung, not a colour toggle. Unsung text
+   sits at .42 white everywhere; sung words are solid white; the
+   current word (.fill) carries a white -> .42 gradient whose leading
+   edge (--wp, written per frame from the audio clock by paintWordFill)
+   feathers over .5em centred on the sung position, so glyphs whiten
+   as the edge passes and held notes wipe slowly.
+   Pink-safe form, unlike the old duplicated-glyph overlay that
+   produced magenta caret lines on iOS: the gradient lives on the
+   word element itself (no ::before copy, no clip-path, no mask),
+   only ONE word in the whole pane carries it at a time, and the
+   active line is filter:none. No text-shadow on any word: with a
+   transparent text fill the shadow paints through the glyphs and
+   greys the gradient, and restoring it on .sung would pop at the
+   completion handoff. That handoff must be pixel-identical to the
+   finished wipe -- solid white, no shadow, no background -- and
+   carry NO colour transition: a transition on .lyric-word only
+   takes effect once .fill (transition:none) is removed, so the
+   word faded back toward transparent and brightened again, one
+   flicker per word right after the white shade passed through.
+   aria-current is set by applyLyricLineStyles. */
+.lyric-word{color:rgba(255,255,255,.42);
+  background:none;border:0;text-decoration:none;caret-color:transparent;
+  text-shadow:none}
+.lyric-word.sung{color:#fff;-webkit-text-fill-color:#fff;
+  background:none;text-shadow:none}
+.lyric-word.fill{transition:none;text-shadow:none;color:#fff}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .lyric-word.fill{
+    background-image:linear-gradient(90deg,#fff var(--wp,0%),
+      rgba(255,255,255,.42) calc(var(--wp,0%) + .5em));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent}
+  /* RTL lines wipe right-to-left, following the reading direction */
+  .lyric-line[dir="rtl"] .lyric-word.fill{
+    background-image:linear-gradient(270deg,#fff var(--wp,0%),
+      rgba(255,255,255,.42) calc(var(--wp,0%) + .5em))}}
 .lyric-empty{flex:0 0 auto;color:rgba(255,255,255,.72);text-align:center;min-height:36dvh;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;line-height:1.5;padding:24px}
 .lyric-skel{display:flex;flex-direction:column;align-items:center;gap:1.15rem;width:100%;padding:12dvh 0}
 .lyric-skel i{display:block;height:1.7rem;border-radius:.5rem;
   background:linear-gradient(100deg,rgba(255,255,255,.08) 40%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.08) 60%);
   background-size:200% 100%;animation:skel 1.2s linear infinite}
-.lyrics-credit{flex:0 0 auto;color:rgba(255,255,255,.5);font-size:12px;text-align:center;padding-top:.5rem}
+.lyrics-credit{flex:0 0 auto;color:rgba(255,255,255,.5);font-size:12px;text-align:center;padding-top:.5rem;line-height:1.7}
+.lyrics-credit a{color:rgba(255,255,255,.72);text-decoration:underline;text-underline-offset:2px}
 .powered-badge{font-size:.5rem;font-weight:500;color:rgba(255,255,255,.68);background:rgba(255,255,255,.12);padding:.125rem .3rem;border-radius:.25rem;letter-spacing:.02em;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){
   .lyric-line{transition:opacity 150ms ease}
@@ -1126,9 +1142,9 @@ body.tabs-open .tab-bar{pointer-events:auto}
   .lyric-skel i{animation:none}
 }
 @media (forced-colors:active){
-  .lyric-word,.lyric-word.sung,.lyric-word.current,.lyric-word.fill{color:CanvasText}
-  .lyric-word.current::before,.lyric-word.fill::before,
-  .lyric-word.current::after,.lyric-word.fill::after{content:none}}
+  .lyric-word,.lyric-word.sung,.lyric-word.fill,
+  .lyric-line[aria-current="true"] .lyric-word{color:CanvasText;
+    -webkit-text-fill-color:CanvasText;background:none;text-shadow:none}}
 .dl-badge{font-size:11px;color:#a78bfa;font-weight:700}
 .entity-sub{font-size:12px;color:var(--text2)}
 body:not(.player-open) .full-only{pointer-events:none}
@@ -1693,7 +1709,8 @@ var state = {
   recent:[], recentSearches:[], settings:{quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true, skipDisliked:true,
     notifMaster:false, notifPromptSeen:false,
     notifChannels:{download:true,sleep:true,update:true,connection:true}},
-  autoplayIds:{}, autoplaySeed:"", autoplayLoading:false, queueFilter:"",
+  autoplayIds:{}, autoplaySeed:"", autoplayLoading:false, queueFilter:"all",
+  queueKind:"list", manualQueueIds:{}, queueRegenLoading:"",
   mixCount:0, openPlaylist:null, history:[], downloads:{}, notifications:[], searchTrackIds:[], lyrics:{forId:null,status:'idle',lines:[]}, relatedIds:[], relatedFor:null
 };
 var ICONS = {
@@ -2387,10 +2404,13 @@ function registerReal(raw){
     if (!ex.artist1 && prim.length) ex.artist1 = decodeHtml(prim[0].name);
     if (!ex.albumId) ex.albumId = String(raw.more_info.album_id || "");
     if (!ex.album) ex.album = decodeHtml(raw.more_info.album || "");
+    if (!ex.language) ex.language = String(raw.language || raw.more_info.language || "").toLowerCase();
     if (!ex.playCount) ex.playCount = parseInt(raw.play_count || raw.more_info.play_count, 10) || 0;
     if (ex.playCount && !ex.plays) ex.plays = fmtCount(ex.playCount) + " plays";
     if (!ex.enc) ex.enc = raw.more_info.encrypted_media_url;
     if (!ex.perma) ex.perma = raw.perma_url || "";
+    if (String(raw.more_info.has_lyrics) === "true") ex.hasLyrics = true;
+    if (!ex.lyricsId && raw.more_info.lyrics_id) ex.lyricsId = String(raw.more_info.lyrics_id);
     if (raw.image && !ex.img){ ex.img = saavnImg(raw.image,500); ex.imgSmall = saavnImg(raw.image,150); }
     ex.disliked = ex.disliked || !!DISLIKED_IDS[raw.id];
     ex.liked = !ex.disliked && (ex.liked || !!LIKED_IDS[raw.id]);
@@ -2404,10 +2424,14 @@ function registerReal(raw){
     artistId:prim.length ? String(prim[0].id || "") : "",
     album:decodeHtml(raw.more_info.album || ""),
     albumId:String(raw.more_info.album_id || ""),
+    language:String(raw.language || raw.more_info.language || "").toLowerCase(),
     dur:parseInt(raw.more_info.duration,10) || 0,
     img:saavnImg(img,500), imgSmall:saavnImg(img,150),
     enc:raw.more_info.encrypted_media_url,
-    perma:raw.perma_url || "", disliked:!!DISLIKED_IDS[raw.id],
+    perma:raw.perma_url || "",
+    hasLyrics:String(raw.more_info.has_lyrics) === "true",
+    lyricsId:String(raw.more_info.lyrics_id || ""),
+    disliked:!!DISLIKED_IDS[raw.id],
     liked:!DISLIKED_IDS[raw.id] && !!LIKED_IDS[raw.id],
     playCount:parseInt(raw.play_count || raw.more_info.play_count, 10) || 0,
     plays:"", mood:"", genre:"",
@@ -3094,18 +3118,13 @@ function fetchSuggestions(pl){
     done(libraryTracks().slice(0, 12));
     return;
   }
-  jsStationSuggestions(seed.rawId, 20).then(function(songs){
-    var list = songs.map(registerReal).filter(Boolean);
-    if (!list.length) throw new Error("empty station");
+  fetchRadioSongs(seed, e.staged.slice(), 12).then(function(list){
+    if (!list.length) throw new Error("empty radio");
     done(list);
   }).catch(function(){
-    jsSearch(seed.artist1 || seed.artist, "track").then(function(data){
-      done((data.results || []).map(registerReal).filter(Boolean));
-    }).catch(function(){
-      if (editState !== e) return;
-      e.suggestLoading = false; e.suggestError = true;
-      paintTrackList(true);
-    });
+    if (editState !== e) return;
+    e.suggestLoading = false; e.suggestError = true;
+    paintTrackList(true);
   });
 }
 var ORDER_LABELS = {manual:"Manual ordering", title:"Title", artist:"Artist", duration:"Duration"};
@@ -3537,12 +3556,13 @@ function startMix(artistId, name){
       var songs = ((d && d.topSongs) || []).map(registerReal).filter(Boolean);
       if (!songs.length) throw new Error("no top songs");
       var seed = songs[0];
-      return jsStationSuggestions(seed.rawId, 20).then(function(station){
-        var ids = [seed.id].concat(station.map(registerReal).filter(Boolean)
-          .map(function(t){ return t.id; }));
-        return ids.filter(function(id, i){ return ids.indexOf(id) === i && playableId(id); });
+      return fetchRadioSongs(seed, [seed.id], 20).then(function(radio){
+        if (!radio.length) throw new Error("empty radio");
+        return [seed.id].concat(radio.map(function(t){ return t.id; }));
       }).catch(function(){
-        return songs.map(function(t){ return t.id; }).filter(playableId);
+        var accept = radioFilter(seed, [seed.id]);
+        return [seed.id].concat(songs.filter(accept)
+          .map(function(t){ return t.id; }));
       });
     })
     .then(function(ids){
@@ -4086,9 +4106,9 @@ function openArtistOptions(artist, d, songs, paintFollow){
 }
 function startRadio(t, asMix){
   toast(asMix ? "Creating mix…" : "Starting radio…");
-  jsStationSuggestions(t.rawId, 20).then(function(songs){
-    var ids = songs.map(registerReal).filter(Boolean).map(function(x){ return x.id; });
-    ids = [t.id].concat(ids.filter(function(id){ return id !== t.id && playableId(id); }));
+  fetchRadioSongs(t, [t.id], 20).then(function(songs){
+    if (!songs.length) throw new Error("empty radio");
+    var ids = [t.id].concat(songs.map(function(x){ return x.id; }));
     playQueue(ids, 0, t.title + (asMix ? " mix" : " radio")); expandPlayer();
   }).catch(function(){ toast(asMix ? "Couldn't create mix" : "Couldn't start radio"); });
 }
@@ -4240,7 +4260,7 @@ function renderHelp(){
     + '<h2>Help and feedback</h2></div><div class="section">'
     + item("Guest mode", "No account and no sign-in. Library, history, downloads and settings live on this device only.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
-    + item("Lyrics", "Lyrics come from LRCLIB when available for the playing song; word-synced lines highlight as they are sung.")
+    + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
     + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
     + item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
     + item("Feedback", "This is a preview build \u2014 send feedback to whoever shared it with you, with the song or screen where you saw the problem.")
@@ -4327,7 +4347,7 @@ function renderSettings(){
     + '<div class="settings-row"><div class="grow"><div>Svara</div>'
     + '<div class="sub">Preview build · guest mode, no account</div></div></div>'
     + '<div class="settings-row"><div class="grow"><div>Music &amp; lyrics</div>'
-    + '<div class="sub">JioSaavn catalogue · LRCLIB lyrics · YouTube official videos</div></div></div>'
+    + '<div class="sub">JioSaavn catalogue · LyricsDB, Unison, LRCLIB &amp; JioSaavn lyrics · YouTube official videos</div></div></div>'
     + '<div class="settings-row"><div class="grow"><div>Open source</div>'
     + '<div class="sub">Built on open web platform APIs; catalogue and lyrics belong to their providers</div></div></div>'
     + '</div>';
@@ -4379,7 +4399,7 @@ function queueForKey(key){
   if (key === "quick") return {ids: homeQuickTracks().map(function(t){return t.id;}),
       source: HOME.chip === "all" ? "Quick picks" : HOME.chip};
   if (key === "artist") return {ids: (state.artistSongIds||[]).slice(), source:"Artist"};
-  if (key === "search") return {ids: state.searchTrackIds.slice(), source:"Search"};
+  /* "search" never queues the result list (see playTrackInContext) */
   if (key === "library") return {ids: libraryTracks().map(function(t){return t.id;}), source:"Library"};
   if (key && key.indexOf("playlist:") === 0){
     var pl = state.openPlaylist;
@@ -4416,12 +4436,28 @@ function playQueue(ids, index, source, opts){
       ? playable[Math.floor(Math.random()*playable.length)] : playable[0];
   }
   state.queue = ids.slice(); state.queueSource = source || "Queue";
+  /* Chips steer a generated queue only (ytm-queue-filter-spec): single-song
+     + autoplay, mixes and radio. Playlist/album/library order is intent. */
+  state.queueKind = opts.kind || ((state.queueSource === "Queue" ||
+    /\b(mix|radio)\b/i.test(state.queueSource) ||
+    state.queueSource === "Quick picks") ? "radio" : "list");
+  state.queueFilter = "all"; state.manualQueueIds = {};
+  state.queueRegenLoading = ""; queueRegenSeq++;
   state.autoplayIds = {}; state.autoplaySeed = ""; autoplayFailedKey = ""; autoplayPendingPlay = false;
   state.qIndex = Math.min(Math.max(index,0), ids.length-1);
   setTrack(ids[state.qIndex], true);
   return true;
 }
 function playTrackInContext(id, key){
+  if (key === "search"){
+    /* YTM search tap: the queue is just the tapped song and autoplay
+       radio fills Up next. Queueing the whole result list put every
+       same-title version by other artists ahead of autoplay. */
+    if (id === state.currentId && state.queueSource === "Queue" &&
+        state.queue[0] === id){ togglePlay(); return; }
+    playQueue([id], 0, "Queue");
+    return;
+  }
   var ctx = queueForKey(key);
   var idx = ctx.ids.indexOf(id);
   if (idx === -1){ ctx.ids = [id]; idx = 0; }
@@ -4432,7 +4468,7 @@ function playTrackInContext(id, key){
 }
 var audio = new Audio();
 audio.preload = "auto";
-function onAudioPlaying(){ if (videoMode){ audio.pause(); return; } state.playing = true; syncPlayIcons(); maybeAutoplayExtend(false); anchorLyricClock(); if (state.tab === "lyrics"){ scheduleWordFill(); startWordLoop(); } }
+function onAudioPlaying(){ if (sleepEndsAt && tickSleepTimer()) return; if (videoMode){ audio.pause(); return; } state.playing = true; syncPlayIcons(); maybeAutoplayExtend(false); anchorLyricClock(); if (state.tab === "lyrics"){ scheduleWordFill(); startWordLoop(); } }
 audio.addEventListener("play", onAudioPlaying);
 audio.addEventListener("playing", onAudioPlaying);
 audio.addEventListener("pause", function(){
@@ -4440,11 +4476,12 @@ audio.addEventListener("pause", function(){
   if (audio.ended) return; /* ended handler decides what plays next */
   state.playing = false; syncPlayIcons();
 });
-audio.addEventListener("waiting", function(){ $("#playBtn").classList.add("loading"); });
+audio.addEventListener("waiting", function(){ $("#playBtn").classList.add("loading");
+  if (!videoMode) anchorLyricClock("freeze"); /* stall: hold the lyric clock */ });
 audio.addEventListener("canplay", function(){ $("#playBtn").classList.remove("loading"); });
 audio.addEventListener("ended", function(){
-  if (sleepEndOfTrack){ sleepEndOfTrack = false; state.playing = false;
-    syncPlayIcons(); syncPlayingUI(); paintSleep(); toast("Sleep timer · stopped"); addNotification("sleep", "Sleep timer", "Playback stopped at the end of the track."); return; }
+  if (sleepEndsAt && tickSleepTimer()) return;
+  if (sleepEndOfTrack){ stopSleepEndOfTrack(); return; }
   nextTrack(true);
 });
 audio.addEventListener("error", function(){
@@ -4479,6 +4516,7 @@ function loadStream(t, autoplay){
 }
 function setTrack(id, autoplay){
   if (!id || !REAL[id]){ document.body.classList.add("no-track"); return; }
+  var wasHidden = document.body.classList.contains("no-track");
   document.body.classList.remove("no-track");
   state.currentId = id; state.time = 0;
   var t = currentTrack();
@@ -4505,6 +4543,14 @@ function setTrack(id, autoplay){
     $("#playerArtLetter").style.display = "";
   }
   $("#playerArtLetter").textContent = t.title.charAt(0);
+  /* First show (no history / queue emptied): the sheet was display:none,
+     so init/resize measures read a 0-height sheet and left travel/artGeom
+     at poisoned defaults -- the miniplayer then revealed as a near-full
+     sheet at translateY(200px) with the artwork tiny and misplaced
+     (owner screenshot, Android+iOS). Measure now that it is laid out,
+     synchronously in this same task, so the first paint is already the
+     68px mini strip above the nav. */
+  if (wasHidden && typeof elSheet !== "undefined" && elSheet) measurePlayer();
   applyTrackTint(t);
   document.title = t.title + " · " + t.artist + " — Svara";
   if (autoplay) state.playing = true;
@@ -4953,6 +4999,102 @@ function stopAtQueueEnd(){
 function hasAutoplaySection(){
   return state.queue.some(function(id){ return state.autoplayIds[id]; });
 }
+
+/* Autoplay radio: seeded by the song itself (JioSaavn webradio
+   station), topped up from the seed artist's top songs and the seed
+   album — never a title search, which only returns same-title
+   versions by other artists. Candidates must match the seed language
+   (when known) and are deduped by normalized core title against the
+   queue and each other, so "(from ...)" / "(Acoustic Version)"
+   variants of a queued song never slip in. */
+function coreTitleKey(title){
+  var s = String(title || "").toLowerCase().normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9\u0900-\u097f\u0d00-\u0d7f]+/g, " ");
+  var drop = {acoustic:1, unplugged:1, remix:1, reprise:1, version:1,
+    audio:1, video:1, lyrical:1, slowed:1, reverb:1, lofi:1, cover:1,
+    karaoke:1, instrumental:1, edit:1, extended:1};
+  var words = s.split(/\s+/).filter(function(w){ return w && !drop[w]; });
+  return words.join(" ") || s.replace(/\s+/g, " ").trim();
+}
+function titleNearDup(a, b){
+  /* transliteration variants of one song: "arukil nee" / "arikil nee" */
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length < 6 || Math.abs(a.length - b.length) > 1) return false;
+  if (a.split(" ").length !== b.split(" ").length) return false;
+  var i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length){
+    if (a[i] === b[j]){ i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+function radioFilter(seed, excludeIds){
+  var seenIds = {}, seenKeys = [];
+  (excludeIds || []).forEach(function(id){
+    seenIds[id] = 1;
+    var t = REAL[id]; if (t) seenKeys.push(coreTitleKey(t.title));
+  });
+  if (seed){ seenIds[seed.id] = 1; seenKeys.push(coreTitleKey(seed.title)); }
+  return function(t){
+    if (!t || seenIds[t.id] || !playableId(t.id)) return false;
+    var lang = seed && seed.language ? String(seed.language).toLowerCase() : "";
+    if (lang && t.language && String(t.language).toLowerCase() !== lang)
+      return false;
+    var key = coreTitleKey(t.title);
+    for (var i = 0; i < seenKeys.length; i++)
+      if (titleNearDup(key, seenKeys[i])) return false;
+    seenIds[t.id] = 1; seenKeys.push(key);
+    return true;
+  };
+}
+function fetchRadioSongs(seed, excludeIds, want){
+  want = want || 15;
+  var accept = radioFilter(seed, excludeIds), out = [];
+  var takeTracks = function(tracks){
+    (tracks || []).forEach(function(t){
+      if (out.length < want && accept(t)) out.push(t); });
+  };
+  var take = function(raws){
+    takeTracks((raws || []).map(registerReal).filter(Boolean)); };
+  var station = seed.rawId
+    ? jsStationSuggestions(seed.rawId, 25).then(function(raws){
+        var tracks = (raws || []).map(registerReal).filter(Boolean);
+        if (!seed.language && tracks.length){
+          /* restored seed without a language: the station's majority
+             language is the seed's, so top-ups can match it */
+          var counts = {}, best = "", bestN = 0;
+          tracks.forEach(function(t){
+            if (!t.language) return;
+            counts[t.language] = (counts[t.language] || 0) + 1;
+            if (counts[t.language] > bestN){
+              bestN = counts[t.language]; best = t.language; }
+          });
+          if (best) seed.language = best;
+        }
+        takeTracks(tracks);
+      }).catch(function(){})
+    : Promise.resolve();
+  return station.then(function(){
+    if (out.length >= Math.min(want, 10)) return out;
+    var jobs = [];
+    if (seed.artistId)
+      jobs.push(jsCall("?_format=json&_marker=0&api_version=4&ctx=web6dot0&__call=artist.getArtistPageDetails&artistId="
+        + encodeURIComponent(seed.artistId))
+        .then(function(d){ take(d && d.topSongs); }).catch(function(){}));
+    if (seed.albumId)
+      jobs.push(jsCall("?_format=json&_marker=0&api_version=4&ctx=web6dot0&__call=content.getAlbumDetails&albumid="
+        + encodeURIComponent(seed.albumId))
+        .then(function(d){ take(d && d.list); }).catch(function(){}));
+    return Promise.all(jobs).then(function(){ return out; });
+  });
+}
 function maybeAutoplayExtend(force){
   if (!state.settings.autoplay || state.repeat !== 0 || !state.queue.length) return;
   if (autoplayInFlight) return;
@@ -4976,8 +5118,9 @@ function extendAutoplay(playNext){
     if (state.queue !== queueRef){ renderQueuePanel(); maybeAutoplayExtend(false); return; }
     if (!state.settings.autoplay){ renderQueuePanel(); syncNextButtons(); return; }
     var inQueue = {}; state.queue.forEach(function(id){ inQueue[id] = 1; });
-    var fresh = (songs || []).map(registerReal).filter(Boolean)
-      .filter(function(t){ return !inQueue[t.id] && playableId(t.id); }).slice(0, 15);
+    var fresh = (songs || [])
+      .filter(function(t){ return t && !inQueue[t.id] && playableId(t.id); })
+      .slice(0, 15);
     if (!fresh.length){
       autoplayFailedKey = seed.id + ":" + state.queue.length;
       renderQueuePanel(); syncNextButtons();
@@ -4993,12 +5136,9 @@ function extendAutoplay(playNext){
       setTrack(state.queue[state.qIndex], true);
     } else { renderQueuePanel(); syncNextButtons(); }
   };
-  jsStationSuggestions(seed.rawId, 20).then(finish).catch(function(){
-    /* radio station failed: fall back to a real artist search */
-    jsSearch(seed.artist1 || seed.artist, "track")
-      .then(function(data){ finish(data.results || []); })
-      .catch(function(){ finish([]); });
-  });
+  var chip = state.queueKind === "radio" ? (state.queueFilter || "all") : "all";
+  generateQueueSongs(chip, seed, state.queue.slice(), 15, [])
+    .then(finish).catch(function(){ finish([]); });
 }
 function setAutoplay(on){
   state.settings.autoplay = !!on; persist();
@@ -5017,6 +5157,7 @@ function setAutoplay(on){
   if (on) maybeAutoplayExtend(true);
 }
 function nextTrack(auto){
+  if (auto && sleepEndsAt && tickSleepTimer()) return;
   if (!state.queue.length || !state.currentId) return;
   var len = state.queue.length;
   var curPlayable = playableId(state.currentId);
@@ -5104,7 +5245,8 @@ function updateProgressUI(){
   $("#timeNow").textContent = fmt(state.time);
   $("#timeEnd").textContent = fmt(t.dur);
   $("#seekHit").setAttribute("aria-valuenow", Math.round(frac*100));
-  if (state.tab === "lyrics") syncLyricHighlight(frac);
+  if (state.tab === "lyrics"){ syncLyricHighlight(frac);
+    if (state.playing) startWordLoop(); /* no-op while the loop runs */ }
 }
 setInterval(function(){
   var t = currentTrack();
@@ -5117,11 +5259,12 @@ setInterval(function(){
     if (isFinite(audio.duration) && audio.duration > 0) t.dur = audio.duration;
     updateProgressUI();
   }
-  anchorLyricClock(); /* authoritative re-anchor; extrapolation between */
+  anchorLyricClock(true); /* soft PLL correction; extrapolation between */
   tickSleepTimer();
 }, 250);
 
-/* Lyrics: LRCLIB (https://lrclib.net/docs.txt + /lyricsfile spec).
+/* Lyrics stack: LyricsDB / Unison / LRCLIB / JioSaavn (loadLyrics).
+   LRCLIB (https://lrclib.net/docs.txt + /lyricsfile spec):
    Every record carries a Lyricsfile YAML document; hasWordSync=true when
    lines[].words holds word timings. Preference order per record:
    lyricsfile word timings -> lyricsfile/LRC line timings -> plain text.
@@ -5319,69 +5462,319 @@ function lyricsFromRecord(c){
   }
   return null;
 }
+/* Multi-source stack (owner): LyricsDB fuzzy -> Unison -> LRCLIB ->
+   JioSaavn plain. A word/synced hit stops the chain; a plain hit is
+   kept as fallback while later sources are still asked for synced.
+   Every source is credited under the last line (Unison's terms require
+   the song-page link + submitter link). Settled results persist in
+   localStorage (word/synced 30d, plain 7d, none 12h, cap 100) so a
+   replay never re-hits rate-limited sources; Unison revalidation
+   sends its stored ETag. */
+var LYRICS_LS_KEY = "svara-test:lyrics:v1";
+function lyricsCacheRead(){
+  try { return JSON.parse(localStorage.getItem(LYRICS_LS_KEY) || "{}") || {}; }
+  catch(e){ return {}; }
+}
+function lyricsCacheWrite(cache){
+  try {
+    var keys = Object.keys(cache);
+    if (keys.length > 100){
+      keys.sort(function(a,b){ return (cache[a].at||0) - (cache[b].at||0); });
+      keys.slice(0, keys.length - 100).forEach(function(k){ delete cache[k]; });
+    }
+    localStorage.setItem(LYRICS_LS_KEY, JSON.stringify(cache));
+  } catch(e){ /* quota: in-memory cache still serves this session */ }
+}
+function lyricsCacheFresh(hit){
+  if (!hit || !hit.at) return false;
+  var age = Date.now() - hit.at;
+  if (hit.status === "word" || hit.status === "synced") return age < 30*24*3600*1000;
+  if (hit.status === "plain") return age < 7*24*3600*1000;
+  return age < 12*3600*1000; /* none: retry later, lyrics get added */
+}
+function lyricsRank(status){ return status === "word" ? 3 : status === "synced" ? 2
+  : status === "plain" ? 1 : 0; }
+function finishTimedLines(lines){
+  lines = lines.filter(function(l){ return l.text && l.text.trim() && l.time !== null; })
+    .sort(function(a,b){ return a.time - b.time; });
+  lines.forEach(function(l, idx){
+    l.words = (l.words || []).filter(function(w){ return w.text !== "" && w.time !== null; })
+      .sort(function(a,b){ return a.time - b.time; });
+    l.words.forEach(function(w, wi){
+      if (w.end === null || w.end === undefined)
+        w.end = l.words[wi+1] ? l.words[wi+1].time
+              : (l.end !== null && l.end !== undefined ? l.end : w.time + 0.4);
+    });
+    if (l.end === null || l.end === undefined)
+      l.end = lines[idx+1] ? lines[idx+1].time : l.time + 5;
+  });
+  return lines;
+}
+/* LyricsDB compact JSON: lines of [vocalType,startMs,lengthMs,text]
+   words plus optional trailing translation/romanization strings
+   (dropped: the pane shows the sung line only). {plain} when unsynced. */
+function parseLyricsDbJson(data){
+  if (data && !Array.isArray(data) && typeof data.plain === "string"){
+    var pl = plainToLines(data.plain);
+    return pl.length ? {status:"plain", lines:pl} : null;
+  }
+  if (!Array.isArray(data)) return null;
+  var lines = [], hasWords = false;
+  data.forEach(function(row){
+    if (!Array.isArray(row)) return;
+    var words = [];
+    row.forEach(function(cell){
+      if (Array.isArray(cell) && cell.length >= 4 && typeof cell[3] === "string")
+        words.push({text:cell[3], time:(+cell[1] || 0) / 1000,
+                    end:((+cell[1] || 0) + (+cell[2] || 0)) / 1000});
+    });
+    if (!words.length) return;
+    if (words.length > 1) hasWords = true;
+    lines.push({time:words[0].time, end:words[words.length-1].end,
+                text:words.map(function(w){ return w.text; }).join("").trim(),
+                words:words});
+  });
+  lines = finishTimedLines(lines);
+  return lines.length ? {status:hasWords ? "word" : "synced", lines:lines} : null;
+}
+function fetchLyricsDb(t){
+  var q = "title=" + encodeURIComponent(t.title)
+    + "&artist=" + encodeURIComponent(t.artist1 || (t.artist || "").split(",")[0])
+    + (t.album ? "&album=" + encodeURIComponent(t.album) : "")
+    + (t.dur ? "&duration=" + Math.round(t.dur) : "")
+    + "&format=json&translation=none&pronunciation=none";
+  return fetch("https://lyricsdb.kollod.dev/api/lyrics/fuzzy?" + q)
+    .then(function(res){
+      if (!res.ok) return null; /* 404 miss / 429 uncached budget: fall through */
+      var score = parseFloat(res.headers.get("X-Match-Score"));
+      if (isFinite(score) && score < 0.55) return null; /* wrong song guard */
+      return res.json();
+    })
+    .then(function(data){
+      var got = data ? parseLyricsDbJson(data) : null;
+      if (!got) return null;
+      got.source = "lyricsdb";
+      got.credit = {label:"Lyrics from LyricsDB", href:"https://lyricsdb.kollod.dev/docs"};
+      return got;
+    }).catch(function(){ return null; });
+}
+function parseTtmlTime(v){
+  if (!v) return null;
+  v = String(v).trim();
+  var m = /^(?:(\d+):)?(\d{1,2}):(\d{2}(?:\.\d+)?)$/.exec(v);
+  if (m) return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + parseFloat(m[3]);
+  m = /^(\d+(?:\.\d+)?)s$/.exec(v);
+  if (m) return parseFloat(m[1]);
+  var n = parseFloat(v);
+  return isFinite(n) ? n : null;
+}
+/* Unison TTML: <p begin end> lines, <span begin end> words.
+   Translation/romanization spans (ttm:role) are not sung text. */
+function parseTtml(xml){
+  var doc;
+  try { doc = new DOMParser().parseFromString(xml, "text/xml"); }
+  catch(e){ return null; }
+  if (!doc || doc.querySelector("parsererror")) return null;
+  var lines = [], hasWords = false;
+  Array.prototype.forEach.call(doc.getElementsByTagName("p"), function(pEl){
+    var begin = parseTtmlTime(pEl.getAttribute("begin"));
+    if (begin === null) return;
+    var words = [], text = "";
+    Array.prototype.forEach.call(pEl.childNodes, function(node){
+      if (node.nodeType === 3){ text += node.textContent; return; }
+      if (node.nodeType !== 1) return;
+      var role = node.getAttribute("ttm:role") || node.getAttribute("role") || "";
+      if (/translation|romanization|pronunciation/.test(role)) return;
+      var wBegin = parseTtmlTime(node.getAttribute("begin"));
+      var wText = node.textContent || "";
+      if (wBegin !== null && wText !== ""){
+        /* TTML word spans omit the trailing space; restore it so the
+           karaoke spans join back into the line */
+        words.push({text:wText + " ", time:wBegin,
+                    end:parseTtmlTime(node.getAttribute("end"))});
+        text += wText + " ";
+      } else text += wText;
+    });
+    text = text.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    if (words.length > 1) hasWords = true;
+    if (words.length) words[words.length-1].text =
+      words[words.length-1].text.replace(/\s+$/, "");
+    lines.push({time:begin, end:parseTtmlTime(pEl.getAttribute("end")),
+                text:text, words:words});
+  });
+  lines = finishTimedLines(lines);
+  return lines.length ? {status:hasWords ? "word" : "synced", lines:lines} : null;
+}
+function fetchUnison(t, stale){
+  var q = "song=" + encodeURIComponent(t.title)
+    + "&artist=" + encodeURIComponent(t.artist1 || (t.artist || "").split(",")[0])
+    + (t.album ? "&album=" + encodeURIComponent(t.album) : "")
+    + (t.dur ? "&duration=" + Math.round(t.dur) : "");
+  var headers = {};
+  if (stale && stale.etag) headers["If-None-Match"] = stale.etag;
+  return fetch("https://unison.betterlyrics.org/lyrics?" + q, {headers:headers})
+    .then(function(res){
+      if (res.status === 304 && stale && stale.lines && stale.lines.length){
+        var reuse = {status:stale.status, lines:stale.lines, source:"unison",
+                     credit:stale.credit, etag:stale.etag};
+        return reuse;
+      }
+      if (!res.ok) return null;
+      var etag = res.headers.get("ETag") || "";
+      return res.json().then(function(body){
+        var d = body && body.success ? body.data : null;
+        if (!d || !d.lyrics) return null;
+        /* metadata guard: song title tokens + a credited artist name
+           must agree, or this is a different recording's lyrics */
+        var wantTitle = normText(cleanTrackTitle(t.title)).split(" ")
+          .filter(function(w){ return w.length > 1; });
+        var gotTitle = " " + normText(d.song || "") + " ";
+        var titleOk = wantTitle.length && wantTitle.every(function(w){
+          return gotTitle.indexOf(" " + w + " ") !== -1; });
+        var wantArtist = normText(t.artist1 || (t.artist || "").split(",")[0]);
+        var artistOk = !wantArtist ||
+          normText(d.artist || "").indexOf(wantArtist.split(" ")[0]) !== -1;
+        if (!titleOk || !artistOk) return null;
+        var got = null;
+        if (d.format === "ttml") got = parseTtml(d.lyrics);
+        else if (d.format === "lrc"){
+          var lrc = parseLrc(d.lyrics);
+          if (lrc.length) got = {status:"synced", lines:lrc};
+        } else {
+          var pl = plainToLines(d.lyrics);
+          if (pl.length) got = {status:"plain", lines:pl};
+        }
+        if (!got) return null;
+        got.source = "unison"; got.etag = etag;
+        got.credit = {label:"Lyrics from Unison",
+          href:"https://unison.betterlyrics.org/song/" + encodeURIComponent(d.videoId || "")};
+        if (d.submitter && d.submitter.displayName && d.submitter.keyId){
+          got.credit.submitter = d.submitter.displayName;
+          got.credit.submitterHref = "https://unison.betterlyrics.org/curator/"
+            + encodeURIComponent(d.submitter.keyId);
+        }
+        return got;
+      });
+    }).catch(function(){ return null; });
+}
+function fetchLrclib(t){
+  var metaTitle = t.title ? t.title.trim().toLowerCase() : "";
+  var metaAlbum = t.album ? t.album.trim().toLowerCase() : "";
+  var metaArtist = (t.artist1 || t.artist) ? (t.artist1 || t.artist).trim().toLowerCase() : "";
+  return lrclibFetch("https://lrclib.net/api/search?track_name=" + encodeURIComponent(t.title))
+    .then(function(data){
+      if (!Array.isArray(data) || !data.length) return null;
+      var cand = function(c){
+        var artist = "";
+        if (c.artist) artist = c.artist.trim().toLowerCase();
+        else if (c.artistName) artist = c.artistName.trim().toLowerCase();
+        else if (c.artistMap && c.artistMap.primary_artists && c.artistMap.primary_artists.length)
+          artist = c.artistMap.primary_artists[0].name.trim().toLowerCase();
+        return { title:(c.title || c.name || c.trackName || "").trim().toLowerCase(),
+                 album:(c.album || c.albumName || "").trim().toLowerCase(), artist:artist };
+      };
+      var usable = data.filter(function(c){
+        return !c.instrumental && (c.lyricsfile || c.syncedLyrics || c.plainLyrics);
+      });
+      var exact = usable.filter(function(c){
+        var k = cand(c);
+        return k.title === metaTitle && k.album === metaAlbum && k.artist === metaArtist;
+      });
+      var pool = exact.length ? exact : usable;
+      var scored = pool.map(function(c){
+        var k = cand(c);
+        var score = Math.abs((c.duration || 0) - t.dur);
+        if (!exact.length){
+          if (metaAlbum && k.album !== metaAlbum) score += 20;
+          if (metaArtist && k.artist !== metaArtist) score += 20;
+          if (metaTitle && k.title !== metaTitle) score += 20;
+        }
+        if (c.hasWordSync) score -= 12;
+        else if (c.syncedLyrics || c.lyricsfile) score -= 4;
+        else score += 30;
+        return {candidate:c, score:score};
+      }).sort(function(a,b){ return a.score - b.score; });
+      for (var i = 0; i < scored.length; i++){
+        var got = lyricsFromRecord(scored[i].candidate);
+        if (got){
+          got.source = "lrclib"; got.id = scored[i].candidate.id || 0;
+          got.credit = {label:"Source: LRCLIB", href:"https://lrclib.net/", badge:"Powered by LRCLIB"};
+          return got;
+        }
+      }
+      return null;
+    }).catch(function(){ return null; });
+}
+/* JioSaavn plain lyrics: lyrics.getLyrics with lyrics_id (the song id
+   when lyrics_id is empty, verified live). Exact-track text, so it
+   outranks another source's plain fallback. */
+function fetchSaavnLyrics(t){
+  if (!t.rawId) return Promise.resolve(null);
+  var lid = t.lyricsId || t.rawId;
+  return jsCall("?_format=json&_marker=0&api_version=4&ctx=web6dot0&__call=lyrics.getLyrics&lyrics_id="
+      + encodeURIComponent(lid))
+    .then(function(data){
+      var raw = data && typeof data.lyrics === "string" ? data.lyrics : "";
+      if (!raw.trim()) return null;
+      var text = decodeHtml(raw.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""));
+      var pl = plainToLines(text);
+      if (!pl.length) return null;
+      return {status:"plain", lines:pl, source:"jiosaavn",
+        credit:{label:"Lyrics from JioSaavn", href:t.perma || "https://www.jiosaavn.com",
+                note:data.lyrics_copyright ? decodeHtml(String(data.lyrics_copyright)) : ""}};
+    }).catch(function(){ return null; });
+}
 function loadLyrics(t){
   if (LYRICS_CACHE[t.id]){
     state.lyrics = LYRICS_CACHE[t.id];
     if (state.tab === "lyrics" && state.currentId === t.id){ lastLyric = -2; renderTabPanel(); }
     return;
   }
+  var stored = lyricsCacheRead()[t.id];
+  if (stored && lyricsCacheFresh(stored)){
+    var hit = {forId:t.id, status:stored.status, lines:stored.lines || [],
+               id:stored.id || 0, wordSync:stored.status === "word",
+               source:stored.source || "", credit:stored.credit || null,
+               etag:stored.etag || ""};
+    LYRICS_CACHE[t.id] = hit; state.lyrics = hit;
+    if (state.tab === "lyrics" && state.currentId === t.id){ lastLyric = -2; renderTabPanel(); }
+    return;
+  }
   state.lyrics = {forId:t.id, status:"loading", lines:[], id:0, wordSync:false};
-  var metaTitle = t.title ? t.title.trim().toLowerCase() : "";
-  var metaAlbum = t.album ? t.album.trim().toLowerCase() : "";
-  var metaArtist = (t.artist1 || t.artist) ? (t.artist1 || t.artist).trim().toLowerCase() : "";
-  lrclibFetch("https://lrclib.net/api/search?track_name=" + encodeURIComponent(t.title))
-    .then(function(data){
-      if (state.lyrics.forId !== t.id) return;
-      var settled = {forId:t.id, status:"none", lines:[], id:0, wordSync:false};
-      if (Array.isArray(data) && data.length){
-        var cand = function(c){
-          var artist = "";
-          if (c.artist) artist = c.artist.trim().toLowerCase();
-          else if (c.artistName) artist = c.artistName.trim().toLowerCase();
-          else if (c.artistMap && c.artistMap.primary_artists && c.artistMap.primary_artists.length)
-            artist = c.artistMap.primary_artists[0].name.trim().toLowerCase();
-          return { title:(c.title || c.name || c.trackName || "").trim().toLowerCase(),
-                   album:(c.album || c.albumName || "").trim().toLowerCase(), artist:artist };
-        };
-        var usable = data.filter(function(c){
-          return !c.instrumental && (c.lyricsfile || c.syncedLyrics || c.plainLyrics);
-        });
-        var exact = usable.filter(function(c){
-          var k = cand(c);
-          return k.title === metaTitle && k.album === metaAlbum && k.artist === metaArtist;
-        });
-        var pool = exact.length ? exact : usable;
-        var scored = pool.map(function(c){
-          var k = cand(c);
-          var score = Math.abs((c.duration || 0) - t.dur);
-          if (!exact.length){
-            if (metaAlbum && k.album !== metaAlbum) score += 20;
-            if (metaArtist && k.artist !== metaArtist) score += 20;
-            if (metaTitle && k.title !== metaTitle) score += 20;
-          }
-          /* prefer word-synced records; plain-only is a last resort */
-          if (c.hasWordSync) score -= 12;
-          else if (c.syncedLyrics || c.lyricsfile) score -= 4;
-          else score += 30;
-          return {candidate:c, score:score};
-        }).sort(function(a,b){ return a.score - b.score; });
-        for (var i = 0; i < scored.length; i++){
-          var got = lyricsFromRecord(scored[i].candidate);
-          if (got){
-            settled = {forId:t.id, status:got.status, lines:got.lines,
-                       id:scored[i].candidate.id || 0,
-                       wordSync:got.status === "word"};
-            break;
-          }
-        }
-      }
-      state.lyrics = settled;
+  var staleUnison = stored && stored.source === "unison" ? stored : null;
+  var best = null;
+  var consider = function(got){
+    if (!got || !got.lines || !got.lines.length) return false;
+    if (!best || lyricsRank(got.status) > lyricsRank(best.status) ||
+        (got.status === "plain" && best.status === "plain" && got.source === "jiosaavn"))
+      best = got;
+    return lyricsRank(best.status) >= 2; /* synced or better: stop asking */
+  };
+  fetchLyricsDb(t)
+    .then(function(got){ return consider(got) ? null : fetchUnison(t, staleUnison); })
+    .then(function(got){ return consider(got) ? null : fetchLrclib(t); })
+    .then(function(got){ return consider(got) ? null : fetchSaavnLyrics(t); })
+    .then(function(got){
+      consider(got);
+      var settled = best
+        ? {forId:t.id, status:best.status, lines:best.lines, id:best.id || 0,
+           wordSync:best.status === "word", source:best.source || "",
+           credit:best.credit || null, etag:best.etag || ""}
+        : {forId:t.id, status:"none", lines:[], id:0, wordSync:false, source:"", credit:null};
       LYRICS_CACHE[t.id] = settled;
-      if (state.tab === "lyrics" && state.currentId === t.id){ lastLyric = -2; renderTabPanel(); }
+      var cache = lyricsCacheRead();
+      cache[t.id] = {at:Date.now(), status:settled.status, lines:settled.lines,
+                     id:settled.id, source:settled.source, credit:settled.credit,
+                     etag:settled.etag || ""};
+      lyricsCacheWrite(cache);
+      if (state.currentId !== t.id) return;
+      state.lyrics = settled;
+      if (state.tab === "lyrics"){ lastLyric = -2; renderTabPanel(); }
     })
     .catch(function(err){
       console.error("Lyrics fetch failed:", err);
-      if (state.lyrics.forId === t.id){
+      if (state.lyrics.forId === t.id && state.currentId === t.id){
         state.lyrics = {forId:t.id, status:"none", lines:[], id:0, wordSync:false};
         if (state.tab === "lyrics") renderTabPanel();
       }
@@ -5404,27 +5797,16 @@ function jsStationSuggestions(rawId, limit){
 function fetchRelated(t){
   state.relatedFor = t.id; state.relatedIds = []; state.relatedError = false;
   state.relatedLoaded = false;
-  jsStationSuggestions(t.rawId, 20).then(function(songs){
+  fetchRadioSongs(t, [t.id], 20).then(function(songs){
     if (state.relatedFor !== t.id) return;
     state.relatedLoaded = true;
-    state.relatedIds = songs.map(registerReal).filter(Boolean)
-      .map(function(x){ return x.id; })
-      .filter(function(id){ return id !== t.id && playableId(id); });
-    if (!state.relatedIds.length) throw new Error("empty station");
+    state.relatedIds = songs.map(function(x){ return x.id; });
+    if (!state.relatedIds.length) state.relatedError = true;
     if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
   }).catch(function(){
-    jsSearch(t.artist1 || t.artist, "track").then(function(data){
-      if (state.relatedFor !== t.id) return;
-      state.relatedLoaded = true;
-      state.relatedIds = (data.results||[]).map(registerReal).filter(Boolean)
-        .map(function(x){ return x.id; })
-        .filter(function(id){ return id !== t.id && playableId(id); });
-      if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
-    }).catch(function(){
-      if (state.relatedFor !== t.id) return;
-      state.relatedError = true;
-      if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
-    });
+    if (state.relatedFor !== t.id) return;
+    state.relatedError = true;
+    if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
   });
 }
 
@@ -5436,14 +5818,18 @@ function fetchRelated(t){
    2. youtube.com search results (ytInitialData) — title/channel/duration/
       views/verified badge. Fallback + cross-check pool.
    A candidate must clear hard gates (all title tokens present, artist or
-   official-label evidence, duration within 45s, no live/cover/remix/
-   lyrics/karaoke/reaction/etc unless the track itself says so, not an
-   ATV audio upload) AND score >= 70. No confident match => the whole
+   official-label evidence, tiered duration margin, symmetric version
+   tokens, no live/cover/remix/lyrics/karaoke/reaction/etc unless the
+   track itself says so, not an ATV audio upload) AND score >= 70 with
+   a tiered margin over the runner-up. The ATV (official audio)
+   counterpart is kept as evidence: its duration/channel corroborate
+   the OMV, and it seeds a next-tier search when nothing passes.
+   No confident match => the whole
    Song/Video switcher stays hidden (no disabled state, no toast); a
    wrong video is never shown. The winner is
    verified embeddable via oEmbed before it is enabled. Matches (and
    no-matches) are cached in localStorage. */
-var VIDEO_CACHE_KEY = "svara-test:video-matches:v1";
+var VIDEO_CACHE_KEY = "svara-test:video-matches:v2"; /* v2: tiered gates */
 var VIDEO_THRESHOLD = 70;
 var videoMode = false;      /* iframe is showing */
 var videoWanted = false;    /* user picked Video; persists across tracks */
@@ -5510,7 +5896,25 @@ var VIDEO_LABELS = ["t series","zee music company","sony music india","yrf",
   "universal music india","warner music india","think music india",
   "mango music","muzik247","manorama music","milliblog","gaana","hungama",
   "vevo","records","official","coke studio"];
-function scoreVideoCandidate(t, c){
+var VIDEO_VERSION_TOKENS = ["sped up","slowed","reverb","nightcore",
+  "acoustic","unplugged","live","remix","reprise","instrumental",
+  "karaoke","cover","extended","radio edit","lofi","lo fi","mashup",
+  "tribute","concert","female version","male version","piano version",
+  "guitar version","8d","16d","bass boosted","chipmunk","ringtone",
+  "jukebox","nonstop","non stop","full album","lyrical","official audio",
+  "slowed and reverb","speed up","version"];
+function normContains(hay, phrase){
+  return (" " + hay + " ").indexOf(" " + phrase + " ") !== -1;
+}
+function versionTokenSet(norm){
+  var set = {};
+  VIDEO_VERSION_TOKENS.forEach(function(v){
+    if (normContains(norm, v)) set[v] = 1; });
+  /* "version" alone is implied by any specific version token */
+  if (Object.keys(set).length > 1) delete set["version"];
+  return set;
+}
+function scoreVideoCandidate(t, c, ctx){
   var titleCore = normText(cleanTrackTitle(t.title));
   var titleTokens = titleCore.split(" ").filter(function(w){ return w.length > 1; });
   var candTitle = normText(c.title);
@@ -5523,10 +5927,32 @@ function scoreVideoCandidate(t, c){
     return null; /* official audio upload, not a music video */
   for (var i = 0; i < VIDEO_BANNED.length; i++){
     var b = VIDEO_BANNED[i];
-    if (candTitle.indexOf(b) !== -1 && trackHay.indexOf(b) === -1) return null;
+    if (normContains(candTitle, b) && !normContains(trackHay, b)) return null;
   }
+  /* Symmetric version tokens: a Remix/Acoustic/Live track needs that
+     same version on video; a plain track must not get a versioned
+     video. ("Alive" no longer trips the "live" ban.) */
+  var trackVer = versionTokenSet(titleCore), candVer = versionTokenSet(candTitle);
+  var verKeys = {};
+  Object.keys(trackVer).concat(Object.keys(candVer))
+    .forEach(function(k){ verKeys[k] = 1; });
+  for (var vk in verKeys)
+    if (!!trackVer[vk] !== !!candVer[vk]) return null;
+  /* Tiered duration margin: <=15s is the recording; 16-45s needs the
+     score to carry it; 46-75s (OMV intro/outro) only with OMV type,
+     artist/label channel, an official-video phrase and an ATV
+     counterpart whose length the candidate plausibly extends. */
   var durDiff = (t.dur && c.dur) ? Math.abs(t.dur - c.dur) : null;
-  if (durDiff !== null && durDiff > 45) return null;
+  var atv = ctx && ctx.atv ? ctx.atv : null;
+  var atvDurDiff = (atv && atv.dur && c.dur) ? Math.abs(atv.dur - c.dur) : null;
+  var tier = durDiff === null ? 2 : durDiff <= 15 ? 1 : durDiff <= 45 ? 2 : 3;
+  if (tier === 3){
+    if (durDiff > 75) return null;
+    var officialPhrase = /official (music )?video|full video|video song/.test(candTitle);
+    var atvPlausible = atv && c.dur >= atv.dur - 15 && c.dur <= atv.dur + 60;
+    if (c.type !== "MUSIC_VIDEO_TYPE_OMV" || !officialPhrase || !atvPlausible)
+      return null;
+  }
   var present = titleTokens.filter(function(w){
     return (" " + candTitle + " ").indexOf(" " + w + " ") !== -1;
   }).length;
@@ -5561,6 +5987,9 @@ function scoreVideoCandidate(t, c){
   var candTokens = candTitle.split(" ").filter(Boolean).length;
   if (!evidence && !(c.type === "MUSIC_VIDEO_TYPE_OMV" && artistInTitle &&
       candTokens <= titleTokens.length + 3)) return null;
+  if (tier === 3 && !artistChannel && !labelChannel) return null;
+  if (durDiff === null && c.type !== "MUSIC_VIDEO_TYPE_OMV" && !artistChannel)
+    return null; /* unknown length: only typed/artist-channel uploads */
   var score = 35; /* title containment */
   if (candTitle === titleCore || candTitle.indexOf(titleCore + " ") === 0 ||
       candTitle.indexOf(titleCore + " official") !== -1) score += 10;
@@ -5573,13 +6002,18 @@ function scoreVideoCandidate(t, c){
   else if (labelChannel) score += 8;
   if (c.verified) score += 6;
   if (c.type === "MUSIC_VIDEO_TYPE_OMV") score += 20;
-  if (durDiff !== null) score += durDiff <= 5 ? 15 : durDiff <= 15 ? 12 : durDiff <= 30 ? 7 : 3;
+  if (durDiff !== null) score += durDiff <= 5 ? 15 : durDiff <= 15 ? 12
+    : durDiff <= 30 ? 7 : durDiff <= 45 ? 3 : -8;
+  if (atvDurDiff !== null && atvDurDiff <= 15) score += 8;
+  else if (atvDurDiff !== null && atvDurDiff <= 45) score += 4;
+  if (atv && candChannel && atv.channel &&
+      candChannel === normText(atv.channel)) score += 4;
   if (/official (music )?video|full video|video song|official song/.test(candTitle)) score += 8;
   /* artist-channel upload titled exactly like the song, with no OMV type
      and no video phrase, is usually the audio upload, not the video */
   if (!c.type && artistChannel && candTitle === titleCore) score -= 20;
   if (c.views) score += Math.min(5, Math.floor(Math.log10(c.views + 1)) - 3);
-  c.score = score; c.durDiff = durDiff;
+  c.score = score; c.durDiff = durDiff; c.tier = tier; c.atvId = atv ? atv.videoId : "";
   return score >= VIDEO_THRESHOLD ? c : null;
 }
 function proxyFetch(url, opts, attempt){
@@ -5712,6 +6146,34 @@ function verifyEmbeddable(cand){
        HTTP refusal (401/404 from oEmbed) rejects the candidate */
     .catch(function(){ return true; });
 }
+/* The ATV counterpart: official-audio upload of the same recording.
+   Never shown as the video; it corroborates duration/channel and
+   seeds the next-tier search. */
+function atvCounterpart(t, list){
+  var titleCore = normText(cleanTrackTitle(t.title));
+  var titleTokens = titleCore.split(" ").filter(function(w){ return w.length > 1; });
+  var artist = normText(t.artist1 || (t.artist || "").split(",")[0]);
+  var trackVer = versionTokenSet(titleCore);
+  var best = null;
+  (list || []).forEach(function(c){
+    if (c.type !== "MUSIC_VIDEO_TYPE_ATV" || !c.videoId) return;
+    var candTitle = normText(c.title), candChannel = normText(c.channel);
+    var titleOk = titleTokens.length && titleTokens.every(function(w){
+      return normContains(candTitle, w); });
+    if (!titleOk) return;
+    var candVer = versionTokenSet(candTitle);
+    for (var k in trackVer) if (!candVer[k]) return;
+    for (var k2 in candVer) if (!trackVer[k2]) return;
+    var artistOk = artist && (candChannel === artist ||
+      candChannel === artist + " topic" || candTitle.indexOf(artist) !== -1);
+    if (!artistOk) return;
+    var dd = (t.dur && c.dur) ? Math.abs(t.dur - c.dur) : 999;
+    if (dd > 12) return;
+    if (!best || dd < best.dd) best = {videoId:c.videoId, title:c.title,
+      channel:c.channel, dur:c.dur, dd:dd};
+  });
+  return best;
+}
 function findVideoMatch(t){
   var artist = t.artist1 || (t.artist || "").split(",")[0];
   var title = cleanTrackTitle(t.title);
@@ -5731,12 +6193,24 @@ function findVideoMatch(t){
     });
   }
   function best(){
-    return Object.keys(pool).map(function(id){ return pool[id]; })
-      .map(function(c){ return scoreVideoCandidate(t, c); })
+    var all = Object.keys(pool).map(function(id){ return pool[id]; });
+    var ctx = {atv:atvCounterpart(t, all)};
+    return all
+      .map(function(c){ return scoreVideoCandidate(t, c, ctx); })
       .filter(Boolean)
       .sort(function(a,b){ return b.score - a.score; });
   }
   function settle(list){
+    /* Tiered margin: a near-tie with a different upload is ambiguity,
+       not confidence — unless it is the same video re-uploaded. */
+    if (list.length > 1 && list[0].score < 90){
+      var need = list[0].score >= 80 ? 4 : 8;
+      var dup = normText(list[0].title) === normText(list[1].title) &&
+        (list[0].durDiff === null || list[0].durDiff <= 15) &&
+        (list[1].durDiff === null || list[1].durDiff <= 15);
+      if (!dup && list[0].score - list[1].score < need)
+        return Promise.resolve(null);
+    }
     var i = 0;
     function next(){
       if (i >= list.length) return Promise.resolve(null);
@@ -5763,10 +6237,25 @@ function findVideoMatch(t){
           youtubeSearch(q3).catch(function(){ errors++; return []; })
         ]).then(function(res2){
           res2.forEach(addAll);
-          return settle(best());
+          var ranked2 = best();
+          if (ranked2.length) return settle(ranked2);
+          /* Next tier: ATV-counterpart channel (or artist) +
+             "official music video", no album constraint. */
+          var all = Object.keys(pool).map(function(id){ return pool[id]; });
+          var atv = atvCounterpart(t, all);
+          var who = atv && atv.channel
+            ? atv.channel.replace(/\s*-\s*Topic$/i, "") : artist;
+          var q4 = title + " " + who + " official music video";
+          return Promise.all([
+              innertubeSearch(q4, "EgWKAQIQAWoKEAoQAxAEEAkQBQ==").catch(function(){ errors++; return []; }),
+              youtubeSearch(q4).catch(function(){ errors++; return []; })
+            ]).then(function(res3){
+              res3.forEach(addAll);
+              return settle(best());
+            });
         });
     }).then(function(match){
-      if (!match && errors >= 5) throw new Error("video search unavailable");
+      if (!match && errors >= 7) throw new Error("video search unavailable");
       return match;
     });
 }
@@ -5790,7 +6279,8 @@ function prefetchVideoMatch(t, autoplay){
   var seq = ++videoSeq;
   videoMatchFor = t.id; videoMatch = null;
   var cache = videoCacheRead(), hit = cache[t.id];
-  var fresh = hit && (hit.videoId || Date.now() - (hit.at || 0) < 7 * 24 * 3600 * 1000);
+  var fresh = hit && (Date.now() - (hit.at || 0) <
+    (hit.videoId ? 30 : 3) * 24 * 3600 * 1000);
   if (fresh){
     if (hit.videoId){
       videoMatch = hit; videoMatchState = "found";
@@ -5806,7 +6296,8 @@ function prefetchVideoMatch(t, autoplay){
   return p.then(function(match){
     var c2 = videoCacheRead();
     c2[t.id] = match ? {videoId:match.videoId, title:match.title,
-        channel:match.channel, score:match.score, at:Date.now()}
+        channel:match.channel, score:match.score, tier:match.tier || 0,
+        atvId:match.atvId || "", at:Date.now()}
       : {none:true, at:Date.now()};
     videoCacheWrite(c2);
     if (seq !== videoSeq || state.currentId !== t.id) return match;
@@ -5895,6 +6386,7 @@ window.addEventListener("message", function(e){
   try { data = typeof e.data === "string" ? JSON.parse(e.data) : e.data; }
   catch(err){ return; }
   if (!data || data.event !== "infoDelivery" || !data.info) return;
+  if (sleepEndsAt && tickSleepTimer()) return;
   var info = data.info;
   if (typeof info.currentTime === "number"){
     videoPos = info.currentTime; videoPosAt = Date.now();
@@ -5906,10 +6398,8 @@ window.addEventListener("message", function(e){
     if (st === 2){ videoPlaying = false; state.playing = false; }
     if (st === 0 && !videoEndedHandled){
       videoEndedHandled = true; videoPlaying = false;
-      if (sleepEndOfTrack){
-        sleepEndOfTrack = false; state.playing = false;
-        syncPlayIcons(); paintSleep(); toast("Sleep timer · stopped"); addNotification("sleep", "Sleep timer", "Playback stopped at the end of the track.");
-      } else nextTrack(true);
+      if (sleepEndOfTrack) stopSleepEndOfTrack();
+      else nextTrack(true);
       return;
     }
     syncPlayIcons(); syncPlayingUI();
@@ -5939,27 +6429,27 @@ function queueSourceLabel(){
   return (src && src !== "Queue" && src !== "History") ? src : "";
 }
 
-/* Queue chips (owner, YTM mix row): Discover / Familiar / Romance /
-   Popular / Downloaded are real filters over the current queue, tap
-   again to clear (no All chip). Definitions use only real data:
-   Familiar = in history, liked, downloaded or a user playlist;
-   Discover = none of those; Downloaded = OPFS download present;
-   Popular = JioSaavn play count at/above the queue median, sorted
-   most-played first; Romance = the song appears in a real JioSaavn
-   romantic playlist (track metadata carries no mood/genre, so
-   membership is the honest source; fetched once, then cached).
-   The current song always stays visible so playback context is
-   never filtered away. */
-var QUEUE_FILTERS = [["discover","Discover"],["familiar","Familiar"],
+/* Queue chips (ytm-queue-filter-spec, REA on YTM 9.51.51): chips are
+   steering commands, not a view filter. Every tap regenerates the
+   upcoming queue under that chip's constraint and replaces
+   queue[qIndex+1...], so Next/auto-advance plays the new list's first
+   track. "All" regenerates unconstrained — the old queue is never
+   restored, and no per-chip list is cached. Current + played stay;
+   explicit Play-next/Add-to-queue items stay ahead of the regenerated
+   tail. Chips show only on radio/autoplay-generated queues (single
+   song + autoplay, mixes, radio), never playlist/album/library. */
+var QUEUE_FILTERS = [["all","All"],["discover","Discover"],["familiar","Familiar"],
   ["romance","Romance"],["popular","Popular"],["downloaded","Downloaded"]];
 /* Chips strip scroll survives queue re-renders (track change, autoplay
-   toggle), so a scrolled-to filter never snaps back off-screen. */
+   toggle), so a scrolled-to chip never snaps back off-screen. */
 var queueChipsScrollLeft = 0;
-var romanceIds = null, romanceLoading = false, romanceError = false;
+var queueRegenSeq = 0;
+var romanceIds = null, romanceLoading = false, romanceError = false, romancePromise = null;
 function ensureRomanceIds(){
-  if (romanceIds || romanceLoading) return;
+  if (romanceIds) return Promise.resolve(romanceIds);
+  if (romancePromise) return romancePromise;
   romanceLoading = true; romanceError = false;
-  Promise.all([jsSearch("romantic songs","playlist"),
+  romancePromise = Promise.all([jsSearch("romantic songs","playlist"),
                jsSearch("love songs","playlist").catch(function(){ return {results:[]}; })])
     .then(function(all){
       var seen = {}, pls = [];
@@ -5970,63 +6460,145 @@ function ensureRomanceIds(){
     }).then(function(lists){
       var ids = {};
       lists.forEach(function(d){ (d.list||[]).forEach(function(r){
-        if (r.id) ids["js:" + r.id] = 1; }); });
+        if (r.id){ ids["js:" + r.id] = 1; registerReal(r); } }); });
       if (!Object.keys(ids).length) throw new Error("empty romance playlists");
-      romanceIds = ids; romanceLoading = false;
-      if (state.tab === "queue" && state.queueFilter === "romance") renderTabPanel();
-    }).catch(function(){
-      romanceLoading = false; romanceError = true;
-      if (state.tab === "queue" && state.queueFilter === "romance") renderTabPanel();
+      romanceIds = ids; romanceLoading = false; romancePromise = null;
+      return ids;
+    }).catch(function(err){
+      romanceLoading = false; romanceError = true; romancePromise = null;
+      throw err;
     });
+  return romancePromise;
 }
-function queueEntries(){
-  var qf = state.queueFilter || "";
-  var entries = state.queue.map(function(id, qi){
-    return {id:id, qi:qi, t:trackById(id)}; });
-  if (!qf) return {entries:entries, matches:entries.length};
+function familiarIdSet(){
   var familiar = {};
   state.history.forEach(function(h){ familiar[h.id] = 1; });
-  USER_PLAYLISTS.forEach(function(pl){ pl.tracks.forEach(function(id){ familiar[id] = 1; }); });
+  USER_PLAYLISTS.forEach(function(pl){ (pl.tracks || []).forEach(function(x){
+    familiar[typeof x === "string" ? x : x.id] = 1; }); });
   allRealTracks().forEach(function(t){
     if (t.liked || state.downloads[t.id]) familiar[t.id] = 1; });
-  var counts = entries.map(function(e){ return e.t.playCount || 0; })
-    .filter(function(n){ return n > 0; }).sort(function(a,b){ return a-b; });
-  var median = counts.length ? counts[Math.floor(counts.length/2)] : 0;
-  var match = function(e){
-    if (qf === "discover") return !familiar[e.id];
-    if (qf === "familiar") return !!familiar[e.id];
-    if (qf === "downloaded") return !!state.downloads[e.id];
-    if (qf === "popular") return median > 0 && (e.t.playCount || 0) >= median;
-    if (qf === "romance") return !!(romanceIds && romanceIds[e.id]);
-    return true;
-  };
-  var matched = entries.filter(match);
-  var shown = matched.slice();
-  if (!shown.some(function(e){ return e.qi === state.qIndex; })){
-    var cur = entries[state.qIndex];
-    if (cur) shown.unshift(cur);
-  }
-  if (qf === "popular"){
-    var pinned = shown.filter(function(e){ return e.qi === state.qIndex; });
-    var rest = shown.filter(function(e){ return e.qi !== state.qIndex; })
-      .sort(function(a,b){ return (b.t.playCount||0) - (a.t.playCount||0); });
-    shown = pinned.concat(rest);
-  }
-  return {entries:shown, matches:matched.length};
+  return familiar;
 }
-function queueFilterEmpty(qf){
-  if (qf === "romance" && romanceLoading)
-    return '<div class="autoplay-loading"><span class="autoplay-spinner" aria-hidden="true"></span>Checking JioSaavn romantic playlists\u2026</div>';
-  if (qf === "romance" && romanceError)
-    return '<div class="empty"><strong>Couldn\u2019t check Romance</strong>JioSaavn didn\u2019t answer. Tap Romance off and on to retry.</div>';
-  var msg = {
-    discover:["Nothing new here","Every song in this queue is already familiar."],
-    familiar:["No familiar songs yet","Songs you play, like, download or save show up here."],
-    romance:["No romantic songs in this queue","None of these songs appear in JioSaavn\u2019s romantic playlists."],
-    popular:["No play counts yet","JioSaavn hasn\u2019t reported plays for these songs."],
-    downloaded:["No downloads in this queue","Download a song and it shows up here."]
-  }[qf];
-  return msg ? '<div class="empty"><strong>'+msg[0]+'</strong>'+msg[1]+'</div>' : "";
+function queueChipMatch(chip, t, familiar){
+  if (chip === "discover") return !familiar[t.id];
+  if (chip === "familiar") return !!familiar[t.id];
+  if (chip === "downloaded") return !!state.downloads[t.id];
+  if (chip === "romance") return !!(romanceIds && romanceIds[t.id]);
+  return true; /* all + popular (popular ranks instead of filtering) */
+}
+/* Local constrained pool (history/liked/downloaded/saved/romance
+   membership): radio alone rarely surfaces enough familiar or
+   downloaded songs, so generation draws from both, radio first. */
+function localChipPool(chip, seed, excludeIds, familiar){
+  var excluded = {}; (excludeIds || []).forEach(function(id){ excluded[id] = 1; });
+  if (seed) excluded[seed.id] = 1;
+  var seenKeys = [];
+  Object.keys(excluded).forEach(function(id){
+    var t = REAL[id]; if (t) seenKeys.push(coreTitleKey(t.title)); });
+  var ordered = [];
+  if (chip === "familiar")
+    state.history.forEach(function(h){ if (REAL[h.id]) ordered.push(REAL[h.id]); });
+  allRealTracks().forEach(function(t){ ordered.push(t); });
+  var seen = {}, out = [];
+  ordered.forEach(function(t){
+    if (!t || seen[t.id] || excluded[t.id] || !playableId(t.id)) return;
+    seen[t.id] = 1;
+    if (!queueChipMatch(chip, t, familiar)) return;
+    var lang = seed && seed.language ? String(seed.language).toLowerCase() : "";
+    if (lang && t.language && String(t.language).toLowerCase() !== lang) return;
+    var key = coreTitleKey(t.title);
+    for (var i = 0; i < seenKeys.length; i++)
+      if (titleNearDup(key, seenKeys[i])) return;
+    seenKeys.push(key); out.push(t);
+  });
+  return out;
+}
+/* One generation pass: constrained radio + local pool first, then
+   top up from unconstrained radio so Next never points at a removed
+   track and the queue never comes back empty/short. Tracks that were
+   in the old upcoming list sink behind fresh ones (except Popular,
+   where play-count rank is the point). */
+function generateQueueSongs(chip, seed, excludeIds, want, oldUpcomingIds){
+  want = want || 20;
+  var familiar = familiarIdSet();
+  var oldSet = {}; (oldUpcomingIds || []).forEach(function(id){ oldSet[id] = 1; });
+  var prep = chip === "romance"
+    ? ensureRomanceIds().catch(function(){ return null; })
+    : Promise.resolve(null);
+  return prep.then(function(){
+    return fetchRadioSongs(seed, excludeIds, Math.max(want * 2, 30));
+  }).then(function(radio){
+    var picked = [], pickedIds = {};
+    var take = function(list){
+      (list || []).forEach(function(t){
+        if (picked.length < want && t && !pickedIds[t.id] && playableId(t.id)){
+          pickedIds[t.id] = 1; picked.push(t); } });
+    };
+    var freshFirst = function(list){
+      if (chip === "popular") return list;
+      return list.filter(function(t){ return !oldSet[t.id]; })
+        .concat(list.filter(function(t){ return oldSet[t.id]; }));
+    };
+    if (chip === "popular"){
+      take(freshFirst(radio.slice().sort(function(a,b){
+        return (b.playCount || 0) - (a.playCount || 0); })));
+    } else if (chip === "all"){
+      take(freshFirst(radio));
+    } else {
+      take(freshFirst(radio.filter(function(t){
+        return queueChipMatch(chip, t, familiar); })));
+      take(freshFirst(localChipPool(chip, seed, excludeIds, familiar)));
+      take(freshFirst(radio)); /* top-up: unconstrained */
+    }
+    return picked;
+  });
+}
+function regenerateQueue(chip){
+  if (state.queueKind !== "radio" || !state.currentId) return;
+  var seed = currentTrack();
+  if (!seed.real) return;
+  var seq = ++queueRegenSeq;
+  var prevChip = state.queueFilter || "all";
+  state.queueFilter = chip;
+  state.queueRegenLoading = chip;
+  renderQueuePanel();
+  var played = state.queue.slice(0, state.qIndex + 1);
+  var manual = state.queue.slice(state.qIndex + 1)
+    .filter(function(id){ return state.manualQueueIds[id]; });
+  var oldUpcoming = state.queue.slice(state.qIndex + 1);
+  generateQueueSongs(chip, seed, played.concat(manual), 20, oldUpcoming)
+    .then(function(tracks){
+      if (seq !== queueRegenSeq) return;
+      state.queueRegenLoading = "";
+      if (!tracks.length){
+        state.queueFilter = prevChip;
+        toast("Couldn't regenerate the queue");
+        renderQueuePanel(); return;
+      }
+      /* Recompute around wherever playback is now: current + played
+         and manual items survive, everything after is the new list. */
+      var head = state.queue.slice(0, state.qIndex + 1);
+      var keepManual = state.queue.slice(state.qIndex + 1)
+        .filter(function(id){ return state.manualQueueIds[id]; });
+      var headSet = {};
+      head.concat(keepManual).forEach(function(id){ headSet[id] = 1; });
+      var tail = tracks.filter(function(t){ return !headSet[t.id]; });
+      state.queue = head.concat(keepManual, tail.map(function(t){ return t.id; }));
+      state.autoplayIds = {};
+      tail.forEach(function(t){ state.autoplayIds[t.id] = 1; });
+      state.autoplaySeed = seed.title;
+      autoplayFailedKey = "";
+      if (chip === "romance" && romanceError)
+        toast("Couldn't check Romance — queue regenerated without it");
+      renderQueuePanel(); syncNextButtons();
+    })
+    .catch(function(){
+      if (seq !== queueRegenSeq) return;
+      state.queueRegenLoading = "";
+      state.queueFilter = prevChip;
+      toast("Couldn't regenerate the queue");
+      renderQueuePanel();
+    });
 }
 function renderTabPanel(){
   var panel = $("#tabPanel");
@@ -6036,11 +6608,9 @@ function renderTabPanel(){
   });
   if (state.tab === "queue"){
     var apOn = !!state.settings.autoplay, dividerDone = false;
-    var qf = state.queueFilter || "";
-    if (qf && !QUEUE_FILTERS.some(function(f){ return f[0] === qf; })) qf = state.queueFilter = "";
-    if (qf === "romance" && !romanceIds && !romanceError) ensureRomanceIds();
-    var qView = queueEntries();
-    var qLabel = (QUEUE_FILTERS.filter(function(f){ return f[0] === qf; })[0] || [])[1] || "";
+    var qf = state.queueFilter || "all";
+    if (!QUEUE_FILTERS.some(function(f){ return f[0] === qf; })) qf = state.queueFilter = "all";
+    var showChips = state.queueKind === "radio";
     /* Header is the queue's source/mix name only (no count, no save
        button up here); generic sources (History/Queue) get no header.
        Below it: scrolling filter chips with save-queue pinned at the
@@ -6049,19 +6619,24 @@ function renderTabPanel(){
     panel.innerHTML = (qHead
         ? '<div class="queue-head"><div class="queue-head-main"><strong title="'+esc(qHead)+'">'+esc(qHead)+'</strong></div></div>'
         : '')
-      + '<div class="queue-chips-row"><div class="queue-chips" role="group" aria-label="Queue filter">'
-      + QUEUE_FILTERS.map(function(f){
-          return '<button class="chip'+(qf===f[0]?" active":"")+'" data-queue-filter="'+f[0]+'" aria-pressed="'+(qf===f[0])+'">'+f[1]+'</button>';
-        }).join("")
-      + '</div>'
+      + '<div class="queue-chips-row">'
+      + (showChips
+        ? '<div class="queue-chips" role="group" aria-label="Regenerate queue">'
+          + QUEUE_FILTERS.map(function(f){
+              var loading = state.queueRegenLoading === f[0];
+              return '<button class="chip'+(qf===f[0]?" active":"")+'" data-queue-filter="'+f[0]
+                + '" aria-pressed="'+(qf===f[0])+'"'+(loading?' aria-busy="true"':'')+'>'
+                + (loading ? '<span class="chip-spin" aria-hidden="true"></span>' : '')
+                + f[1]+'</button>';
+            }).join("")
+          + '</div>'
+        : '<div class="queue-chips"></div>')
       + '<button class="queue-add" data-save-queue aria-label="Save queue as playlist">'
       + '<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-240q-12.75 0-21.375-8.675T130-270q0-12.825 8.625-21.325T160-300h280q12.75 0 21.375 8.675T470-270q0 12.825-8.625 21.325T440-240H160Zm0-200q-12.75 0-21.375-8.675T130-470q0-12.825 8.625-21.325T160-500h440q12.75 0 21.375 8.675T630-470q0 12.825-8.625 21.325T600-440H160Zm0-200q-12.75 0-21.375-8.675T130-670q0-12.825 8.625-21.325T160-700h440q12.75 0 21.375 8.675T630-670q0 12.825-8.625 21.325T600-640H160Zm570 330v90h90q12.75 0 21.375 8.675T850-190q0 12.825-8.625 21.325T820-160h-90v90q0 12.75-8.675 21.375T700-40q-12.825 0-21.325-8.625T670-70v-90h-90q-12.75 0-21.375-8.675T550-190q0-12.825 8.625-21.325T580-220h90v-90q0-12.75 8.675-21.375T700-340q12.825 0 21.325 8.625T730-310Z"/></svg></button></div>'
       + '<button class="autoplay-row" data-autoplay-toggle role="switch" aria-checked="'+apOn+'" aria-label="Autoplay">'
       + '<span class="autoplay-row-text"><span class="autoplay-row-title">Autoplay</span>'
-      + '<span class="autoplay-note">'+(qf
-          ? (qf === "romance" && romanceLoading ? 'Checking romantic playlists\u2026'
-            : qView.matches + ' of ' + state.queue.length + ' \u00b7 ' + qLabel
-              + ' \u00b7 tap ' + qLabel + ' again to show all')
+      + '<span class="autoplay-note">'+(state.queueRegenLoading
+          ? 'Regenerating queue\u2026'
           : apOn
           ? (state.repeat > 0 ? 'Autoplay adds similar songs once repeat is off.'
                               : 'Add similar content for endless listening.')
@@ -6070,13 +6645,13 @@ function renderTabPanel(){
           : 'Playback stops at the end of this queue.')+'</span></span>'
       + '<span class="switch'+(apOn?" on":"")+'" aria-hidden="true"></span></button>'
       + '<div class="rows" id="queueRows">'
-      + (state.queue.length ? qView.entries.map(function(e){ var t=e.t, head = "";
-          if (!qf && state.autoplayIds[e.id] && !dividerDone){ dividerDone = true;
+      + (state.queue.length ? state.queue.map(function(id, qi){
+          var e = {id:id, qi:qi}, t = trackById(id), head = "";
+          if (state.autoplayIds[e.id] && !dividerDone){ dividerDone = true;
             head = '<div class="autoplay-divider">'+ICONS.radio+'<span>Autoplay'
               + (state.autoplaySeed ? ' · more like '+esc(state.autoplaySeed) : '')+'</span></div>'; }
           return head + rowHTML(t, {queue:"", sub:t.artist+(t.dur?" · "+fmt(t.dur):"")
-            + (qf === "popular" && t.plays ? " · " + t.plays : ""), queueRow:true, index:e.qi}); }).join("")
-            + (qf && !qView.matches ? queueFilterEmpty(qf) : '')
+            + (qf === "popular" && showChips && t.plays ? " · " + t.plays : ""), queueRow:true, index:e.qi}); }).join("")
         : '<div class="empty"><strong>Queue is empty</strong>Play a song and it will show up here.</div>')
       + (state.autoplayLoading
           ? '<div class="autoplay-loading"><span class="autoplay-spinner" aria-hidden="true"></span>Finding similar songs…</div>' : '')
@@ -6112,7 +6687,7 @@ function renderTabPanel(){
     if (fadeArt) requestAnimationFrame(function(){
       requestAnimationFrame(function(){ fadeArt.classList.add("show"); });
     });
-    lastLyric = -2; lastWordKey = "";
+    lastLyric = -2; lastWordKey = ""; lastStyledActive = null; lyrPreScrollIdx = -1;
     syncLyricHighlight(0);
     centreActiveLyric(true);
     startWordLoop();
@@ -6140,34 +6715,81 @@ function renderTabPanel(){
   updatePaneGestureClass();
 }
 var lastLyric = -1, lyrProgrammaticUntil = 0, lastLyricsArt = "", lastWordKey = "";
-var lyrBrowsing = false, lyrFollowTimer = null, lyrWordAnims = [];
+var lyrBrowsing = false, lyrFollowTimer = null;
 var lyrScrollVel = 0, lyrScrollTarget = null;
+var lyrScrollK = 90, lyrScrollDamp = 19; /* spring, retuned per line pace */
+var lyrPreScrollIdx = -1, lastStyledActive = null, lyrStyledBrowsing = null;
 /* Clock anchor + extrapolation (Apple lyrics spec): authoritative audio
    time is anchored with performance.now() and extrapolated between updates
    (the 250ms progress interval + seeked/ratechange/playing re-anchor);
-   extrapolation caps at 1s, drift >120ms rebuilds the word fill. */
+   extrapolation caps at 1s.
+   Fast-word latency (owner: highlighting lagged behind on fast raps):
+   a wipe that merely tracks the media clock completes at each word's
+   END, so at rap pace (80-150ms/word) the brightest word on screen is
+   always the previous one -- the highlight reads a full word behind
+   the voice, before counting currentTime's own reporting lag and the
+   frame of display latency. Two compensations, both pure functions of
+   the clock so pause/seek/handoff behaviour is unchanged:
+   - LYRIC_LEAD shifts the lyric clock 75ms ahead while playing, so a
+     word is essentially white through its sung slot instead of only
+     at its end. On held notes 75ms is imperceptible; the next word
+     pre-lights by that much after a gap, as Apple Music does.
+   - The 250ms interval re-anchor is a soft PLL correction, not a snap:
+     currentTime can report in steps (stale by up to a step), and
+     snapping to it every 250ms baked that staleness into the highlight
+     as a sawtooth lag. Trusting performance.now() extrapolation and
+     nudging 25% toward the measurement each tick smooths the steps
+     out; LYRIC_LEAD covers the mean reporting lag that remains.
+     Snaps still happen where they must: seek/ratechange/playing/
+     visibility (anchorLyricClock() with no argument), a >300ms jump
+     (seek without seeked, stall catch-up), and a stall -- estimate
+     >180ms ahead of a frozen currentTime freezes the anchor at the
+     media position instead of sawtoothing ahead and back while
+     buffering, until the media clock moves again. */
+var LYRIC_LEAD = 0.075;
 var lyrAnchor = {t:0, at:0, rate:1, playing:false};
-function anchorLyricClock(){
+function anchorLyricClock(soft){
   var playing = videoMode ? videoPlaying : !!(audio.src && !audio.paused);
   var t = videoMode
     ? videoPos + (videoPlaying ? (Date.now() - videoPosAt) / 1000 : 0)
     : (audio.src ? audio.currentTime : state.time);
-  var drift = 0;
-  if (lyrAnchor.at && lyrAnchor.playing && playing){
-    var predicted = lyrAnchor.t +
-      Math.min(1, (performance.now() - lyrAnchor.at) / 1000) * lyrAnchor.rate;
-    drift = Math.abs((t || 0) - predicted);
+  t = t || 0;
+  var now = performance.now(), rate = audio.playbackRate || 1;
+  if (soft === "freeze"){ /* buffering stall: hold at the media position
+       until playing / a moving media clock re-anchors (see below) */
+    lyrAnchor = {t:t, at:now, rate:rate, playing:false}; return;
   }
-  lyrAnchor = {t:t || 0, at:performance.now(),
-    rate:(audio.playbackRate || 1), playing:playing};
-  if (drift > 0.12 && state.tab === "lyrics" && state.playing) scheduleWordFill();
+  if (soft && lyrAnchor.at && playing){
+    if (!lyrAnchor.playing){
+      /* frozen (stall): stay frozen until the media clock moves */
+      if (t <= lyrAnchor.t + 0.02){
+        lyrAnchor = {t:t, at:now, rate:rate, playing:false}; return;
+      }
+    } else {
+      var predicted = lyrAnchor.t +
+        Math.min(1, (now - lyrAnchor.at) / 1000) * lyrAnchor.rate;
+      var err = t - predicted;
+      if (err < -0.18){ /* media clock frozen behind the estimate: stall */
+        lyrAnchor = {t:t, at:now, rate:rate, playing:false}; return;
+      }
+      if (Math.abs(err) <= 0.3){
+        lyrAnchor = {t:predicted + err * 0.25, at:now,
+          rate:rate, playing:true};
+        return;
+      }
+      /* larger jump: fall through to the snap below */
+    }
+  }
+  lyrAnchor = {t:t, at:now, rate:rate, playing:playing};
 }
 function lyricClock(){
+  /* Paused paints (seek, tab open) read the true position, un-led;
+     the frozen playing frame is preserved by not repainting on pause. */
   if (!state.playing) return state.time;
   if (!lyrAnchor.at) anchorLyricClock();
-  if (!lyrAnchor.playing) return lyrAnchor.t;
+  if (!lyrAnchor.playing) return lyrAnchor.t; /* stall freeze */
   var dt = Math.min(1, (performance.now() - lyrAnchor.at) / 1000);
-  return lyrAnchor.t + dt * lyrAnchor.rate;
+  return lyrAnchor.t + dt * lyrAnchor.rate + LYRIC_LEAD;
 }
 audio.addEventListener("seeked", function(){
   anchorLyricClock();
@@ -6176,16 +6798,77 @@ audio.addEventListener("seeked", function(){
 audio.addEventListener("ratechange", anchorLyricClock);
 audio.addEventListener("pause", function(){
   anchorLyricClock();
-  lyrWordAnims.forEach(function(a){ try { a.pause(); } catch(e){} });
+  /* No repaint: the last playing frame already shows the feather edge
+     at the paused position (with LYRIC_LEAD); repainting from the
+     un-led frozen anchor would snap the edge backwards. The word loop
+     likewise stops without painting (startWordLoop). Seeking while
+     paused repaints at the true position via the seeked handler. */
 });
 document.addEventListener("visibilitychange", function(){
+  tickSleepTimer();
   var panel = $("#tabPanel .lyrics-panel");
   if (panel) panel.classList.toggle("paused", document.hidden);
   if (!document.hidden && state.tab === "lyrics"){
     anchorLyricClock(); scheduleWordFill(); startWordLoop();
   }
 });
-function lyricLineStyle(i, active){
+/* Dynamic line motion (owner: when one sung phrase is split across
+   several lyric lines the singer goes straight to the next line, but a
+   fixed 350ms emphasis + 550ms cascade + fixed scroll spring were still
+   settling halfway through the next line's short window, so the pane
+   read a line behind; on slow songs the same fixed values feel right).
+   Every duration is therefore derived from the local line pace: the
+   smaller of the gaps either side of the active line and the mean gap
+   over the surrounding lines (local density), so a fast section inside
+   a slow song -- and the first fast line after a break, and the last
+   fast line before one -- all speed up, while held lines keep the
+   original slow motion. Pace clamps to 0.4-4s: duplicate timestamps
+   cannot make motion instant, instrumental gaps cannot make it
+   slower than the original design. */
+function lyrClamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+function lyricPace(idx){
+  var lines = state.lyrics.lines;
+  if (!lines.length) return 3;
+  idx = lyrClamp(idx, 0, lines.length - 1);
+  var gaps = [], i, g;
+  for (i = idx - 2; i <= idx + 1; i++){
+    if (i < 0 || i + 1 >= lines.length) continue;
+    g = lines[i + 1].time - lines[i].time;
+    if (isFinite(g) && g > 0) gaps.push(Math.min(g, 6));
+  }
+  if (!gaps.length) return 3;
+  var avg = gaps.reduce(function(a, b){ return a + b; }, 0) / gaps.length;
+  var pace = avg;
+  if (idx > 0){
+    g = lines[idx].time - lines[idx - 1].time;
+    if (isFinite(g) && g > 0) pace = Math.min(pace, g);
+  }
+  if (idx + 1 < lines.length){
+    g = lines[idx + 1].time - lines[idx].time;
+    if (isFinite(g) && g > 0) pace = Math.min(pace, g);
+  }
+  return lyrClamp(pace, 0.4, 4);
+}
+function lyricMotion(idx){
+  var pace = lyricPace(idx);
+  /* critically damped spring (damping = 2*sqrt(k), no overshoot) whose
+     settle time shrinks with pace: omega 9.5 (the original k=90) at
+     slow pace, up to 20 when lines arrive twice a second */
+  var omega = lyrClamp(15 / Math.sqrt(pace), 9.5, 20);
+  return {
+    pace: pace,
+    /* emphasis (opacity/scale/blur) lands in ~1/6 of the line window */
+    lineDur: Math.round(lyrClamp(pace * 175, 90, 350)),
+    /* cascade is decoration: it shrinks with pace and drops out
+       entirely on the densest lines instead of fighting the scroll */
+    cascadeDur: pace < 0.75 ? 0 : Math.round(lyrClamp(pace * 260, 140, 550)),
+    cascadeDelay: Math.round(lyrClamp(pace * 18, 6, 40)),
+    cascadeAmp: lyrClamp(pace * 7, 4, 12),
+    springK: omega * omega,
+    springDamp: 2 * omega
+  };
+}
+function lyricLineStyle(i, active, dur){
   var d = active < 0 ? 99 : Math.abs(i - active);
   var past = active >= 0 && i < active;
   var op = d === 0 ? 1 : d === 1 ? 0.62 : d === 2 ? (past ? 0.40 : 0.45)
@@ -6199,17 +6882,33 @@ function lyricLineStyle(i, active){
   var scale = d === 0 ? 1.05 : d === 1 ? 0.97 : d === 2 ? 0.94 : d === 3 ? 0.92 : 0.91;
   var blur = lyrBrowsing ? 0 : d === 0 ? 0 : d === 1 ? 1.1 : d === 2 ? 2 : d === 3 ? 2.8 : 3.4;
   return "opacity:" + op + ";transform:scale(" + scale + ");filter:"
-    + (blur ? "blur(" + blur + "px)" : "none");
+    + (blur ? "blur(" + blur + "px)" : "none")
+    + (dur ? ";transition-duration:" + dur + "ms" : "");
 }
 function applyLyricLineStyles(active){
   if (state.lyrics.status === "plain"){
     $$("#tabPanel .lyric-line").forEach(function(el){ el.removeAttribute("style"); });
+    lastStyledActive = null;
     return;
   }
-  $$("#tabPanel .lyric-line").forEach(function(el, i){
-    el.setAttribute("style", lyricLineStyle(i, active));
-    el.setAttribute("aria-current", i === active ? "true" : "false");
-  });
+  var els = $$("#tabPanel .lyric-line");
+  var dur = lyricMotion(Math.max(active, 0)).lineDur;
+  /* Distance styles saturate beyond 3 lines away, so on a normal
+     one-line step only the neighbourhood can change. Restyling every
+     line (and transitioning blur on all of them) on every dense line
+     change was itself frame lag. Full pass only on first paint, a
+     seek-sized jump, or a browsing toggle. */
+  var full = lastStyledActive === null || lyrStyledBrowsing !== lyrBrowsing
+    || Math.abs(active - lastStyledActive) > 4;
+  var lo = full ? 0 : Math.max(0, Math.min(active, lastStyledActive) - 6);
+  var hi = full ? els.length - 1
+    : Math.min(els.length - 1, Math.max(active, lastStyledActive) + 6);
+  for (var i = lo; i <= hi; i++){
+    els[i].setAttribute("style", lyricLineStyle(i, active, dur));
+    els[i].setAttribute("aria-current", i === active ? "true" : "false");
+  }
+  lastStyledActive = active;
+  lyrStyledBrowsing = lyrBrowsing;
 }
 function activeLyricIndex(){
   var t = currentTrack();
@@ -6239,9 +6938,11 @@ function lyricsLinesHTML(t){
         : line.text.split(/\s+/).filter(Boolean)
             .map(function(w, wi, a){ return wi < a.length - 1 ? w + " " : w; });
       var inner = words.map(function(w,wi){
-        return '<span class="lyric-word" data-word="'+wi+'" data-w="'+esc(w.replace(/\s+$/,""))+'">'+esc(w)+'</span>';
+        return '<span class="lyric-word" data-word="'+wi+'">'+esc(w)+'</span>';
       }).join("");
-      return '<button class="lyric-line" data-lyric="'+i+'" aria-current="false">'+inner+'</button>';
+      var rtl = /[\u0590-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFC]/.test(line.text);
+      return '<button class="lyric-line" data-lyric="'+i+'" aria-current="false"'
+        + (rtl ? ' dir="rtl"' : '') + '>'+inner+'</button>';
     }).join("");
   }
   if (t.real)
@@ -6262,12 +6963,25 @@ function lyricsBackdropHTML(t){
   return '<div class="lyrics-backdrop" aria-hidden="true">' + layers
     + '<div class="lyrics-scrim"></div></div>';
 }
+function lyricsCreditHTML(){
+  var c = state.lyrics.credit;
+  if (!c || !c.label)
+    return '<div class="lyrics-credit">Source: LRCLIB '
+      + '<span class="powered-badge">Powered by LRCLIB</span></div>';
+  var html = '<div class="lyrics-credit"><a href="' + esc(c.href || "#")
+    + '" target="_blank" rel="noopener noreferrer">' + esc(c.label) + '</a>';
+  if (c.submitter)
+    html += ' · submitted by <a href="' + esc(c.submitterHref || "#")
+      + '" target="_blank" rel="noopener noreferrer">' + esc(c.submitter) + '</a>';
+  if (c.badge) html += ' <span class="powered-badge">' + esc(c.badge) + '</span>';
+  if (c.note) html += '<br>' + esc(c.note);
+  return html + '</div>';
+}
 function lyricsPanelHTML(t){
   var has = t.real && state.lyrics.forId === t.id && state.lyrics.lines.length;
   return '<div class="lyrics-panel">' + lyricsBackdropHTML(t)
     + '<div class="lyrics-scroll"><div class="lyrics">' + lyricsLinesHTML(t)
-    + (has ? '<div class="lyrics-credit">Source: LRCLIB '
-        + '<span class="powered-badge">Powered by LRCLIB</span></div>' : '')
+    + (has ? lyricsCreditHTML() : '')
     + '</div></div>'
     + '<button class="lyrics-follow" hidden>Follow</button></div>';
 }
@@ -6292,11 +7006,17 @@ function paintLyricBrowsing(){
     if (pill) pill.hidden = !lyrBrowsing;
   }
 }
+function lyricFollowAllowed(){
+  return state.playing && state.settings.lyricsFollow && !lyrBrowsing
+    && Date.now() > lyrFollowPausedUntil
+    && (p > 0.9 && (q > 0.2 || isDesktop()));
+}
 function pauseLyricFollow(){
   /* user scroll suspends follow + lifts blur; resumes after 3.5s idle */
   lyrBrowsing = true;
   lyrFollowPausedUntil = Date.now() + 3500;
   cancelAnimationFrame(lyrScrollAnim); lyrScrollAnim = null; lyrScrollVel = 0;
+  lyrPreScrollIdx = -1;
   paintLyricBrowsing();
   applyLyricLineStyles(lastLyric);
   clearTimeout(lyrFollowTimer);
@@ -6311,15 +7031,19 @@ function resumeLyricFollow(){
   syncLyricHighlight(0);
   if (state.playing && state.settings.lyricsFollow) centreActiveLyric(false);
 }
-function followScroll(container, lineEl, instant){
+function followScroll(container, lineEl, instant, idx){
   /* active line parked at 38% of pane height; critically-damped spring
-     (stiffness 90, damping 19) writing native scrollTop, velocity kept
-     across retargets */
+     writing native scrollTop, velocity kept across retargets. Stiffness
+     follows the line pace (lyricMotion): dense split lines get a spring
+     that settles inside their window instead of trailing a line behind,
+     slow lines keep the original gentle k=90. */
   var cRect = container.getBoundingClientRect(), lRect = lineEl.getBoundingClientRect();
   var target = container.scrollTop + (lRect.top - cRect.top)
     + lineEl.offsetHeight / 2 - container.clientHeight * 0.38;
   target = Math.max(0, Math.min(target, container.scrollHeight - container.clientHeight));
   lyrScrollTarget = target;
+  var motion = lyricMotion(idx === undefined ? activeLyricIndex() : idx);
+  lyrScrollK = motion.springK; lyrScrollDamp = motion.springDamp;
   if (Math.abs(target - container.scrollTop) < 2 && !lyrScrollAnim) return;
   lyrProgrammaticUntil = Date.now() + 700;
   if (instant || reducedMotion){
@@ -6333,7 +7057,7 @@ function followScroll(container, lineEl, instant){
     var dt = Math.min(0.032, Math.max(0.001, (ts - last) / 1000));
     last = ts;
     var x = container.scrollTop;
-    var accel = 90 * (lyrScrollTarget - x) - 19 * lyrScrollVel;
+    var accel = lyrScrollK * (lyrScrollTarget - x) - lyrScrollDamp * lyrScrollVel;
     lyrScrollVel += accel * dt;
     x += lyrScrollVel * dt;
     container.scrollTop = x;
@@ -6352,67 +7076,126 @@ function centreActiveLyric(instant){
   var idx = activeLyricIndex();
   if (!scroller || idx < 0) return;
   var lines = $$("#tabPanel .lyric-line");
-  if (lines[idx]) followScroll(scroller, lines[idx], instant);
+  if (lines[idx]) followScroll(scroller, lines[idx], instant, idx);
 }
-function cascadeLyricLines(lines, idx, prev){
+function cascadeLyricLines(lines, idx, prev, motion){
   if (reducedMotion || prev < 0 || Math.abs(idx - prev) > 3) return;
+  if (!motion || !motion.cascadeDur) return; /* densest lines: no cascade */
   var dir = idx > prev ? 1 : -1;
   lines.forEach(function(el, i){
     var d = Math.abs(i - idx);
-    if (d > 6 || !el.animate) return;
+    if (d > 4 || !el.animate) return;
     try {
       el.animate(
-        [{transform:"translateY(" + (dir * 12) + "px)"}, {transform:"translateY(0px)"}],
-        {duration:550, delay:Math.min(d * 40, 200),
+        [{transform:"translateY(" + (dir * motion.cascadeAmp) + "px)"},
+         {transform:"translateY(0px)"}],
+        {duration:motion.cascadeDur,
+         delay:Math.min(d * motion.cascadeDelay, motion.cascadeDur * 0.4),
          easing:"cubic-bezier(0.22,1,0.36,1)", composite:"add"});
     } catch(e){}
   });
 }
-/* word timings for a line: real word sync when present, otherwise simulated
-   across the line window weighted by word length (line-only LRC) */
-function lineWordTimings(line){
-  if (line.words && line.words.length)
-    return line.words.map(function(w){ return {time:w.time, end:w.end}; });
-  var words = line.text.split(/\s+/).filter(Boolean);
+/* Simulated word timings across the line window, weighted by word
+   length: the karaoke fill for line-only sync (LRC), and the fallback
+   whenever a source's word timings don't line up with the rendered
+   spans or sit outside the line window (offset/unit breakage would
+   otherwise leave the current line permanently unsung-dim). */
+function simulatedWordTimings(line, texts){
   var windowEnd = line.end !== null && line.end > line.time ? line.end : line.time + 4;
+  /* 0.072s/char (~14 chars/s): the old 0.085 spread fast lines over the
+     gap to the next line, so the fill trailed the voice and only caught
+     up during the silence. Still capped by the line window. */
   var est = Math.min(windowEnd - line.time,
-    Math.max(1.2, Math.min(7, line.text.length * 0.085)));
-  var weights = words.map(function(w){ return w.length + 1; });
+    Math.max(0.9, Math.min(7, line.text.length * 0.072)));
+  var weights = texts.map(function(w){ return w.trim().length + 1; });
   var total = weights.reduce(function(a,b){ return a + b; }, 0) || 1;
+  var durs = texts.map(function(w, i){
+    return Math.max(0.05, est * weights[i] / total); });
+  /* The per-word floor must not push the tail past the estimate: on a
+     dense rap line the old 0.12s floor summed well beyond the window,
+     so the last words only whitened after the line had already dimmed.
+     Scale back proportionally so the fill always lands inside est. */
+  var sum = durs.reduce(function(a,b){ return a + b; }, 0);
+  if (sum > est) durs = durs.map(function(d){ return d * est / sum; });
   var t = line.time;
-  return words.map(function(w, i){
-    var dur = Math.max(0.12, est * weights[i] / total);
+  return durs.map(function(dur){
     var out = {time:t, end:t + dur};
     t += dur;
     return out;
   });
 }
-var lyrWordTimers = [];
-function cancelWordFill(){
-  lyrWordAnims.forEach(function(a){ try { a.cancel(); } catch(e){} });
-  lyrWordAnims = [];
-  lyrWordTimers.forEach(function(t){ clearTimeout(t); });
-  lyrWordTimers = [];
+function lineWordTimings(line, spans){
+  if (line.words && line.words.length && line.words.length === spans.length){
+    var real = line.words.map(function(w){ return {time:w.time, end:w.end}; });
+    var windowEnd = line.end !== null && line.end > line.time ? line.end : line.time + 4;
+    var sane = real.every(function(w){
+      return isFinite(w.time) && isFinite(w.end) && w.end >= w.time; })
+      && real[0].time <= windowEnd && real[real.length - 1].end > line.time;
+    if (sane) return real;
+  }
+  var texts = [];
+  spans.forEach(function(sp){ texts.push(sp.textContent); });
+  return simulatedWordTimings(line, texts);
 }
-function startWordWipe(sp, fromPct, durationMs){
-  sp.classList.remove("sung");
-  sp.classList.add("fill");
-  try {
-    var anim = sp.animate(
-      [{ "--wp":fromPct + "%" }, { "--wp":"110%" }],
-      {duration:Math.max(30, durationMs), easing:"linear", fill:"both"});
-    anim.onfinish = function(){
-      sp.classList.remove("fill", "current");
-      sp.classList.add("sung");
+/* Feather wipe on the ACTIVE line only, Apple style: everything is a
+   pure function of the audio clock. scheduleWordFill binds the active
+   line's spans + timings (real word sync, or simulated across the
+   line for line-only sync); paintWordFill then derives each word's
+   state from lyricClock() -- sung = solid white, current = .fill
+   with --wp at its sung fraction, upcoming = .42 base -- so pause,
+   seek and drift need no animation bookkeeping, just a repaint.
+   Per-frame cost is one custom-property write on one word. Reduced
+   motion steps whole words to white with no wipe. */
+var lyrFill = {spans:null, timings:null, wpIdx:-1, wpVal:""};
+function cancelWordFill(){ lyrFill = {spans:null, timings:null, wpIdx:-1, wpVal:""}; }
+function paintWordFill(){
+  var spans = lyrFill.spans, timings = lyrFill.timings;
+  if (!spans || !timings || (spans[0] && !spans[0].isConnected)) return;
+  var now = lyricClock();
+  spans.forEach(function(sp, i){
+    var w = timings[i];
+    if (w.end <= now || (reducedMotion && w.time <= now)){
+      if (!sp.classList.contains("sung")){
+        /* completion handoff, no visible repaint: .sung is the same
+           solid white the finished wipe already painted (see the
+           feather mapping below), with no transition or shadow to
+           reintroduce. --wp is left in place -- inert under .sung's
+           background:none -- rather than mutated again here. */
+        sp.classList.remove("fill", "current");
+        sp.classList.add("sung");
+        if (lyrFill.wpIdx === i){ lyrFill.wpIdx = -1; lyrFill.wpVal = ""; }
+      }
+    } else if (w.time <= now){
+      var p = clamp01((now - w.time) / Math.max(0.03, w.end - w.time));
+      if (!sp.classList.contains("fill")){
+        sp.classList.remove("sung");
+        sp.classList.add("fill", "current");
+        lyrFill.wpIdx = -1; lyrFill.wpVal = "";
+      }
+      /* feather centred on the sung position: white up to --wp,
+         .42 from --wp + .5em (see .lyric-word.fill). The centre
+         travels from -.25em to 100% + .25em, so at p=1 the whole
+         word is already solid white and handing off to .sung
+         changes no pixel. p is quantized to 0.2% steps and identical
+         values are not rewritten, so a slow wipe skips the gradient
+         repaint on frames where the edge has not visibly moved --
+         frame budget the fast words need. p=1 quantizes to exactly
+         100%, keeping the handoff pixel-identical. */
+      var pq = Math.round(p * 500) / 500;
+      var off = pq * 0.5 - 0.25;
+      var wp = "calc(" + (pq * 100).toFixed(1) + "% "
+        + (off < 0 ? "- " : "+ ") + Math.abs(off).toFixed(3) + "em)";
+      if (lyrFill.wpIdx !== i || lyrFill.wpVal !== wp){
+        sp.style.setProperty("--wp", wp);
+        lyrFill.wpIdx = i; lyrFill.wpVal = wp;
+      }
+    } else if (sp.classList.contains("sung") || sp.classList.contains("fill")){
+      sp.classList.remove("sung", "fill", "current");
       sp.style.removeProperty("--wp");
-    };
-    lyrWordAnims.push(anim);
-  } catch(e){ sp.classList.remove("fill"); sp.classList.add("sung"); }
+      if (lyrFill.wpIdx === i){ lyrFill.wpIdx = -1; lyrFill.wpVal = ""; }
+    }
+  });
 }
-/* Karaoke fill: feathered clip-path overlay wipe on the ACTIVE line only,
-   scheduled with WAAPI per word (delay/duration from the clock anchor), so
-   per-frame paint is bounded to one line. Pause/seek/reduced-motion paint
-   statically; no-WAAPI falls back to rAF --wp writes on the current word. */
 function scheduleWordFill(){
   cancelWordFill();
   if (state.tab !== "lyrics") return;
@@ -6421,40 +7204,32 @@ function scheduleWordFill(){
   var lineEl = $$("#tabPanel .lyric-line")[idx];
   if (!line || !lineEl) return;
   var spans = lineEl.querySelectorAll(".lyric-word");
-  var timings = lineWordTimings(line);
-  if (spans.length !== timings.length) return;
-  var now = lyricClock();
-  var waapi = !reducedMotion && state.playing && spans.length &&
-    typeof spans[0].animate === "function" &&
-    window.CSS && CSS.supports && CSS.supports("clip-path", "inset(0 0 0 0)");
-  spans.forEach(function(sp, i){
-    var w = timings[i];
-    sp.classList.remove("sung", "current", "fill");
-    sp.style.removeProperty("--wp");
-    if (w.end <= now || (reducedMotion && w.time <= now)){
-      sp.classList.add("sung"); /* sung: uniform white; reduced motion steps whole words */
-    } else if (waapi && w.time <= now){
-      var prog = clamp01((now - w.time) / Math.max(0.03, w.end - w.time));
-      startWordWipe(sp, prog * 110, (w.end - now) * 1000);
-    } else if (waapi){
-      /* future word: plain uniform dim until its start timer fires --
-         no .fill class, no gradient, no left-edge shading */
-      lyrWordTimers.push(setTimeout(function(){
-        startWordWipe(sp, 0, (w.end - w.time) * 1000);
-      }, Math.max(0, (w.time - now) * 1000)));
-    } else if (w.time <= now){
-      sp.classList.add("current");
-      sp.style.setProperty("--wp",
-        (clamp01((now - w.time) / Math.max(0.03, w.end - w.time)) * 110).toFixed(1) + "%");
-    }
-  });
-  lastWordKey = idx + ":" + now.toFixed(2);
+  if (!spans.length) return;
+  lyrFill = {spans:spans, timings:lineWordTimings(line, spans), wpIdx:-1, wpVal:""};
+  paintWordFill();
+  lastWordKey = idx + ":" + lyricClock().toFixed(2);
 }
-function syncWordHighlight(){
-  /* rAF fallback only when WAAPI fill is not running */
-  if (lyrWordAnims.length || reducedMotion || !state.playing) return;
-  if (state.lyrics.status !== "word" && state.lyrics.status !== "synced") return;
-  scheduleWordFill();
+/* Anticipatory scroll: the singer goes straight into a split line, so
+   starting the scroll at its timestamp guarantees arriving late. In the
+   last slice of the current line (<=160ms of lyric clock, <=35% of the
+   gap to the next line, so a short line is mostly sung before it moves)
+   the spring is retargeted at the next line; emphasis and word fill
+   still switch exactly on the timestamp. On slow songs this only
+   pre-positions during the pause before the next line. */
+function maybePreScrollLyric(){
+  if (!lyricFollowAllowed()) return;
+  var lines = state.lyrics.lines, idx = lastLyric, next = idx + 1;
+  if (idx < 0 || next >= lines.length || lyrPreScrollIdx === next) return;
+  var gap = lines[next].time - lines[idx].time;
+  if (!(gap > 0)) return;
+  var lead = Math.min(0.16, gap * 0.35);
+  var now = lyricClock();
+  if (now < lines[next].time - lead || now >= lines[next].time) return;
+  var scroller = $("#tabPanel .lyrics-scroll");
+  var els = $$("#tabPanel .lyric-line");
+  if (!scroller || !els[next]) return;
+  lyrPreScrollIdx = next;
+  followScroll(scroller, els[next], false, next);
 }
 var wordLoopRaf = null;
 function startWordLoop(){
@@ -6463,9 +7238,16 @@ function startWordLoop(){
     wordLoopRaf = null;
     if (state.tab !== "lyrics" || document.hidden) return;
     if (state.lyrics.status !== "word" && state.lyrics.status !== "synced") return;
+    /* Paused: leave the last playing frame frozen (see the pause
+       handler); painting now would use the un-led clock and snap the
+       feather edge back. Restarted by playing / tab open / the 250ms
+       progress tick once playback resumes. */
+    if (!state.playing) return;
     if (activeLyricIndex() !== lastLyric) syncLyricHighlight(0);
-    else syncWordHighlight();
-    if (state.playing) wordLoopRaf = requestAnimationFrame(step);
+    else if (lyrFill.spans && lyrFill.spans[0] && !lyrFill.spans[0].isConnected)
+      scheduleWordFill(); /* pane re-rendered under us: rebind */
+    else { maybePreScrollLyric(); paintWordFill(); }
+    wordLoopRaf = requestAnimationFrame(step);
   };
   wordLoopRaf = requestAnimationFrame(step);
 }
@@ -6474,11 +7256,17 @@ function syncLyricHighlight(frac){
   if (idx === lastLyric) return; /* line styles/follow only on line change */
   var prev = lastLyric;
   lastLyric = idx;
+  if (lyrPreScrollIdx <= idx) lyrPreScrollIdx = -1;
   var scroller = $("#tabPanel .lyrics-scroll");
   var lines = $$("#tabPanel .lyric-line");
   if (!lines.length) return;
-  /* every non-active line: no leftover .fill overlay on a dimmed line */
-  lines.forEach(function(el, i){
+  /* No leftover fill on a dimmed line. Only the previously active line
+     can carry it on a normal step, so dense lines don't pay a
+     querySelectorAll over every line; a forced resync (prev -2: seek,
+     re-render) still sweeps all. */
+  var sweep = prev === -2 ? lines : (lines[prev] ? [lines[prev]] : []);
+  sweep.forEach(function(el){
+    var i = lines.indexOf(el);
     if (i === idx) return;
     el.querySelectorAll(".lyric-word.fill,.lyric-word.current").forEach(function(sp){
       sp.classList.remove("current", "fill");
@@ -6486,14 +7274,13 @@ function syncLyricHighlight(frac){
       sp.style.removeProperty("--wp");
     });
   });
+  var motion = lyricMotion(Math.max(idx, 0));
   applyLyricLineStyles(idx);
-  cascadeLyricLines(lines, idx, prev);
+  cascadeLyricLines(lines, idx, prev, motion);
   scheduleWordFill();
   startWordLoop();
-  if (scroller && idx >= 0 && lines[idx] && state.playing && state.settings.lyricsFollow
-      && !lyrBrowsing && Date.now() > lyrFollowPausedUntil
-      && (p > 0.9 && (q > 0.2 || isDesktop()))){
-    followScroll(scroller, lines[idx], false);
+  if (scroller && idx >= 0 && lines[idx] && lyricFollowAllowed()){
+    followScroll(scroller, lines[idx], false, idx);
   }
 }
 function setTab(tab){ state.tab = tab; lastLyric = -2; lastWordKey = ""; cancelWordFill(); renderTabPanel(); }
@@ -6810,6 +7597,11 @@ function setSPx(px){
 }
 function measurePlayer(){
   var sheet = $("#playerSheet"), nav = $("#bottomNav");
+  /* Hidden sheet (body.no-track, display:none): offsetHeight is 0, and
+     measuring anyway poisons travel to its 200px floor and leaves
+     artGeom at defaults. Keep the last good geometry; setTrack
+     re-measures synchronously on first show. */
+  if (!sheet.offsetHeight || !sheet.offsetWidth) return;
   navStrip = isDesktop() ? 0 : nav.offsetHeight;
   travel = Math.max(200, sheet.offsetHeight - (68 + navStrip));
   var prevS = Math.min(s, maxS());
@@ -7509,7 +8301,7 @@ function springQueueRowBack(rowEl){
 function removeQueueAt(at){
   if (at < 0 || at >= state.queue.length) return;
   var id = state.queue[at], wasCurrent = id === state.currentId;
-  state.queue.splice(at, 1); delete state.autoplayIds[id];
+  state.queue.splice(at, 1); delete state.autoplayIds[id]; delete state.manualQueueIds[id];
   if (at < state.qIndex) state.qIndex--;
   if (wasCurrent){
     if (state.queue.length){
@@ -7606,7 +8398,7 @@ function removeQueueAt(at){
   }
   panel.addEventListener("pointerdown", function(e){
     var grip = e.target.closest("[data-queue-grip]");
-    if (!grip || state.queueFilter) return;
+    if (!grip) return;
     var row = grip.closest("[data-track-row]");
     if (!row) return;
     e.preventDefault();
@@ -7653,7 +8445,6 @@ function removeQueueAt(at){
   panel.addEventListener("keydown", function(e){
     var grip = e.target.closest ? e.target.closest("[data-queue-grip]") : null;
     if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-    if (state.queueFilter) return;
     e.preventDefault();
     var list = rows(), row = grip.closest("[data-track-row]");
     var idx = list.indexOf(row), to = idx + (e.key === "ArrowDown" ? 1 : -1);
@@ -7847,7 +8638,8 @@ function openOptions(id, mode){
       + '<button class="opt-row" data-opt="radio">'+ICONS.radio+'<span>Start radio</span></button>'
       + '<button class="opt-row" data-opt="artist">'+ICONS.user+'<span>Go to artist</span></button>'
       + '<button class="opt-row" data-opt="album">'+ICONS.disc+'<span>Go to album</span></button>'
-      + '<button class="opt-row" data-opt="share">'+ICONS.share+'<span>Share</span></button>'
+      + '<button class="opt-row" data-opt="share-svara">'+ICONS.share+'<span>Share Svara link</span></button>'
+      + '<button class="opt-row" data-opt="share-source">'+ICONS.share+'<span>Share JioSaavn link</span></button>'
       + '<button class="opt-row" data-opt="download">'+ICONS.download+'<span>'
       + (state.downloads[t.id] ? 'Downloaded · tap to delete' : 'Download') + '</span></button>'
       + (inQueue ? '<button class="opt-row danger" data-opt="remove-queue">'+ICONS.trash+'<span>Remove from queue</span></button>' : '');
@@ -7884,17 +8676,49 @@ function closeOptions(velPxPerSec){
     optClosing = false;
   }, (typeof velPxPerSec === "number" && isFinite(velPxPerSec)) ? velPxPerSec : 0);
 }
-function shareText(text){
-  if (navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+function shareText(text, url){
+  if (navigator.share){
+    var payload = url ? {title:text, text:text, url:url} : {text:text};
+    navigator.share(payload).catch(function(){}); return;
+  }
+  var full = url ? text + " — " + url : text;
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(
+    navigator.clipboard.writeText(full).then(
       function(){ toast("Copied to clipboard"); },
-      function(){ toast(text); });
-  } else toast(text);
+      function(){ toast(full); });
+  } else toast(full);
 }
-function shareTrack(t){
+/* Canonical deployed home (GitHub port); ?song=<JioSaavn id> is
+   resolved on load by openDeepLink below. */
+var SVARA_HOME = "https://reold.github.io/svara/";
+function svaraDeepLink(t){
+  return t && t.rawId ? SVARA_HOME + "?song=" + encodeURIComponent(t.rawId) : "";
+}
+function shareTrack(t){ /* player Share pill: the Svara deep link */
   if (!t || !t.id){ toast("Pick a song first"); return; }
-  shareText(t.title + " · " + t.artist + (t.perma ? " — " + t.perma : ""));
+  shareText(t.title + " · " + t.artist, svaraDeepLink(t));
+}
+function shareSourceTrack(t){
+  if (!t || !t.id){ toast("Pick a song first"); return; }
+  if (!t.perma){ toast("No JioSaavn link for this song"); return; }
+  shareText(t.title + " · " + t.artist, t.perma);
+}
+function openDeepLink(){
+  var m = /[?&#]song=([^&#]+)/.exec(window.location.search + window.location.hash);
+  if (!m) return;
+  var rawId;
+  try { rawId = decodeURIComponent(m[1]); } catch(e){ return; }
+  if (!/^[A-Za-z0-9_-]+$/.test(rawId)) return;
+  jsCall("?_format=json&_marker=0&api_version=4&ctx=web6dot0&__call=song.getDetails&pids="
+      + encodeURIComponent(rawId))
+    .then(function(data){
+      var raw = data && data.songs && data.songs[0];
+      var t = raw && registerReal(raw);
+      if (!t){ toast("Couldn't open that song link"); return; }
+      playQueue([t.id], 0, "Queue");
+      expandPlayer();
+    })
+    .catch(function(){ toast("Couldn't open that song link"); });
 }
 function setLiked(t, on){
   t.liked = !!on;
@@ -7990,25 +8814,30 @@ $("#optionsBody").addEventListener("click", function(e){
     if (at !== -1 && at !== state.qIndex){ state.queue.splice(at,1); if (at < state.qIndex) state.qIndex--; }
     state.queue.splice(state.qIndex+1, 0, optionsTrackId);
     delete state.autoplayIds[optionsTrackId];
+    state.manualQueueIds[optionsTrackId] = 1;
     toast("Playing next: " + t.title); renderTabPanel(); syncNextButtons(); closeOptions();
   } else if (act === "add-queue" && !state.currentId){
     state.queue = [optionsTrackId]; state.queueSource = "Queue"; state.qIndex = 0;
     setTrack(optionsTrackId, false);
     toast("Added to queue"); renderTabPanel(); syncNextButtons(); closeOptions();
   } else if (act === "add-queue"){
-    state.queue.push(optionsTrackId); toast("Added to queue"); renderTabPanel(); syncNextButtons(); closeOptions();
+    state.queue.push(optionsTrackId);
+    delete state.autoplayIds[optionsTrackId];
+    state.manualQueueIds[optionsTrackId] = 1;
+    toast("Added to queue"); renderTabPanel(); syncNextButtons(); closeOptions();
   } else if (act === "save"){ openOptions(optionsTrackId, "playlists"); }
   else if (act === "like"){ toggleLike(optionsTrackId); closeOptions(); }
   else if (act === "dislike"){ var did = optionsTrackId; closeOptions(); toggleDislike(did); }
   else if (act === "radio"){ closeOptions(); startRadio(t); }
   else if (act === "artist"){ goToArtist(t); }
   else if (act === "album"){ goToAlbum(t); }
-  else if (act === "share"){ shareTrack(t); closeOptions(); }
+  else if (act === "share-svara"){ shareTrack(t); closeOptions(); }
+  else if (act === "share-source"){ shareSourceTrack(t); closeOptions(); }
   else if (act === "download"){ closeOptions();
     if (state.downloads[t.id]) deleteDownload(t); else downloadTrack(t); }
   else if (act === "remove-queue"){
     var i = state.queue.indexOf(optionsTrackId);
-    if (i !== -1){ state.queue.splice(i,1); delete state.autoplayIds[optionsTrackId]; if (i < state.qIndex) state.qIndex--; }
+    if (i !== -1){ state.queue.splice(i,1); delete state.autoplayIds[optionsTrackId]; delete state.manualQueueIds[optionsTrackId]; if (i < state.qIndex) state.qIndex--; }
     toast("Removed from queue"); renderTabPanel(); syncNextButtons(); closeOptions();
   }
 });
@@ -8109,11 +8938,7 @@ document.addEventListener("click", function(e){
   if (e.target.closest("[data-autoplay-toggle]")){
     setAutoplay(!state.settings.autoplay); return; }
   var qchip = e.target.closest("[data-queue-filter]");
-  if (qchip){
-    var nextQf = qchip.dataset.queueFilter;
-    state.queueFilter = state.queueFilter === nextQf ? "" : nextQf;
-    if (state.queueFilter === "romance"){ romanceError = false; ensureRomanceIds(); }
-    renderTabPanel(); return; }
+  if (qchip){ regenerateQueue(qchip.dataset.queueFilter); return; }
   if (e.target.closest("[data-save-queue]")){
     if (!state.queue.length){ toast("Queue is empty"); return; }
     var dup = USER_PLAYLISTS.some(function(pl){
@@ -8170,9 +8995,6 @@ document.addEventListener("click", function(e){
   if (opt){ openOptions(normId(opt.dataset.options)); return; }
   if (e.target.closest("[data-related-retry]")){
     state.relatedFor = null; state.relatedError = false; state.relatedLoaded = false; renderTabPanel(); return; }
-  var gripEl = e.target.closest("[data-queue-grip]");
-  if (gripEl && state.queueFilter){
-    toast("Turn off the filter to reorder the queue"); return; }
   var shelf = e.target.closest("[data-play-shelf]");
   if (shelf){
     var ctx = queueForKey(shelf.dataset.playShelf);
@@ -8435,8 +9257,16 @@ document.addEventListener("dragstart", function(e){
   });
 });
 
-/* ---------------- sleep timer ---------------- */
-var sleepEndsAt = 0, sleepEndOfTrack = false;
+/* ---------------- sleep timer ----------------
+   Redundant enforcement, because any single point can be throttled or
+   missed: a deadline timeout armed in setSleep, the 250ms progress
+   interval, audio timeupdate, playback (re)starting, auto-advance,
+   track/video ended, YouTube infoDelivery, and visibility/focus/
+   pageshow return. tickSleepTimer is idempotent (it clears the
+   deadline as it fires) and returns true only when it fired, so
+   callers that were about to start the next track can stand down.
+   Timed expiry pauses the video too, not just the parked audio. */
+var sleepEndsAt = 0, sleepEndOfTrack = false, sleepTimerHandle = null;
 function sleepStatusText(){
   if (sleepEndOfTrack) return "Stops at end of track";
   if (!sleepEndsAt) return "Off";
@@ -8445,13 +9275,31 @@ function sleepStatusText(){
 }
 function paintSleep(){
   var lbl = $("#sleepLabel");
-  if (lbl) lbl.textContent = sleepEndOfTrack ? "End" : sleepEndsAt
+  var text = sleepEndOfTrack ? "End" : sleepEndsAt
     ? Math.max(1, Math.ceil((sleepEndsAt-Date.now())/60000)) + "m" : "Sleep";
-  var sub = $("#sleepSettingSub"); if (sub) sub.textContent = sleepStatusText();
+  if (lbl && lbl.textContent !== text) lbl.textContent = text;
+  var sub = $("#sleepSettingSub");
+  if (sub){ var st = sleepStatusText(); if (sub.textContent !== st) sub.textContent = st; }
+}
+function armSleepTimer(){
+  clearTimeout(sleepTimerHandle); sleepTimerHandle = null;
+  if (!sleepEndsAt) return;
+  sleepTimerHandle = setTimeout(function(){
+    sleepTimerHandle = null;
+    if (!tickSleepTimer()) armSleepTimer(); /* early wake: re-arm */
+  }, Math.max(0, sleepEndsAt - Date.now()));
+}
+function stopSleepEndOfTrack(){
+  sleepEndOfTrack = false; state.playing = false;
+  if (videoMode){ ytCommand("pauseVideo"); videoPlaying = false; }
+  syncPlayIcons(); syncPlayingUI(); paintSleep();
+  toast("Sleep timer · stopped");
+  addNotification("sleep", "Sleep timer", "Playback stopped at the end of the track.");
 }
 function setSleep(minutes){
   sleepEndOfTrack = minutes === "track";
   sleepEndsAt = typeof minutes === "number" && minutes > 0 ? Date.now() + minutes*60000 : 0;
+  armSleepTimer();
   paintSleep();
   toast(minutes === "track" ? "Sleep at end of track"
     : minutes ? "Sleep timer · " + minutes + " min" : "Sleep timer off");
@@ -8461,11 +9309,30 @@ function setSleep(minutes){
 }
 function tickSleepTimer(){
   if (sleepEndsAt && Date.now() >= sleepEndsAt){
-    sleepEndsAt = 0; audio.pause(); state.playing = false;
+    sleepEndsAt = 0;
+    clearTimeout(sleepTimerHandle); sleepTimerHandle = null;
+    audio.pause();
+    if (videoMode){ ytCommand("pauseVideo"); videoPlaying = false; }
+    state.playing = false;
     syncPlayIcons(); syncPlayingUI(); paintSleep(); toast("Sleep timer · paused");
     addNotification("sleep", "Sleep timer", "Playback paused.");
-  } else if (sleepEndsAt) paintSleep();
+    return true;
+  }
+  if (sleepEndsAt) paintSleep();
+  /* End-of-track backstop: if the ended event is ever missed, the
+     interval/timeupdate ticks still stop within a frame of the end.
+     Audio only -- a video's own ended message owns its (longer) end. */
+  if (sleepEndOfTrack && state.playing && !videoMode && audio.src
+      && isFinite(audio.duration) && audio.duration > 0
+      && (audio.ended || audio.currentTime >= audio.duration - 0.05)){
+    stopSleepEndOfTrack();
+    return true;
+  }
+  return false;
 }
+audio.addEventListener("timeupdate", function(){ tickSleepTimer(); });
+window.addEventListener("focus", function(){ tickSleepTimer(); });
+window.addEventListener("pageshow", function(){ tickSleepTimer(); });
 function openSleepSheet(){
   optionsTrackId = state.currentId;
   var opts = [[0,"Off"],[5,"5 minutes"],[10,"10 minutes"],[15,"15 minutes"],
@@ -8512,6 +9379,7 @@ var DISLIKED_IDS = {}; /* rawId -> 1, mirrors config disliked list */
 function snapshot(t){
   return {id:t.id, rawId:t.rawId||null, real:!!t.real, title:t.title, artist:t.artist,
     artist1:t.artist1||"", artistId:t.artistId||"", album:t.album, albumId:t.albumId||"",
+    language:t.language||"",
     dur:t.dur, img:t.img||"", imgSmall:t.imgSmall||"",
     enc:t.enc||"", perma:t.perma||"", h1:t.h1, h2:t.h2, mood:t.mood||"", genre:t.genre||"", plays:t.plays||""};
 }
@@ -8521,12 +9389,14 @@ function restoreSnapshot(snap){
     var ex = REAL[snap.id];
     if (!ex.artistId && snap.artistId) ex.artistId = snap.artistId;
     if (!ex.albumId && snap.albumId) ex.albumId = snap.albumId;
+    if (!ex.language && snap.language) ex.language = snap.language;
     if (!ex.enc && snap.enc) ex.enc = snap.enc;
     if (!ex.perma && snap.perma) ex.perma = snap.perma;
     return ex;
   }
   var t = {id:snap.id, rawId:snap.rawId, real:true, title:snap.title, artist:snap.artist,
     artist1:snap.artist1, artistId:snap.artistId||"", album:snap.album, albumId:snap.albumId||"",
+    language:snap.language||"",
     dur:snap.dur, img:saavnImg(snap.img||"",500), imgSmall:saavnImg(snap.imgSmall||snap.img||"",150),
     enc:snap.enc, perma:snap.perma, disliked:!!DISLIKED_IDS[snap.rawId],
     liked:!DISLIKED_IDS[snap.rawId] && !!LIKED_IDS[snap.rawId],
@@ -8808,7 +9678,7 @@ function importConfigFile(file){
 
 function recordHistory(t){
   state.history = [{id:t.id, at:Date.now(), title:t.title, artist:t.artist, artist1:t.artist1||"",
-      artistId:t.artistId||"", album:t.album, albumId:t.albumId||"",
+      artistId:t.artistId||"", album:t.album, albumId:t.albumId||"", language:t.language||"",
       dur:t.dur, img:t.img||"", imgSmall:t.imgSmall||"", enc:t.enc||"",
       perma:t.perma||"", rawId:t.rawId||null, real:!!t.real, h1:t.h1, h2:t.h2}]
     .concat(state.history.filter(function(h){ return h.id !== t.id; })).slice(0,50);
@@ -9174,12 +10044,12 @@ function watchRegistration(reg){
 function registerServiceWorker(){
   if (!("serviceWorker" in navigator)) return;
   if (!window.isSecureContext) return;
-  /* Root sw.js first (GitHub deployment); data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgSW4gdGhlIHN0YXRpYyBwcmV2aWV3IHRoaXMgZmlsZSBsaXZlcyB1bmRlciBhc3NldHMvLCBzbyBpdHMgc2NvcGUgaXMKICAgYXNzZXRzLyBhbmQgaXQgY2Fubm90IGNvbnRyb2wgdGhlIHBhZ2U7IHRoZSBHaXRIdWIgU3ZlbHRlIHBvcnQgbXVzdAogICBzaGlwIGl0IChvciBXb3JrYm94J3MgZ2VuZXJhdGVkIHN3LmpzKSBhdCB0aGUgYXBwIHJvb3QuICovCiJ1c2Ugc3RyaWN0IjsKdmFyIFZFUlNJT04gPSAic3ZhcmEtdjIxIjsKdmFyIFNIRUxMX0NBQ0hFID0gVkVSU0lPTiArICItc2hlbGwiOwp2YXIgSU1BR0VfQ0FDSEUgPSBWRVJTSU9OICsgIi1pbWFnZXMiOwp2YXIgQVBJX0NBQ0hFID0gVkVSU0lPTiArICItYXBpIjsKdmFyIFNIRUxMID0gWyIuLi8iLCAiLi4vaW5kZXguaHRtbCIsICJtYW5pZmVzdC53ZWJtYW5pZmVzdCIsICJpY29ucy9zdmFyYS5zdmciLCAiaWNvbnMvMTgwLnBuZyIsICJpY29ucy8xOTIucG5nIiwgImljb25zLzUxMi5wbmciXTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIC8qIE5vIHNraXBXYWl0aW5nOiBhbiB1cGRhdGUgd2FpdHMgdW50aWwgdGhlIHVzZXIgYWNjZXB0cyBpdCBpbiB0aGUKICAgICBwYWdlLCBzbyBwbGF5YmFjayBpcyBuZXZlciBpbnRlcnJ1cHRlZCBieSBhIHJlbG9hZC4gKi8KICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMub3BlbihTSEVMTF9DQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZChuZXcgVVJMKHVybCwgc2VsZi5sb2NhdGlvbi5ocmVmKS5ocmVmKS5jYXRjaChmdW5jdGlvbiAoKSB7fSk7CiAgICAgIH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChrZXlzKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChrZXlzCiAgICAgICAgLmZpbHRlcihmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBrZXkuaW5kZXhPZihWRVJTSU9OKSAhPT0gMDsgfSkKICAgICAgICAubWFwKGZ1bmN0aW9uIChrZXkpIHsgcmV0dXJuIGNhY2hlcy5kZWxldGUoa2V5KTsgfSkpOwogICAgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGlmIChldmVudC5kYXRhICYmIGV2ZW50LmRhdGEudHlwZSA9PT0gIlNLSVBfV0FJVElORyIpIHNlbGYuc2tpcFdhaXRpbmcoKTsKfSk7CgpmdW5jdGlvbiBzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgY2FjaGVOYW1lKSB7CiAgcmV0dXJuIGNhY2hlcy5vcGVuKGNhY2hlTmFtZSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgIHJldHVybiBjYWNoZS5tYXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChoaXQpIHsKICAgICAgdmFyIG5ldHdvcmsgPSBmZXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIChyZXMub2sgfHwgcmVzLnR5cGUgPT09ICJvcGFxdWUiKSkgY2FjaGUucHV0KGV2ZW50LnJlcXVlc3QsIHJlcy5jbG9uZSgpKTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IG5ldHdvcms7CiAgICB9KTsKICB9KTsKfQoKLyogUmFuZ2UgcmVxdWVzdHMgYWdhaW5zdCBhIGNhY2hlZCBmdWxsIHJlc3BvbnNlOiBDYWNoZSBBUEkgY2Fubm90IHN0b3JlCiAgIDIwNnMgYW5kIGNhY2hlLm1hdGNoIGRvZXMgbm90IHNsaWNlLCBidXQgU2FmYXJpIHJlcXVpcmVzIFJhbmdlIGZvcgogICBhdWRpbyBzZWVrIOKAlCBzbGljZSB0aGUgY2FjaGVkIGJsb2IgYW5kIGFuc3dlciAyMDYgb3Vyc2VsdmVzLiAqLwpmdW5jdGlvbiByYW5nZVJlc3BvbnNlKGV2ZW50KSB7CiAgcmV0dXJuIGNhY2hlcy5tYXRjaChldmVudC5yZXF1ZXN0LCB7aWdub3JlU2VhcmNoOiB0cnVlfSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICBpZiAoIWhpdCkgcmV0dXJuIGZldGNoKGV2ZW50LnJlcXVlc3QpOwogICAgcmV0dXJuIGhpdC5ibG9iKCkudGhlbihmdW5jdGlvbiAoYmxvYikgewogICAgICB2YXIgbSA9IC9ieXRlcz0oXGQqKS0oXGQqKS8uZXhlYyhldmVudC5yZXF1ZXN0LmhlYWRlcnMuZ2V0KCJyYW5nZSIpIHx8ICIiKTsKICAgICAgaWYgKCFtKSByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2IsIHtzdGF0dXM6IDIwMCwKICAgICAgICBoZWFkZXJzOiB7IkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlfX0pOwogICAgICB2YXIgc3RhcnQgPSBtWzFdID8gK21bMV0gOiBNYXRoLm1heCgwLCBibG9iLnNpemUgLSAoK21bMl0gfHwgMCkpOwogICAgICB2YXIgZW5kID0gbVsxXSAmJiBtWzJdID8gTWF0aC5taW4oK21bMl0sIGJsb2Iuc2l6ZSAtIDEpIDogYmxvYi5zaXplIC0gMTsKICAgICAgaWYgKHN0YXJ0ID4gZW5kKSByZXR1cm4gbmV3IFJlc3BvbnNlKG51bGwsIHtzdGF0dXM6IDQxNiwKICAgICAgICBoZWFkZXJzOiB7IkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgKi8iICsgYmxvYi5zaXplfX0pOwogICAgICByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2Iuc2xpY2Uoc3RhcnQsIGVuZCArIDEpLCB7c3RhdHVzOiAyMDYsIGhlYWRlcnM6IHsKICAgICAgICAiQ29udGVudC1SYW5nZSI6ICJieXRlcyAiICsgc3RhcnQgKyAiLSIgKyBlbmQgKyAiLyIgKyBibG9iLnNpemUsCiAgICAgICAgIkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlIHx8ICJhdWRpby9tcDQiLAogICAgICAgICJDb250ZW50LUxlbmd0aCI6IFN0cmluZyhlbmQgLSBzdGFydCArIDEpfX0pOwogICAgfSk7CiAgfSk7Cn0KCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZXZlbnQpIHsKICB2YXIgcmVxID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gIkdFVCIpIHJldHVybjsgLyogQVBJIHByb3h5IFBPU1RzIHBhc3MgdGhyb3VnaCAqLwogIHZhciB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOwoKICAvKiBBdWRpbzogc2VydmUgY2FjaGVkIGRvd25sb2FkcyB3aXRoIFJhbmdlIHNsaWNpbmc7IHVuY2FjaGVkIHN0cmVhbXMKICAgICBwYXNzIHRocm91Z2ggdG8gbmV0d29yayAobmV2ZXIgY2FjaGUgcGFydGlhbC9zdHJlYW1lZCBib2RpZXMpLiAqLwogIGlmIChyZXEuaGVhZGVycy5oYXMoInJhbmdlIikpIHsgZXZlbnQucmVzcG9uZFdpdGgocmFuZ2VSZXNwb25zZShldmVudCkpOyByZXR1cm47IH0KICBpZiAoL1wuKD86bTRhfG1wM3xtcDR8YWFjfG9nZ3xvcHVzKSQvaS50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgLyogTmF2aWdhdGlvbnM6IG5ldHdvcmstZmlyc3QsIG9mZmxpbmUgZmFsbGJhY2sgdG8gdGhlIGNhY2hlZCBzaGVsbC4gKi8KICBpZiAocmVxLm1vZGUgPT09ICJuYXZpZ2F0ZSIpIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7IGNhY2hlLnB1dCgiLi4vIiwgY29weSk7IH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uLyIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikKICAgICAgICAgIC50aGVuKGZ1bmN0aW9uIChoaXQpIHsgcmV0dXJuIGhpdCB8fCBjYWNoZXMubWF0Y2gobmV3IFVSTCgiLi4vaW5kZXguaHRtbCIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZik7IH0pOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFydHdvcms6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUgKFN2YXJhIG1haW46IE5ldHdvcmtGaXJzdCBpbWFnZXMpLiAqLwogIGlmIChyZXEuZGVzdGluYXRpb24gPT09ICJpbWFnZSIgfHwgL1wuKD86cG5nfGpwZT9nfHdlYnB8c3ZnfGljbykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgSU1BR0VfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFQSSBHRVRzIChKaW9TYWF2biBwcm94eSwgTFJDTElCKTogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKHN0YWxlV2hpbGVSZXZhbGlkYXRlKGV2ZW50LCBBUElfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIFNhbWUtb3JpZ2luIHNoZWxsIGFzc2V0czogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgU0hFTExfQ0FDSEUpKTsKfSk7CgovKiBQdXNoOiBldmVyeSBwdXNoIG11c3Qgc2hvdyBhIHZpc2libGUgbm90aWZpY2F0aW9uIChpT1MgcmV2b2tlcyBzaWxlbnQKICAgc3Vic2NyaXB0aW9ucykuIE5vIHB1c2ggc2VydmVyL1ZBUElEIGtleSBleGlzdHMgaW4gdGhpcyBwcmV2aWV3IHlldDsKICAgdGhlc2UgaGFuZGxlcnMgYXJlIHRoZSBjbGllbnQgaGFsZiBmb3Igd2hlbiBvbmUgZG9lcy4gKi8Kc2VsZi5hZGRFdmVudExpc3RlbmVyKCJwdXNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIGRhdGEgPSB7fTsKICB0cnkgeyBkYXRhID0gZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEuanNvbigpIDoge307IH0gY2F0Y2ggKGUpIHsKICAgIGRhdGEgPSB7Ym9keTogZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEudGV4dCgpIDogIiJ9OwogIH0KICBldmVudC53YWl0VW50aWwoc2VsZi5yZWdpc3RyYXRpb24uc2hvd05vdGlmaWNhdGlvbigKICAgIGRhdGEudGl0bGUgfHwgIlN2YXJhIiwgewogICAgICBib2R5OiBkYXRhLmJvZHkgfHwgIiIsCiAgICAgIGljb246ICJpY29ucy8xOTIucG5nIiwKICAgICAgYmFkZ2U6ICJpY29ucy8xOTIucG5nIiwKICAgICAgdGFnOiBkYXRhLnRhZyB8fCAic3ZhcmEiLAogICAgICBkYXRhOiB7dXJsOiBkYXRhLnVybCB8fCAiLi4vIn0KICAgIH0pKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibm90aWZpY2F0aW9uY2xpY2siLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC5ub3RpZmljYXRpb24uY2xvc2UoKTsKICB2YXIgdGFyZ2V0ID0gbmV3IFVSTCgoZXZlbnQubm90aWZpY2F0aW9uLmRhdGEgfHwge30pLnVybCB8fCAiLi4vIiwKICAgIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZjsKICBldmVudC53YWl0VW50aWwoY2xpZW50cy5tYXRjaEFsbCh7dHlwZTogIndpbmRvdyIsIGluY2x1ZGVVbmNvbnRyb2xsZWQ6IHRydWV9KQogICAgLnRoZW4oZnVuY3Rpb24gKGxpc3QpIHsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBsaXN0Lmxlbmd0aDsgaSsrKQogICAgICAgIGlmICgiZm9jdXMiIGluIGxpc3RbaV0pIHJldHVybiBsaXN0W2ldLmZvY3VzKCk7CiAgICAgIHJldHVybiBjbGllbnRzLm9wZW5XaW5kb3codGFyZ2V0KTsKICAgIH0pKTsKfSk7Cg== fallback is
+  /* Root sw.js first (GitHub deployment); data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgSW4gdGhlIHN0YXRpYyBwcmV2aWV3IHRoaXMgZmlsZSBsaXZlcyB1bmRlciBhc3NldHMvLCBzbyBpdHMgc2NvcGUgaXMKICAgYXNzZXRzLyBhbmQgaXQgY2Fubm90IGNvbnRyb2wgdGhlIHBhZ2U7IHRoZSBHaXRIdWIgU3ZlbHRlIHBvcnQgbXVzdAogICBzaGlwIGl0IChvciBXb3JrYm94J3MgZ2VuZXJhdGVkIHN3LmpzKSBhdCB0aGUgYXBwIHJvb3QuICovCiJ1c2Ugc3RyaWN0IjsKdmFyIFZFUlNJT04gPSAic3ZhcmEtdjIyIjsKdmFyIFNIRUxMX0NBQ0hFID0gVkVSU0lPTiArICItc2hlbGwiOwp2YXIgSU1BR0VfQ0FDSEUgPSBWRVJTSU9OICsgIi1pbWFnZXMiOwp2YXIgQVBJX0NBQ0hFID0gVkVSU0lPTiArICItYXBpIjsKdmFyIFNIRUxMID0gWyIuLi8iLCAiLi4vaW5kZXguaHRtbCIsICJtYW5pZmVzdC53ZWJtYW5pZmVzdCIsICJpY29ucy9zdmFyYS5zdmciLCAiaWNvbnMvMTgwLnBuZyIsICJpY29ucy8xOTIucG5nIiwgImljb25zLzUxMi5wbmciXTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIC8qIE5vIHNraXBXYWl0aW5nOiBhbiB1cGRhdGUgd2FpdHMgdW50aWwgdGhlIHVzZXIgYWNjZXB0cyBpdCBpbiB0aGUKICAgICBwYWdlLCBzbyBwbGF5YmFjayBpcyBuZXZlciBpbnRlcnJ1cHRlZCBieSBhIHJlbG9hZC4gKi8KICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMub3BlbihTSEVMTF9DQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZChuZXcgVVJMKHVybCwgc2VsZi5sb2NhdGlvbi5ocmVmKS5ocmVmKS5jYXRjaChmdW5jdGlvbiAoKSB7fSk7CiAgICAgIH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChrZXlzKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChrZXlzCiAgICAgICAgLmZpbHRlcihmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBrZXkuaW5kZXhPZihWRVJTSU9OKSAhPT0gMDsgfSkKICAgICAgICAubWFwKGZ1bmN0aW9uIChrZXkpIHsgcmV0dXJuIGNhY2hlcy5kZWxldGUoa2V5KTsgfSkpOwogICAgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGlmIChldmVudC5kYXRhICYmIGV2ZW50LmRhdGEudHlwZSA9PT0gIlNLSVBfV0FJVElORyIpIHNlbGYuc2tpcFdhaXRpbmcoKTsKfSk7CgpmdW5jdGlvbiBzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgY2FjaGVOYW1lKSB7CiAgcmV0dXJuIGNhY2hlcy5vcGVuKGNhY2hlTmFtZSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgIHJldHVybiBjYWNoZS5tYXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChoaXQpIHsKICAgICAgdmFyIG5ldHdvcmsgPSBmZXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIChyZXMub2sgfHwgcmVzLnR5cGUgPT09ICJvcGFxdWUiKSkgY2FjaGUucHV0KGV2ZW50LnJlcXVlc3QsIHJlcy5jbG9uZSgpKTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IG5ldHdvcms7CiAgICB9KTsKICB9KTsKfQoKLyogUmFuZ2UgcmVxdWVzdHMgYWdhaW5zdCBhIGNhY2hlZCBmdWxsIHJlc3BvbnNlOiBDYWNoZSBBUEkgY2Fubm90IHN0b3JlCiAgIDIwNnMgYW5kIGNhY2hlLm1hdGNoIGRvZXMgbm90IHNsaWNlLCBidXQgU2FmYXJpIHJlcXVpcmVzIFJhbmdlIGZvcgogICBhdWRpbyBzZWVrIOKAlCBzbGljZSB0aGUgY2FjaGVkIGJsb2IgYW5kIGFuc3dlciAyMDYgb3Vyc2VsdmVzLiAqLwpmdW5jdGlvbiByYW5nZVJlc3BvbnNlKGV2ZW50KSB7CiAgcmV0dXJuIGNhY2hlcy5tYXRjaChldmVudC5yZXF1ZXN0LCB7aWdub3JlU2VhcmNoOiB0cnVlfSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICBpZiAoIWhpdCkgcmV0dXJuIGZldGNoKGV2ZW50LnJlcXVlc3QpOwogICAgcmV0dXJuIGhpdC5ibG9iKCkudGhlbihmdW5jdGlvbiAoYmxvYikgewogICAgICB2YXIgbSA9IC9ieXRlcz0oXGQqKS0oXGQqKS8uZXhlYyhldmVudC5yZXF1ZXN0LmhlYWRlcnMuZ2V0KCJyYW5nZSIpIHx8ICIiKTsKICAgICAgaWYgKCFtKSByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2IsIHtzdGF0dXM6IDIwMCwKICAgICAgICBoZWFkZXJzOiB7IkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlfX0pOwogICAgICB2YXIgc3RhcnQgPSBtWzFdID8gK21bMV0gOiBNYXRoLm1heCgwLCBibG9iLnNpemUgLSAoK21bMl0gfHwgMCkpOwogICAgICB2YXIgZW5kID0gbVsxXSAmJiBtWzJdID8gTWF0aC5taW4oK21bMl0sIGJsb2Iuc2l6ZSAtIDEpIDogYmxvYi5zaXplIC0gMTsKICAgICAgaWYgKHN0YXJ0ID4gZW5kKSByZXR1cm4gbmV3IFJlc3BvbnNlKG51bGwsIHtzdGF0dXM6IDQxNiwKICAgICAgICBoZWFkZXJzOiB7IkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgKi8iICsgYmxvYi5zaXplfX0pOwogICAgICByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2Iuc2xpY2Uoc3RhcnQsIGVuZCArIDEpLCB7c3RhdHVzOiAyMDYsIGhlYWRlcnM6IHsKICAgICAgICAiQ29udGVudC1SYW5nZSI6ICJieXRlcyAiICsgc3RhcnQgKyAiLSIgKyBlbmQgKyAiLyIgKyBibG9iLnNpemUsCiAgICAgICAgIkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlIHx8ICJhdWRpby9tcDQiLAogICAgICAgICJDb250ZW50LUxlbmd0aCI6IFN0cmluZyhlbmQgLSBzdGFydCArIDEpfX0pOwogICAgfSk7CiAgfSk7Cn0KCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZXZlbnQpIHsKICB2YXIgcmVxID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gIkdFVCIpIHJldHVybjsgLyogQVBJIHByb3h5IFBPU1RzIHBhc3MgdGhyb3VnaCAqLwogIHZhciB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOwoKICAvKiBBdWRpbzogc2VydmUgY2FjaGVkIGRvd25sb2FkcyB3aXRoIFJhbmdlIHNsaWNpbmc7IHVuY2FjaGVkIHN0cmVhbXMKICAgICBwYXNzIHRocm91Z2ggdG8gbmV0d29yayAobmV2ZXIgY2FjaGUgcGFydGlhbC9zdHJlYW1lZCBib2RpZXMpLiAqLwogIGlmIChyZXEuaGVhZGVycy5oYXMoInJhbmdlIikpIHsgZXZlbnQucmVzcG9uZFdpdGgocmFuZ2VSZXNwb25zZShldmVudCkpOyByZXR1cm47IH0KICBpZiAoL1wuKD86bTRhfG1wM3xtcDR8YWFjfG9nZ3xvcHVzKSQvaS50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgLyogTmF2aWdhdGlvbnM6IG5ldHdvcmstZmlyc3QsIG9mZmxpbmUgZmFsbGJhY2sgdG8gdGhlIGNhY2hlZCBzaGVsbC4gKi8KICBpZiAocmVxLm1vZGUgPT09ICJuYXZpZ2F0ZSIpIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7IGNhY2hlLnB1dCgiLi4vIiwgY29weSk7IH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uLyIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikKICAgICAgICAgIC50aGVuKGZ1bmN0aW9uIChoaXQpIHsgcmV0dXJuIGhpdCB8fCBjYWNoZXMubWF0Y2gobmV3IFVSTCgiLi4vaW5kZXguaHRtbCIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZik7IH0pOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFydHdvcms6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUgKFN2YXJhIG1haW46IE5ldHdvcmtGaXJzdCBpbWFnZXMpLiAqLwogIGlmIChyZXEuZGVzdGluYXRpb24gPT09ICJpbWFnZSIgfHwgL1wuKD86cG5nfGpwZT9nfHdlYnB8c3ZnfGljbykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgSU1BR0VfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFQSSBHRVRzIChKaW9TYWF2biBwcm94eSwgTFJDTElCKTogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKHN0YWxlV2hpbGVSZXZhbGlkYXRlKGV2ZW50LCBBUElfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIFNhbWUtb3JpZ2luIHNoZWxsIGFzc2V0czogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgU0hFTExfQ0FDSEUpKTsKfSk7CgovKiBQdXNoOiBldmVyeSBwdXNoIG11c3Qgc2hvdyBhIHZpc2libGUgbm90aWZpY2F0aW9uIChpT1MgcmV2b2tlcyBzaWxlbnQKICAgc3Vic2NyaXB0aW9ucykuIE5vIHB1c2ggc2VydmVyL1ZBUElEIGtleSBleGlzdHMgaW4gdGhpcyBwcmV2aWV3IHlldDsKICAgdGhlc2UgaGFuZGxlcnMgYXJlIHRoZSBjbGllbnQgaGFsZiBmb3Igd2hlbiBvbmUgZG9lcy4gKi8Kc2VsZi5hZGRFdmVudExpc3RlbmVyKCJwdXNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIGRhdGEgPSB7fTsKICB0cnkgeyBkYXRhID0gZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEuanNvbigpIDoge307IH0gY2F0Y2ggKGUpIHsKICAgIGRhdGEgPSB7Ym9keTogZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEudGV4dCgpIDogIiJ9OwogIH0KICBldmVudC53YWl0VW50aWwoc2VsZi5yZWdpc3RyYXRpb24uc2hvd05vdGlmaWNhdGlvbigKICAgIGRhdGEudGl0bGUgfHwgIlN2YXJhIiwgewogICAgICBib2R5OiBkYXRhLmJvZHkgfHwgIiIsCiAgICAgIGljb246ICJpY29ucy8xOTIucG5nIiwKICAgICAgYmFkZ2U6ICJpY29ucy8xOTIucG5nIiwKICAgICAgdGFnOiBkYXRhLnRhZyB8fCAic3ZhcmEiLAogICAgICBkYXRhOiB7dXJsOiBkYXRhLnVybCB8fCAiLi4vIn0KICAgIH0pKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibm90aWZpY2F0aW9uY2xpY2siLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC5ub3RpZmljYXRpb24uY2xvc2UoKTsKICB2YXIgdGFyZ2V0ID0gbmV3IFVSTCgoZXZlbnQubm90aWZpY2F0aW9uLmRhdGEgfHwge30pLnVybCB8fCAiLi4vIiwKICAgIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZjsKICBldmVudC53YWl0VW50aWwoY2xpZW50cy5tYXRjaEFsbCh7dHlwZTogIndpbmRvdyIsIGluY2x1ZGVVbmNvbnRyb2xsZWQ6IHRydWV9KQogICAgLnRoZW4oZnVuY3Rpb24gKGxpc3QpIHsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBsaXN0Lmxlbmd0aDsgaSsrKQogICAgICAgIGlmICgiZm9jdXMiIGluIGxpc3RbaV0pIHJldHVybiBsaXN0W2ldLmZvY3VzKCk7CiAgICAgIHJldHVybiBjbGllbnRzLm9wZW5XaW5kb3codGFyZ2V0KTsKICAgIH0pKTsKfSk7Cg== fallback is
      scope-limited in this preview and cannot control the page. */
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"})
     .then(watchRegistration)
     .catch(function(){
-      return navigator.serviceWorker.register("data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgSW4gdGhlIHN0YXRpYyBwcmV2aWV3IHRoaXMgZmlsZSBsaXZlcyB1bmRlciBhc3NldHMvLCBzbyBpdHMgc2NvcGUgaXMKICAgYXNzZXRzLyBhbmQgaXQgY2Fubm90IGNvbnRyb2wgdGhlIHBhZ2U7IHRoZSBHaXRIdWIgU3ZlbHRlIHBvcnQgbXVzdAogICBzaGlwIGl0IChvciBXb3JrYm94J3MgZ2VuZXJhdGVkIHN3LmpzKSBhdCB0aGUgYXBwIHJvb3QuICovCiJ1c2Ugc3RyaWN0IjsKdmFyIFZFUlNJT04gPSAic3ZhcmEtdjIxIjsKdmFyIFNIRUxMX0NBQ0hFID0gVkVSU0lPTiArICItc2hlbGwiOwp2YXIgSU1BR0VfQ0FDSEUgPSBWRVJTSU9OICsgIi1pbWFnZXMiOwp2YXIgQVBJX0NBQ0hFID0gVkVSU0lPTiArICItYXBpIjsKdmFyIFNIRUxMID0gWyIuLi8iLCAiLi4vaW5kZXguaHRtbCIsICJtYW5pZmVzdC53ZWJtYW5pZmVzdCIsICJpY29ucy9zdmFyYS5zdmciLCAiaWNvbnMvMTgwLnBuZyIsICJpY29ucy8xOTIucG5nIiwgImljb25zLzUxMi5wbmciXTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIC8qIE5vIHNraXBXYWl0aW5nOiBhbiB1cGRhdGUgd2FpdHMgdW50aWwgdGhlIHVzZXIgYWNjZXB0cyBpdCBpbiB0aGUKICAgICBwYWdlLCBzbyBwbGF5YmFjayBpcyBuZXZlciBpbnRlcnJ1cHRlZCBieSBhIHJlbG9hZC4gKi8KICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMub3BlbihTSEVMTF9DQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZChuZXcgVVJMKHVybCwgc2VsZi5sb2NhdGlvbi5ocmVmKS5ocmVmKS5jYXRjaChmdW5jdGlvbiAoKSB7fSk7CiAgICAgIH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChrZXlzKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChrZXlzCiAgICAgICAgLmZpbHRlcihmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBrZXkuaW5kZXhPZihWRVJTSU9OKSAhPT0gMDsgfSkKICAgICAgICAubWFwKGZ1bmN0aW9uIChrZXkpIHsgcmV0dXJuIGNhY2hlcy5kZWxldGUoa2V5KTsgfSkpOwogICAgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGlmIChldmVudC5kYXRhICYmIGV2ZW50LmRhdGEudHlwZSA9PT0gIlNLSVBfV0FJVElORyIpIHNlbGYuc2tpcFdhaXRpbmcoKTsKfSk7CgpmdW5jdGlvbiBzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgY2FjaGVOYW1lKSB7CiAgcmV0dXJuIGNhY2hlcy5vcGVuKGNhY2hlTmFtZSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgIHJldHVybiBjYWNoZS5tYXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChoaXQpIHsKICAgICAgdmFyIG5ldHdvcmsgPSBmZXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIChyZXMub2sgfHwgcmVzLnR5cGUgPT09ICJvcGFxdWUiKSkgY2FjaGUucHV0KGV2ZW50LnJlcXVlc3QsIHJlcy5jbG9uZSgpKTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IG5ldHdvcms7CiAgICB9KTsKICB9KTsKfQoKLyogUmFuZ2UgcmVxdWVzdHMgYWdhaW5zdCBhIGNhY2hlZCBmdWxsIHJlc3BvbnNlOiBDYWNoZSBBUEkgY2Fubm90IHN0b3JlCiAgIDIwNnMgYW5kIGNhY2hlLm1hdGNoIGRvZXMgbm90IHNsaWNlLCBidXQgU2FmYXJpIHJlcXVpcmVzIFJhbmdlIGZvcgogICBhdWRpbyBzZWVrIOKAlCBzbGljZSB0aGUgY2FjaGVkIGJsb2IgYW5kIGFuc3dlciAyMDYgb3Vyc2VsdmVzLiAqLwpmdW5jdGlvbiByYW5nZVJlc3BvbnNlKGV2ZW50KSB7CiAgcmV0dXJuIGNhY2hlcy5tYXRjaChldmVudC5yZXF1ZXN0LCB7aWdub3JlU2VhcmNoOiB0cnVlfSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICBpZiAoIWhpdCkgcmV0dXJuIGZldGNoKGV2ZW50LnJlcXVlc3QpOwogICAgcmV0dXJuIGhpdC5ibG9iKCkudGhlbihmdW5jdGlvbiAoYmxvYikgewogICAgICB2YXIgbSA9IC9ieXRlcz0oXGQqKS0oXGQqKS8uZXhlYyhldmVudC5yZXF1ZXN0LmhlYWRlcnMuZ2V0KCJyYW5nZSIpIHx8ICIiKTsKICAgICAgaWYgKCFtKSByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2IsIHtzdGF0dXM6IDIwMCwKICAgICAgICBoZWFkZXJzOiB7IkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlfX0pOwogICAgICB2YXIgc3RhcnQgPSBtWzFdID8gK21bMV0gOiBNYXRoLm1heCgwLCBibG9iLnNpemUgLSAoK21bMl0gfHwgMCkpOwogICAgICB2YXIgZW5kID0gbVsxXSAmJiBtWzJdID8gTWF0aC5taW4oK21bMl0sIGJsb2Iuc2l6ZSAtIDEpIDogYmxvYi5zaXplIC0gMTsKICAgICAgaWYgKHN0YXJ0ID4gZW5kKSByZXR1cm4gbmV3IFJlc3BvbnNlKG51bGwsIHtzdGF0dXM6IDQxNiwKICAgICAgICBoZWFkZXJzOiB7IkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgKi8iICsgYmxvYi5zaXplfX0pOwogICAgICByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2Iuc2xpY2Uoc3RhcnQsIGVuZCArIDEpLCB7c3RhdHVzOiAyMDYsIGhlYWRlcnM6IHsKICAgICAgICAiQ29udGVudC1SYW5nZSI6ICJieXRlcyAiICsgc3RhcnQgKyAiLSIgKyBlbmQgKyAiLyIgKyBibG9iLnNpemUsCiAgICAgICAgIkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlIHx8ICJhdWRpby9tcDQiLAogICAgICAgICJDb250ZW50LUxlbmd0aCI6IFN0cmluZyhlbmQgLSBzdGFydCArIDEpfX0pOwogICAgfSk7CiAgfSk7Cn0KCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZXZlbnQpIHsKICB2YXIgcmVxID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gIkdFVCIpIHJldHVybjsgLyogQVBJIHByb3h5IFBPU1RzIHBhc3MgdGhyb3VnaCAqLwogIHZhciB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOwoKICAvKiBBdWRpbzogc2VydmUgY2FjaGVkIGRvd25sb2FkcyB3aXRoIFJhbmdlIHNsaWNpbmc7IHVuY2FjaGVkIHN0cmVhbXMKICAgICBwYXNzIHRocm91Z2ggdG8gbmV0d29yayAobmV2ZXIgY2FjaGUgcGFydGlhbC9zdHJlYW1lZCBib2RpZXMpLiAqLwogIGlmIChyZXEuaGVhZGVycy5oYXMoInJhbmdlIikpIHsgZXZlbnQucmVzcG9uZFdpdGgocmFuZ2VSZXNwb25zZShldmVudCkpOyByZXR1cm47IH0KICBpZiAoL1wuKD86bTRhfG1wM3xtcDR8YWFjfG9nZ3xvcHVzKSQvaS50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgLyogTmF2aWdhdGlvbnM6IG5ldHdvcmstZmlyc3QsIG9mZmxpbmUgZmFsbGJhY2sgdG8gdGhlIGNhY2hlZCBzaGVsbC4gKi8KICBpZiAocmVxLm1vZGUgPT09ICJuYXZpZ2F0ZSIpIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7IGNhY2hlLnB1dCgiLi4vIiwgY29weSk7IH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uLyIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikKICAgICAgICAgIC50aGVuKGZ1bmN0aW9uIChoaXQpIHsgcmV0dXJuIGhpdCB8fCBjYWNoZXMubWF0Y2gobmV3IFVSTCgiLi4vaW5kZXguaHRtbCIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZik7IH0pOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFydHdvcms6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUgKFN2YXJhIG1haW46IE5ldHdvcmtGaXJzdCBpbWFnZXMpLiAqLwogIGlmIChyZXEuZGVzdGluYXRpb24gPT09ICJpbWFnZSIgfHwgL1wuKD86cG5nfGpwZT9nfHdlYnB8c3ZnfGljbykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgSU1BR0VfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFQSSBHRVRzIChKaW9TYWF2biBwcm94eSwgTFJDTElCKTogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKHN0YWxlV2hpbGVSZXZhbGlkYXRlKGV2ZW50LCBBUElfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIFNhbWUtb3JpZ2luIHNoZWxsIGFzc2V0czogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgU0hFTExfQ0FDSEUpKTsKfSk7CgovKiBQdXNoOiBldmVyeSBwdXNoIG11c3Qgc2hvdyBhIHZpc2libGUgbm90aWZpY2F0aW9uIChpT1MgcmV2b2tlcyBzaWxlbnQKICAgc3Vic2NyaXB0aW9ucykuIE5vIHB1c2ggc2VydmVyL1ZBUElEIGtleSBleGlzdHMgaW4gdGhpcyBwcmV2aWV3IHlldDsKICAgdGhlc2UgaGFuZGxlcnMgYXJlIHRoZSBjbGllbnQgaGFsZiBmb3Igd2hlbiBvbmUgZG9lcy4gKi8Kc2VsZi5hZGRFdmVudExpc3RlbmVyKCJwdXNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIGRhdGEgPSB7fTsKICB0cnkgeyBkYXRhID0gZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEuanNvbigpIDoge307IH0gY2F0Y2ggKGUpIHsKICAgIGRhdGEgPSB7Ym9keTogZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEudGV4dCgpIDogIiJ9OwogIH0KICBldmVudC53YWl0VW50aWwoc2VsZi5yZWdpc3RyYXRpb24uc2hvd05vdGlmaWNhdGlvbigKICAgIGRhdGEudGl0bGUgfHwgIlN2YXJhIiwgewogICAgICBib2R5OiBkYXRhLmJvZHkgfHwgIiIsCiAgICAgIGljb246ICJpY29ucy8xOTIucG5nIiwKICAgICAgYmFkZ2U6ICJpY29ucy8xOTIucG5nIiwKICAgICAgdGFnOiBkYXRhLnRhZyB8fCAic3ZhcmEiLAogICAgICBkYXRhOiB7dXJsOiBkYXRhLnVybCB8fCAiLi4vIn0KICAgIH0pKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibm90aWZpY2F0aW9uY2xpY2siLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC5ub3RpZmljYXRpb24uY2xvc2UoKTsKICB2YXIgdGFyZ2V0ID0gbmV3IFVSTCgoZXZlbnQubm90aWZpY2F0aW9uLmRhdGEgfHwge30pLnVybCB8fCAiLi4vIiwKICAgIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZjsKICBldmVudC53YWl0VW50aWwoY2xpZW50cy5tYXRjaEFsbCh7dHlwZTogIndpbmRvdyIsIGluY2x1ZGVVbmNvbnRyb2xsZWQ6IHRydWV9KQogICAgLnRoZW4oZnVuY3Rpb24gKGxpc3QpIHsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBsaXN0Lmxlbmd0aDsgaSsrKQogICAgICAgIGlmICgiZm9jdXMiIGluIGxpc3RbaV0pIHJldHVybiBsaXN0W2ldLmZvY3VzKCk7CiAgICAgIHJldHVybiBjbGllbnRzLm9wZW5XaW5kb3codGFyZ2V0KTsKICAgIH0pKTsKfSk7Cg==", {updateViaCache:"none"})
+      return navigator.serviceWorker.register("data:application/javascript;base64,LyogU3ZhcmEgc2VydmljZSB3b3JrZXIg4oCUIGFkYXB0ZWQgZnJvbSBTdmFyYSBtYWluJ3MgV29ya2JveCBzZXR1cAogICAodml0ZS1wbHVnaW4tcHdhIGdlbmVyYXRlU1csIHJlZ2lzdGVyVHlwZSAicHJvbXB0Iiwgc2tpcFdhaXRpbmc6ZmFsc2UsCiAgIGNsaWVudHNDbGFpbTpmYWxzZSwgY2xlYW51cE91dGRhdGVkQ2FjaGVzLCBOZXR3b3JrRmlyc3QgaW1hZ2VzKS4KICAgSW4gdGhlIHN0YXRpYyBwcmV2aWV3IHRoaXMgZmlsZSBsaXZlcyB1bmRlciBhc3NldHMvLCBzbyBpdHMgc2NvcGUgaXMKICAgYXNzZXRzLyBhbmQgaXQgY2Fubm90IGNvbnRyb2wgdGhlIHBhZ2U7IHRoZSBHaXRIdWIgU3ZlbHRlIHBvcnQgbXVzdAogICBzaGlwIGl0IChvciBXb3JrYm94J3MgZ2VuZXJhdGVkIHN3LmpzKSBhdCB0aGUgYXBwIHJvb3QuICovCiJ1c2Ugc3RyaWN0IjsKdmFyIFZFUlNJT04gPSAic3ZhcmEtdjIyIjsKdmFyIFNIRUxMX0NBQ0hFID0gVkVSU0lPTiArICItc2hlbGwiOwp2YXIgSU1BR0VfQ0FDSEUgPSBWRVJTSU9OICsgIi1pbWFnZXMiOwp2YXIgQVBJX0NBQ0hFID0gVkVSU0lPTiArICItYXBpIjsKdmFyIFNIRUxMID0gWyIuLi8iLCAiLi4vaW5kZXguaHRtbCIsICJtYW5pZmVzdC53ZWJtYW5pZmVzdCIsICJpY29ucy9zdmFyYS5zdmciLCAiaWNvbnMvMTgwLnBuZyIsICJpY29ucy8xOTIucG5nIiwgImljb25zLzUxMi5wbmciXTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIC8qIE5vIHNraXBXYWl0aW5nOiBhbiB1cGRhdGUgd2FpdHMgdW50aWwgdGhlIHVzZXIgYWNjZXB0cyBpdCBpbiB0aGUKICAgICBwYWdlLCBzbyBwbGF5YmFjayBpcyBuZXZlciBpbnRlcnJ1cHRlZCBieSBhIHJlbG9hZC4gKi8KICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMub3BlbihTSEVMTF9DQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZChuZXcgVVJMKHVybCwgc2VsZi5sb2NhdGlvbi5ocmVmKS5ocmVmKS5jYXRjaChmdW5jdGlvbiAoKSB7fSk7CiAgICAgIH0pKTsKICAgIH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChrZXlzKSB7CiAgICAgIHJldHVybiBQcm9taXNlLmFsbChrZXlzCiAgICAgICAgLmZpbHRlcihmdW5jdGlvbiAoa2V5KSB7IHJldHVybiBrZXkuaW5kZXhPZihWRVJTSU9OKSAhPT0gMDsgfSkKICAgICAgICAubWFwKGZ1bmN0aW9uIChrZXkpIHsgcmV0dXJuIGNhY2hlcy5kZWxldGUoa2V5KTsgfSkpOwogICAgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGlmIChldmVudC5kYXRhICYmIGV2ZW50LmRhdGEudHlwZSA9PT0gIlNLSVBfV0FJVElORyIpIHNlbGYuc2tpcFdhaXRpbmcoKTsKfSk7CgpmdW5jdGlvbiBzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgY2FjaGVOYW1lKSB7CiAgcmV0dXJuIGNhY2hlcy5vcGVuKGNhY2hlTmFtZSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgIHJldHVybiBjYWNoZS5tYXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChoaXQpIHsKICAgICAgdmFyIG5ldHdvcmsgPSBmZXRjaChldmVudC5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIChyZXMub2sgfHwgcmVzLnR5cGUgPT09ICJvcGFxdWUiKSkgY2FjaGUucHV0KGV2ZW50LnJlcXVlc3QsIHJlcy5jbG9uZSgpKTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IG5ldHdvcms7CiAgICB9KTsKICB9KTsKfQoKLyogUmFuZ2UgcmVxdWVzdHMgYWdhaW5zdCBhIGNhY2hlZCBmdWxsIHJlc3BvbnNlOiBDYWNoZSBBUEkgY2Fubm90IHN0b3JlCiAgIDIwNnMgYW5kIGNhY2hlLm1hdGNoIGRvZXMgbm90IHNsaWNlLCBidXQgU2FmYXJpIHJlcXVpcmVzIFJhbmdlIGZvcgogICBhdWRpbyBzZWVrIOKAlCBzbGljZSB0aGUgY2FjaGVkIGJsb2IgYW5kIGFuc3dlciAyMDYgb3Vyc2VsdmVzLiAqLwpmdW5jdGlvbiByYW5nZVJlc3BvbnNlKGV2ZW50KSB7CiAgcmV0dXJuIGNhY2hlcy5tYXRjaChldmVudC5yZXF1ZXN0LCB7aWdub3JlU2VhcmNoOiB0cnVlfSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICBpZiAoIWhpdCkgcmV0dXJuIGZldGNoKGV2ZW50LnJlcXVlc3QpOwogICAgcmV0dXJuIGhpdC5ibG9iKCkudGhlbihmdW5jdGlvbiAoYmxvYikgewogICAgICB2YXIgbSA9IC9ieXRlcz0oXGQqKS0oXGQqKS8uZXhlYyhldmVudC5yZXF1ZXN0LmhlYWRlcnMuZ2V0KCJyYW5nZSIpIHx8ICIiKTsKICAgICAgaWYgKCFtKSByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2IsIHtzdGF0dXM6IDIwMCwKICAgICAgICBoZWFkZXJzOiB7IkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlfX0pOwogICAgICB2YXIgc3RhcnQgPSBtWzFdID8gK21bMV0gOiBNYXRoLm1heCgwLCBibG9iLnNpemUgLSAoK21bMl0gfHwgMCkpOwogICAgICB2YXIgZW5kID0gbVsxXSAmJiBtWzJdID8gTWF0aC5taW4oK21bMl0sIGJsb2Iuc2l6ZSAtIDEpIDogYmxvYi5zaXplIC0gMTsKICAgICAgaWYgKHN0YXJ0ID4gZW5kKSByZXR1cm4gbmV3IFJlc3BvbnNlKG51bGwsIHtzdGF0dXM6IDQxNiwKICAgICAgICBoZWFkZXJzOiB7IkNvbnRlbnQtUmFuZ2UiOiAiYnl0ZXMgKi8iICsgYmxvYi5zaXplfX0pOwogICAgICByZXR1cm4gbmV3IFJlc3BvbnNlKGJsb2Iuc2xpY2Uoc3RhcnQsIGVuZCArIDEpLCB7c3RhdHVzOiAyMDYsIGhlYWRlcnM6IHsKICAgICAgICAiQ29udGVudC1SYW5nZSI6ICJieXRlcyAiICsgc3RhcnQgKyAiLSIgKyBlbmQgKyAiLyIgKyBibG9iLnNpemUsCiAgICAgICAgIkFjY2VwdC1SYW5nZXMiOiAiYnl0ZXMiLCAiQ29udGVudC1UeXBlIjogYmxvYi50eXBlIHx8ICJhdWRpby9tcDQiLAogICAgICAgICJDb250ZW50LUxlbmd0aCI6IFN0cmluZyhlbmQgLSBzdGFydCArIDEpfX0pOwogICAgfSk7CiAgfSk7Cn0KCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZXZlbnQpIHsKICB2YXIgcmVxID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gIkdFVCIpIHJldHVybjsgLyogQVBJIHByb3h5IFBPU1RzIHBhc3MgdGhyb3VnaCAqLwogIHZhciB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOwoKICAvKiBBdWRpbzogc2VydmUgY2FjaGVkIGRvd25sb2FkcyB3aXRoIFJhbmdlIHNsaWNpbmc7IHVuY2FjaGVkIHN0cmVhbXMKICAgICBwYXNzIHRocm91Z2ggdG8gbmV0d29yayAobmV2ZXIgY2FjaGUgcGFydGlhbC9zdHJlYW1lZCBib2RpZXMpLiAqLwogIGlmIChyZXEuaGVhZGVycy5oYXMoInJhbmdlIikpIHsgZXZlbnQucmVzcG9uZFdpdGgocmFuZ2VSZXNwb25zZShldmVudCkpOyByZXR1cm47IH0KICBpZiAoL1wuKD86bTRhfG1wM3xtcDR8YWFjfG9nZ3xvcHVzKSQvaS50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgLyogTmF2aWdhdGlvbnM6IG5ldHdvcmstZmlyc3QsIG9mZmxpbmUgZmFsbGJhY2sgdG8gdGhlIGNhY2hlZCBzaGVsbC4gKi8KICBpZiAocmVxLm1vZGUgPT09ICJuYXZpZ2F0ZSIpIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgY2FjaGVzLm9wZW4oU0hFTExfQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7IGNhY2hlLnB1dCgiLi4vIiwgY29weSk7IH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKG5ldyBVUkwoIi4uLyIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZikKICAgICAgICAgIC50aGVuKGZ1bmN0aW9uIChoaXQpIHsgcmV0dXJuIGhpdCB8fCBjYWNoZXMubWF0Y2gobmV3IFVSTCgiLi4vaW5kZXguaHRtbCIsIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZik7IH0pOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFydHdvcms6IHN0YWxlLXdoaWxlLXJldmFsaWRhdGUgKFN2YXJhIG1haW46IE5ldHdvcmtGaXJzdCBpbWFnZXMpLiAqLwogIGlmIChyZXEuZGVzdGluYXRpb24gPT09ICJpbWFnZSIgfHwgL1wuKD86cG5nfGpwZT9nfHdlYnB8c3ZnfGljbykkL2kudGVzdCh1cmwucGF0aG5hbWUpKSB7CiAgICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgSU1BR0VfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIEFQSSBHRVRzIChKaW9TYWF2biBwcm94eSwgTFJDTElCKTogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKHN0YWxlV2hpbGVSZXZhbGlkYXRlKGV2ZW50LCBBUElfQ0FDSEUpKTsKICAgIHJldHVybjsKICB9CgogIC8qIFNhbWUtb3JpZ2luIHNoZWxsIGFzc2V0czogc3RhbGUtd2hpbGUtcmV2YWxpZGF0ZS4gKi8KICBldmVudC5yZXNwb25kV2l0aChzdGFsZVdoaWxlUmV2YWxpZGF0ZShldmVudCwgU0hFTExfQ0FDSEUpKTsKfSk7CgovKiBQdXNoOiBldmVyeSBwdXNoIG11c3Qgc2hvdyBhIHZpc2libGUgbm90aWZpY2F0aW9uIChpT1MgcmV2b2tlcyBzaWxlbnQKICAgc3Vic2NyaXB0aW9ucykuIE5vIHB1c2ggc2VydmVyL1ZBUElEIGtleSBleGlzdHMgaW4gdGhpcyBwcmV2aWV3IHlldDsKICAgdGhlc2UgaGFuZGxlcnMgYXJlIHRoZSBjbGllbnQgaGFsZiBmb3Igd2hlbiBvbmUgZG9lcy4gKi8Kc2VsZi5hZGRFdmVudExpc3RlbmVyKCJwdXNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIGRhdGEgPSB7fTsKICB0cnkgeyBkYXRhID0gZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEuanNvbigpIDoge307IH0gY2F0Y2ggKGUpIHsKICAgIGRhdGEgPSB7Ym9keTogZXZlbnQuZGF0YSA/IGV2ZW50LmRhdGEudGV4dCgpIDogIiJ9OwogIH0KICBldmVudC53YWl0VW50aWwoc2VsZi5yZWdpc3RyYXRpb24uc2hvd05vdGlmaWNhdGlvbigKICAgIGRhdGEudGl0bGUgfHwgIlN2YXJhIiwgewogICAgICBib2R5OiBkYXRhLmJvZHkgfHwgIiIsCiAgICAgIGljb246ICJpY29ucy8xOTIucG5nIiwKICAgICAgYmFkZ2U6ICJpY29ucy8xOTIucG5nIiwKICAgICAgdGFnOiBkYXRhLnRhZyB8fCAic3ZhcmEiLAogICAgICBkYXRhOiB7dXJsOiBkYXRhLnVybCB8fCAiLi4vIn0KICAgIH0pKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigibm90aWZpY2F0aW9uY2xpY2siLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC5ub3RpZmljYXRpb24uY2xvc2UoKTsKICB2YXIgdGFyZ2V0ID0gbmV3IFVSTCgoZXZlbnQubm90aWZpY2F0aW9uLmRhdGEgfHwge30pLnVybCB8fCAiLi4vIiwKICAgIHNlbGYubG9jYXRpb24uaHJlZikuaHJlZjsKICBldmVudC53YWl0VW50aWwoY2xpZW50cy5tYXRjaEFsbCh7dHlwZTogIndpbmRvdyIsIGluY2x1ZGVVbmNvbnRyb2xsZWQ6IHRydWV9KQogICAgLnRoZW4oZnVuY3Rpb24gKGxpc3QpIHsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBsaXN0Lmxlbmd0aDsgaSsrKQogICAgICAgIGlmICgiZm9jdXMiIGluIGxpc3RbaV0pIHJldHVybiBsaXN0W2ldLmZvY3VzKCk7CiAgICAgIHJldHVybiBjbGllbnRzLm9wZW5XaW5kb3codGFyZ2V0KTsKICAgIH0pKTsKfSk7Cg==", {updateViaCache:"none"})
         .then(function(reg){
           watchRegistration(reg);
           console.info("Svara: SW scope limited to", reg.scope,
@@ -9212,6 +10082,7 @@ if (state.history.length && REAL[state.history[0].id]){
 updateProgressUI(); syncTransportToggles();
 reconcileOpfsConfig();
 loadHome();
+openDeepLink();
 measurePlayer(); setS(0);
 /* First installed launch: explain, then ask (see maybeShowNotifPrompt).
    Short delay lets the home screen paint first; no-op in a browser tab,
