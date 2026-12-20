@@ -110,7 +110,12 @@ export const usePlayer = {
   },
 
   playback: {
-    play: async (meta: MetaT, url: string, immediate: boolean = true) => {
+    play: async (
+      meta: MetaT,
+      url: string,
+      immediate: boolean = true,
+      autoplay: boolean = true,
+    ) => {
       if (PlayerInfo.init === false) {
         PlayerInfo.init = true;
         usePlayer.meta.init();
@@ -224,19 +229,25 @@ export const usePlayer = {
         if (P2PInfo.jam.active) {
           P2PInfo.jam.currentTrackIndex = PlayerInfo.qi;
           P2PInfo.jam.duration = PlayerInfo.dur;
-          P2PInfo.jam.playing = true;
-          p2pServices.playback.broadcastTrackChange(
-            PlayerInfo.queue[PlayerInfo.qi],
-            PlayerInfo.qi,
-            PlayerInfo.dur,
-          );
+          P2PInfo.jam.playing = autoplay;
+          if (autoplay) {
+            p2pServices.playback.broadcastTrackChange(
+              PlayerInfo.queue[PlayerInfo.qi],
+              PlayerInfo.qi,
+              PlayerInfo.dur,
+            );
+          }
         }
       };
 
-      // Enable progressive playback
-      PlayerInfo.audioElm
-        .play()
-        .catch((err) => console.error("Playback failed:", err));
+      // Enable progressive playback. A restored track (deep-link reload) must
+      // stay paused: browsers block unmuted autoplay without a gesture, and
+      // reload should never start audio on its own.
+      if (autoplay) {
+        PlayerInfo.audioElm
+          .play()
+          .catch((err) => console.error("Playback failed:", err));
+      }
       PlayerInfo.audioElm.currentTime = 0;
 
       // REMOVED: Periodic time broadcasting - now handled by heartbeat
@@ -263,7 +274,7 @@ export const usePlayer = {
         usePlayer.playback.next();
       };
 
-      usePlayer.info.playing = true;
+      usePlayer.info.playing = autoplay;
       usePlayer.meta.sync();
     },
 

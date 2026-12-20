@@ -39,6 +39,7 @@
     const open = $ViewInfo.sheets.track;
     if (open === trackWasOpen) return;
     trackWasOpen = open;
+    trackScrolled = false;
     if (open) {
       previousTrackFocus = (document.activeElement as HTMLElement) ?? null;
       setTimeout(() => trackViewEl?.focus({ preventScroll: true }), 0);
@@ -134,7 +135,9 @@
       };
       const compact = await JioSaavnSource.helpers.toTrackT(pseudoTrack);
       if (compact) {
-        usePlayer.playback.play(compact.meta, compact.url);
+        // Restored from a hash deep-link: load the track and open the player
+        // paused instead of attempting autoplay on reload.
+        await usePlayer.playback.play(compact.meta, compact.url, true, false);
         $ViewInfo.sheets.track = true;
       }
     } catch (e) {
@@ -831,9 +834,9 @@
   .track-view-inner { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; position: relative; padding-bottom: 1.5rem; box-sizing: border-box; }
   .track-view-inner.lyrics-tail { padding-bottom: 0; }
   .track-view-inner > * { flex-shrink: 0; }
-  .track-view-top-scrim { position: fixed; top: 0; left: 0; right: 0; height: 6rem; z-index: 10; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.34) 42%, rgba(255,255,255,0) 100%); opacity: 0; transition: opacity 220ms ease; }
+  .track-view-top-scrim { position: fixed; top: 0; left: 0; right: 0; height: 8rem; z-index: 10; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.58) 38%, rgba(255,255,255,0.12) 74%, rgba(255,255,255,0) 100%); opacity: 0; transition: opacity 220ms ease; }
   .track-view-top-scrim.visible { opacity: 1; }
-  :global(.dark) .track-view-top-scrim { background: linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.3) 42%, rgba(0,0,0,0) 100%); }
+  :global(.dark) .track-view-top-scrim { background: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.56) 38%, rgba(0,0,0,0.12) 74%, rgba(0,0,0,0) 100%); }
   .track-view-top { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; box-sizing: border-box; display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; z-index: 20; pointer-events: none; }
   .top-actions { display: flex; gap: 0.5rem; }
   .icon-btn { padding: 0; margin: 0; background: transparent; border: none; cursor: pointer; pointer-events: auto; }

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from "svelte";
   import { hasOpenModal } from "../../App.svelte";
+  import { usePlayer } from "../../player.svelte";
+  import { decodeHtml } from "../../lib/text";
 
   let {
     content,
@@ -288,11 +290,92 @@
     </svg>
   </button>
 
-  <div class="lyrics-head">
-    <h2 class="lyrics-title">
-      Lyrics <span class="powered-badge">Powered by LRCLIB</span>
-    </h2>
-  </div>
+  {#if immersive}
+    <div class="immersive-miniplayer">
+      <div class="immersive-miniplayer-inner">
+        {#if usePlayer.info.meta.img}
+          <img
+            src={usePlayer.info.meta.img}
+            alt=""
+            class="immersive-mini-cover"
+          />
+        {/if}
+        <div class="immersive-mini-info">
+          <p class="immersive-mini-title">
+            {decodeHtml(usePlayer.info.meta.title)}
+          </p>
+          <p class="immersive-mini-artist">
+            {decodeHtml(usePlayer.info.meta.artist)}
+          </p>
+        </div>
+        <button
+          class="immersive-mini-btn"
+          aria-label={usePlayer.info.playing ? "pause" : "play"}
+          onclick={() => {
+            if (usePlayer.info.playing) usePlayer.playback.pause();
+            else usePlayer.playback.resume();
+          }}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="immersive-mini-icon"
+            aria-hidden="true"
+          >
+            {#if usePlayer.info.playing}
+              <path
+                fill-rule="evenodd"
+                d="M6.75 5.25a.75.75 0 0 1 .75-.75H9a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H7.5a.75.75 0 0 1-.75-.75V5.25Zm7.5 0A.75.75 0 0 1 15 4.5h1.5a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H15a.75.75 0 0 1-.75-.75V5.25Z"
+                clip-rule="evenodd"
+              />
+            {:else}
+              <path
+                fill-rule="evenodd"
+                d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z"
+                clip-rule="evenodd"
+              />
+            {/if}
+          </svg>
+        </button>
+        <button
+          class="immersive-mini-btn"
+          class:disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
+          disabled={usePlayer.info.queue.length - 1 <= usePlayer.info.qi}
+          aria-label="next song"
+          onclick={() => usePlayer.playback.next()}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="immersive-mini-icon"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M16.28 11.47a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 0 1-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 0 1 1.06-1.06l7.5 7.5Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="immersive-mini-progress" aria-hidden="true">
+        <div
+          class="immersive-mini-progress-fill"
+          style="width: {usePlayer.info.dur
+            ? (usePlayer.info.t / usePlayer.info.dur) * 100
+            : 0}%;"
+        ></div>
+      </div>
+    </div>
+
+    <div class="lyrics-head">
+      <h2 class="lyrics-title">
+        Lyrics <span class="powered-badge">Powered by LRCLIB</span>
+      </h2>
+    </div>
+  {/if}
 
   <ul
     class="lyrics-list"
@@ -488,6 +571,105 @@
     letter-spacing: 0.02em;
     vertical-align: middle;
   }
+  .lyrics-panel.immersive .lyrics-head {
+    padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.75rem);
+  }
+  .immersive-miniplayer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    padding: max(0.75rem, env(safe-area-inset-top))
+      max(4.5rem, calc(env(safe-area-inset-right) + 4.75rem)) 0.75rem
+      max(0.75rem, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgba(9, 9, 11, 0.78), rgba(9, 9, 11, 0.46));
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .immersive-miniplayer-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    max-width: 47rem;
+    margin: 0 auto;
+  }
+  .immersive-mini-cover {
+    width: 2.75rem;
+    height: 2.75rem;
+    aspect-ratio: 1;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .immersive-mini-info {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .immersive-mini-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.96);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .immersive-mini-artist {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.64);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .immersive-mini-btn {
+    padding: 0;
+    margin: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .immersive-mini-btn.disabled {
+    color: rgba(255, 255, 255, 0.28);
+    cursor: default;
+  }
+  .immersive-mini-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .immersive-mini-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    display: block;
+  }
+  .immersive-mini-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .immersive-mini-progress-fill {
+    height: 100%;
+    background: #a78bfa;
+  }
   .lyrics-list {
     position: relative;
     z-index: 1;
@@ -511,7 +693,7 @@
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
-    padding-top: max(5rem, calc(env(safe-area-inset-top) + 4rem));
+    padding-top: 0.75rem;
     padding-bottom: max(4rem, calc(env(safe-area-inset-bottom) + 2.5rem));
   }
   .lyric-item {

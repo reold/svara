@@ -25,14 +25,15 @@ See `CONTEXT.md` for the full project/deployment/architecture reference. Quick f
 - `npm run build:ghp` / `npm run build:cfp` — production builds.
 - `npm run build` — both.
 - `npm run bandd` — build both and deploy to `gh-pages` + `cf-pages`.
-- Bump `workbox.cacheId` in `vite.config.ts` on every deploy (currently `svara-v13`).
+- Bump `workbox.cacheId` in `vite.config.ts` on every deploy (currently `svara-v14`).
 
 ## Design/UI conventions
 - Icons are inline 24×24 SVGs (Lucide-style): `fill="none"`, `stroke="currentColor"`, round caps/joins, `stroke-width` ~1.75–2, `aria-hidden="true"` when decorative. No text-glyph controls (`▶ × ↑ ↓ ↗`).
 - Animate the object that changes; verify mid-transition, reverse, and `prefers-reduced-motion` both light and dark, mobile and desktop.
 - ActionSheets are always mounted once and controlled via `bind:visible`; sheet transitions are managed in CSS. Duplicate modal ids collide in the modal registry.
 - The mini-player → fullscreen player uses View Transitions (`flushSync`); the fullscreen player is `position: fixed; inset: 0` covering the whole desktop viewport, with `.track-view-inner` as the scroll container and fixed full-viewport background.
-- Lyrics are always dark/light-text; when cover art exists the backdrop is blurred album art under a top solid track-color tint fading to transparent toward the bottom (subtle dark scrim for readability); falls back to solid dark tint without an image. Color/image changes crossfade over 4s. User-scroll enters immersive full-screen, programmatic auto-follow/seek never does; Escape exits immersive before closing the player.
+- Lyrics are always dark/light-text; when cover art exists the backdrop is blurred album art under a top solid track-color tint fading to transparent toward the bottom (subtle dark scrim for readability); falls back to solid dark tint without an image. Color/image changes crossfade over 4s. User-scroll enters immersive full-screen, programmatic auto-follow/seek never does; Escape exits immersive before closing the player. The "Lyrics · Powered by LRCLIB" header appears only in immersive mode, which also shows a full-width top mini-player; inline lyrics rely on the Queue/Lyrics tab selector.
+- Restoring a track from a `#dash/track/<id>` deep link on reload opens the player paused (`playback.play(meta, url, true, false)` in `openSharedTrack`) — never call `audioElm.play()` without a user gesture. Fullscreen player top scrim strengthens on scroll and resets on open (`trackScrolled`).
 - Desktop app column is 420px wide via `#app`; the fullscreen player and immersive lyrics intentionally escape it.
 
 ## History / completed work
@@ -52,7 +53,7 @@ See `CONTEXT.md` for the full project/deployment/architecture reference. Quick f
 
 ## Reusable RServe features (for reference)
 RServe is a separate app (AI-agent tasks, Google sign-in, push). Reusable patterns:
-- PWA version caching: bump `workbox.cacheId` on deploy to force updates (Svara does this, currently `svara-v13`; update prompts are handled in `src/main.ts`).
+- PWA version caching: bump `workbox.cacheId` on deploy to force updates (Svara does this, currently `svara-v14`; update prompts are handled in `src/main.ts`).
 - Fetch retry + visibility delay for WebKit "Load failed" (optional).
 - Push notifications via RServe's worker (Svara only subscribes best-effort; no push server of its own).
 - Anonymous client error log: RServe has `GET /api/client-errors` (no msg/stack).
