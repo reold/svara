@@ -298,7 +298,7 @@ header{height:calc(48px + var(--sat));display:flex;align-items:center;gap:8px;
 .collage.wide-art{aspect-ratio:16/9}
 
 .rows{display:flex;flex-direction:column;align-items:stretch}
-.row{display:flex;align-items:center;gap:16px;width:100%;min-width:0;text-align:left;padding:8px 0;border-radius:4px;min-height:64px}
+.row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;text-align:left;padding:8px 0;border-radius:4px;min-height:64px}
 .row:hover{background:var(--surface)}
 .row .art{width:48px;flex:none;aspect-ratio:1;border-radius:2px}
 .lib-art{display:block;width:56px;flex:none;aspect-ratio:1}
@@ -307,7 +307,7 @@ header{height:calc(48px + var(--sat));display:flex;align-items:center;gap:8px;
 .row-main{display:block;flex:1;min-width:0;max-width:100%}
 .row-title{display:block;font-size:14px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-sub{display:block;font-size:14px;color:rgba(255,255,255,.67);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.row-meta{font-size:12px;color:var(--text3);flex:none}
+.row-meta{font-size:12px;color:var(--text3);flex:none;font-variant-numeric:tabular-nums}
 .row.playing .row-title{color:#fff}
 .eq{display:none;align-items:flex-end;gap:2px;height:14px;flex:none}
 .eq i{width:3px;background:#fff;border-radius:1px;height:14px;transform-origin:bottom;transform:scaleY(.29)}
@@ -316,7 +316,9 @@ body.is-playing .eq i{animation:eq 0.9s ease-in-out infinite alternate}
 body.is-playing .eq i:nth-child(2){animation-delay:.25s}
 body.is-playing .eq i:nth-child(3){animation-delay:.5s}
 @keyframes eq{from{transform:scaleY(.29)}to{transform:scaleY(1)}}
-.dots-btn{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:var(--text2);flex:none}
+.dots-btn{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;border-radius:50%;color:var(--text2);flex:none}
+/* downloads rows carry kebab + trash: only the last pulls into the gutter */
+.dots-btn:has(+ .dots-btn){margin-right:-2px}
 .dots-btn:hover{background:rgba(255,255,255,.1);color:#fff}
 
 /* ---------- search ---------- */
@@ -498,7 +500,10 @@ body.view-playlist header{visibility:hidden}
 .nav-btn{flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   color:rgba(255,255,255,.6);font-size:11px;font-weight:500;border-radius:8px}
 .nav-btn .ic{width:24px;height:24px}
-.nav-btn.active{color:#fff}
+.nav-btn .ic-nav-fill{display:none}
+.nav-btn.active{color:#fff;font-weight:700}
+.nav-btn.active .ic-nav-outline{display:none}
+.nav-btn.active .ic-nav-fill{display:block}
 body.player-moving #bottomNav,body.player-open #bottomNav{pointer-events:none}
 /* Viewport clamp (device-measured, /svara standalone): with the opaque
    status bar the web view starts BELOW it, but 100vh still measures the
@@ -967,14 +972,14 @@ label.np-field:focus-within{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
 .edit-track .art{width:56px;flex:none;border-radius:4px}
 .edit-track .row-title{font-size:16px;white-space:normal;display:-webkit-box;
   -webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.remove-btn{width:48px;height:48px;flex:none;display:grid;place-items:center;color:#fff;border-radius:50%}
+.remove-btn{width:44px;height:44px;margin-right:-10px;flex:none;display:grid;place-items:center;color:#fff;border-radius:50%}
 .remove-btn .ic{width:28px;height:28px}
 .suggest-head{font-size:24px;font-weight:700;margin:22px 0 6px}
 .suggest-row{display:flex;align-items:center;gap:14px;width:100%;padding:8px 0;text-align:left;min-height:72px}
 .suggest-row .art{width:56px;flex:none;border-radius:4px}
 .suggest-row .row-title{font-size:16px;white-space:normal;display:-webkit-box;
   -webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.suggest-row .add-ic{width:48px;height:48px;flex:none;display:grid;place-items:center;color:#fff}
+.suggest-row .add-ic{width:44px;height:44px;margin-right:-10px;flex:none;display:grid;place-items:center;color:#fff}
 .suggest-row .add-ic .ic{width:28px;height:28px}
 .settings-row{display:flex;align-items:center;gap:16px;width:100%;min-height:48px;padding:8px 0;font-size:16px;text-align:left;border-radius:8px}
 .settings-row:hover{background:var(--surface)}
@@ -1062,7 +1067,7 @@ body.tabs-open .tab-bar{pointer-events:auto}
 .queue-head>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .queue-eyebrow{font-size:14px;color:rgba(255,255,255,.67);margin-bottom:4px}
 .queue-head strong{font-size:24px;font-weight:600;letter-spacing:-.01em}
-.queue-add{width:48px;height:48px;display:grid;place-items:center;color:#fff;flex:none;border-radius:50%}
+.queue-add{width:44px;height:44px;display:grid;place-items:center;color:#fff;flex:none;border-radius:50%}
 .queue-add .ic{width:28px;height:28px}
 .queue-add:hover{background:rgba(255,255,255,.1)}
 /* Queue header, YTM pattern: filter chips scroll in their own strip
@@ -1374,7 +1379,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   .queue-chips-row::before{left:24px}
   .queue-chips-row::after{right:0}
   #queueRows{margin-inline:-24px}
-  #queueRows .row{padding:10px 8px 10px 24px;min-width:0}
+  #queueRows .row{padding:10px 0 10px 24px;min-width:0}
   #queueRows .row-main-btn{min-width:0}
   #queueRows .row-meta{display:block}
   #queueRows .row-dur-inline{display:none}
@@ -1557,11 +1562,11 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
     <span class="brand-name">Svara</span>
   </div>
   <button class="nav-btn active" data-nav="home">
-    <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M220-180h150v-220q0-12.75 8.625-21.375T400-430h160q12.75 0 21.375 8.625T590-400v220h150v-390L480-765 220-570v390Zm-60 0v-390q0-14.25 6.375-27T184-618l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.625 21T800-570v390q0 24.75-17.625 42.375T740-120H560q-12.75 0-21.375-8.625T530-150v-220H430v220q0 12.75-8.625 21.375T400-120H220q-24.75 0-42.375-17.625T160-180Zm320-293Z"/></svg><span>Home</span></button>
+    <svg class="ic ic-nav-outline" viewBox="0 -960 960 960" aria-hidden="true"><path d="M220-180h150v-220q0-12.75 8.625-21.375T400-430h160q12.75 0 21.375 8.625T590-400v220h150v-390L480-765 220-570v390Zm-60 0v-390q0-14.25 6.375-27T184-618l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.625 21T800-570v390q0 24.75-17.625 42.375T740-120H560q-12.75 0-21.375-8.625T530-150v-220H430v220q0 12.75-8.625 21.375T400-120H220q-24.75 0-42.375-17.625T160-180Zm320-293Z"/></svg><svg class="ic ic-nav-fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-200v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H600q-17 0-28.5-11.5T560-160v-200q0-17-11.5-28.5T520-400h-80q-17 0-28.5 11.5T400-360v200q0 17-11.5 28.5T360-120H240q-33 0-56.5-23.5T160-200Z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-nav="search">
-    <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M378-329q-108.162 0-183.081-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l242 240q9 8.556 9 21.778T818-143q-9 9-22.222 9-13.222 0-21.778-9L533-384q-30 26-69.959 40.5T378-329Zm-1-60q81.25 0 138.125-57.5T572-585q0-81-56.875-138.5T377-781q-82.083 0-139.542 57.5Q180-666 180-585t57.458 138.5Q294.917-389 377-389Z"/></svg><span>Search</span></button>
+    <svg class="ic ic-nav-outline" viewBox="0 -960 960 960" aria-hidden="true"><path d="M378-329q-108.162 0-183.081-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l242 240q9 8.556 9 21.778T818-143q-9 9-22.222 9-13.222 0-21.778-9L533-384q-30 26-69.959 40.5T378-329Zm-1-60q81.25 0 138.125-57.5T572-585q0-81-56.875-138.5T377-781q-82.083 0-139.542 57.5Q180-666 180-585t57.458 138.5Q294.917-389 377-389Z"/></svg><svg class="ic ic-nav-fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg><span>Search</span></button>
   <button class="nav-btn" data-nav="library">
-    <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M200-120v-640q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v640L480-240 200-120Zm80-122 200-86 200 86v-518H280v518Zm0-518h400-400Z"/></svg><span>Library</span></button>
+    <svg class="ic ic-nav-outline" viewBox="0 -960 960 960" aria-hidden="true"><path d="M200-120v-640q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v640L480-240 200-120Zm80-122 200-86 200 86v-518H280v518Zm0-518h400-400Z"/></svg><svg class="ic ic-nav-fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M200-120v-640q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v640L480-240 200-120Z"/></svg><span>Library</span></button>
 </nav>
 
 <div id="playerScrim"></div>
