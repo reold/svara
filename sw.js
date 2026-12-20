@@ -1,1 +1,140 @@
-if(!self.define){let e,i={};const a=(a,s)=>(a=new URL(a+".js",s).href,i[a]||new Promise((i=>{if("document"in self){const e=document.createElement("script");e.src=a,e.onload=i,document.head.appendChild(e)}else e=a,importScripts(a),i()})).then((()=>{let e=i[a];if(!e)throw new Error(`Module ${a} didn’t register its module`);return e})));self.define=(s,r)=>{const n=e||("document"in self?document.currentScript.src:"")||location.href;if(i[n])return;let o={};const d=e=>a(e,n),l={module:{uri:n},exports:o,require:d};i[n]=Promise.all(s.map((e=>l[e]||d(e)))).then((e=>(r(...e),o)))}}define(["./workbox-373dc3b1"],(function(e){"use strict";importScripts("force-update.js"),e.setCacheNameDetails({prefix:"svara-v15"}),self.addEventListener("message",(e=>{e.data&&"SKIP_WAITING"===e.data.type&&self.skipWaiting()})),e.precacheAndRoute([{url:"assets/Auth-CCl623-E.css",revision:null},{url:"assets/Auth-CENAxpCy.js",revision:null},{url:"assets/color-thief-Cc2QP0fz.js",revision:null},{url:"assets/Dash-D0q6g_n2.css",revision:null},{url:"assets/Dash-RNSTLRsH.js",revision:null},{url:"assets/Experiment-bOqQlFRT.css",revision:null},{url:"assets/Experiment-DZO46qHS.js",revision:null},{url:"assets/Geet-cCx3FWcq.css",revision:null},{url:"assets/Geet-FRLtG5hk.js",revision:null},{url:"assets/Home-DDn9rW-R.js",revision:null},{url:"assets/Home-Dvc8NuPy.css",revision:null},{url:"assets/index-Bkphk-kj.js",revision:null},{url:"assets/index-BOQ5YOi7.css",revision:null},{url:"assets/index-YGyKFaka.js",revision:null},{url:"assets/input-DnrBCOrm.js",revision:null},{url:"assets/Library-BRURgkrf.css",revision:null},{url:"assets/Library-Op4F6Lg0.js",revision:null},{url:"assets/opfsWorker-BT5s2O1S.js",revision:null},{url:"assets/Search-BPudukVK.css",revision:null},{url:"assets/Search-C5_cIWn5.js",revision:null},{url:"assets/services.svelte-Duhzq8aG.js",revision:null},{url:"assets/Settings-aNV_I-bG.css",revision:null},{url:"assets/Settings-D7ruoVE9.js",revision:null},{url:"assets/Sheet-BofiF56S.css",revision:null},{url:"assets/Sheet-DmaVpHmr.js",revision:null},{url:"assets/size-CUGOJ35Q.js",revision:null},{url:"assets/source.svelte-DyDlXhOu.js",revision:null},{url:"assets/svelte-head-xTPy35m4.js",revision:null},{url:"assets/this-BCB2BH4Z.js",revision:null},{url:"assets/Track-AYjFOVkT.js",revision:null},{url:"assets/Track-BSHiRYI9.css",revision:null},{url:"carter.svg",revision:"0c3cf6ff24ce854c833e2bd8c3d7da5e"},{url:"force-update.js",revision:"911eec8d9eb70b196986227fe286c04b"},{url:"index.html",revision:"09cd68df1dcff64d5c7d4b1c436d092b"},{url:"svara.svg",revision:"1d36c65b007eb19062f9b0dcebdfabe3"},{url:"android/android-launchericon-144-144.png",revision:"8953349f930d1c1a64ac94e4efa615f8"},{url:"android/android-launchericon-192-192.png",revision:"1905ebecd7c6d017b6410aa6c27aba16"},{url:"android/android-launchericon-48-48.png",revision:"d32aa0497985af2d97891f98b5da9bd8"},{url:"android/android-launchericon-512-512.png",revision:"cf6f2de091073b1fb905e03ecfc895b8"},{url:"android/android-launchericon-72-72.png",revision:"16b3711a3bcff5f1d63c109e8925b3e0"},{url:"android/android-launchericon-96-96.png",revision:"6ea32d1a5da9bc793bb469e25090e5e5"},{url:"ios/100.png",revision:"3bda35760674c4fd8b06d86319b7e85d"},{url:"ios/1024.png",revision:"73b97d94ce9d512803d233065ba759af"},{url:"ios/114.png",revision:"58da0bc6ec6aaaa0d74ea79038e34d17"},{url:"ios/120.png",revision:"6120d429cd798a8cdf429abf8987317a"},{url:"ios/128.png",revision:"b7deaee3c2d08b952973ba3a1e2eaee9"},{url:"ios/144.png",revision:"8953349f930d1c1a64ac94e4efa615f8"},{url:"ios/152.png",revision:"6db5cd2d1ae09cc22ccf7c202b7e5d35"},{url:"ios/16.png",revision:"dfbd6cd11c1dcfc879c0b6ccc9e4801a"},{url:"ios/167.png",revision:"638cd89d7381e22e12f36d6fc98af55f"},{url:"ios/180.png",revision:"0024d70800cea392f348dd454e819312"},{url:"ios/192.png",revision:"1905ebecd7c6d017b6410aa6c27aba16"},{url:"ios/20.png",revision:"dfa0e7b24069eb194f620decc4dc7c58"},{url:"ios/256.png",revision:"dc832f0f304c56a4f62885a93fce05a6"},{url:"ios/29.png",revision:"3f81bb3bc31a074b6dfcd51547bdb847"},{url:"ios/32.png",revision:"a966921689c3b8a5815bfcf447c8867e"},{url:"ios/40.png",revision:"7d58e71f8325894a352d1cb4cfc1ecf1"},{url:"ios/50.png",revision:"76ffa07349d71c8c977f2b2e8b74c29e"},{url:"ios/512.png",revision:"cf6f2de091073b1fb905e03ecfc895b8"},{url:"ios/57.png",revision:"610a4a3d2afd12a064630a76d244c04c"},{url:"ios/58.png",revision:"d39067f23cea80c3bf02842c59c77a6b"},{url:"ios/60.png",revision:"dbe2a557d6eb85f0417c0e4139db5e33"},{url:"ios/64.png",revision:"597dcb5fa7d88f9a4e59b9c7456195b9"},{url:"ios/72.png",revision:"16b3711a3bcff5f1d63c109e8925b3e0"},{url:"ios/76.png",revision:"331028ccfae4de038d393b19ea0d6f31"},{url:"ios/80.png",revision:"9cc561ee2e13b1164222a383ffa31279"},{url:"ios/87.png",revision:"fbc70172fa7516d877e77f1e6826c230"},{url:"windows11/LargeTile.scale-100.png",revision:"886488155d25b4e66eb8e56c72c86fe0"},{url:"windows11/LargeTile.scale-125.png",revision:"51d93ba30ab2344a615d1c416cfc98b1"},{url:"windows11/LargeTile.scale-150.png",revision:"ee1752c91b8b33116a52fe51e4726e53"},{url:"windows11/LargeTile.scale-200.png",revision:"271502707a4bd6bebc0e1789dd7e1bc0"},{url:"windows11/LargeTile.scale-400.png",revision:"4efde926251498d5caa3c3591e40fbc1"},{url:"windows11/SmallTile.scale-100.png",revision:"07a31dbb836cf62b722d7847577032bb"},{url:"windows11/SmallTile.scale-125.png",revision:"ae5a609356893685b9717322fd3e6006"},{url:"windows11/SmallTile.scale-150.png",revision:"a76d651aa8a3598a9dc185edb65802ad"},{url:"windows11/SmallTile.scale-200.png",revision:"a0b44e02993cc8897f52b6c560a5ca88"},{url:"windows11/SmallTile.scale-400.png",revision:"d0b1dc51b76029c2c551b780f3ed5525"},{url:"windows11/SplashScreen.scale-100.png",revision:"275569976365a95562698bb660254c84"},{url:"windows11/SplashScreen.scale-125.png",revision:"addcab48e74e87008129a11f313fed23"},{url:"windows11/SplashScreen.scale-150.png",revision:"fff7fd71ecc8a3cc42dd16fe46ba016d"},{url:"windows11/SplashScreen.scale-200.png",revision:"69fe1fff8fc07509f8868eda4f7e4a1f"},{url:"windows11/SplashScreen.scale-400.png",revision:"b03168e39092b6029299292fdae862d2"},{url:"windows11/Square150x150Logo.scale-100.png",revision:"a135b6e8285544a1b8a5193c7a1a7b82"},{url:"windows11/Square150x150Logo.scale-125.png",revision:"4dc94bfec4ba7e25e3d39eedc8b4cf5e"},{url:"windows11/Square150x150Logo.scale-150.png",revision:"97f5aebb41bf9b5e89b8138faa2de52d"},{url:"windows11/Square150x150Logo.scale-200.png",revision:"c21d88df56600273747ae51701dcac8f"},{url:"windows11/Square150x150Logo.scale-400.png",revision:"41b5958fd59ece34ce2b52b0753e13c7"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-16.png",revision:"7d7c1b545a1f5773135d25a5881c38a3"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-20.png",revision:"ccb3419655605fc1634696a731132ceb"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-24.png",revision:"adc366af84553648dfa41bac05674cf3"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-256.png",revision:"ba95cf2676a9e0daef2b8450a94e87e8"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-30.png",revision:"01f2662881a23ac34a87123746b32074"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-32.png",revision:"7837d5ff2894dc8b9cdb480ea6c7530a"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-36.png",revision:"432a8e8125b6a3e71a7a09acf271fdd9"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-40.png",revision:"d279cc20db51add6719c5899bd8b4166"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-44.png",revision:"7a734d6fe98ff81f87d55169b98db309"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-48.png",revision:"2c323b54f1a999e5ec60d081adba3e0b"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-60.png",revision:"b71810bc9f9f1b08a7d2bf17fac85475"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-64.png",revision:"3b855ed3ceea08ffcd84953f993d7628"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-72.png",revision:"cf6f3d2a65f923ecb1484e2be56dfb30"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-80.png",revision:"bcdd9071eda7d1d4af1ceda57b84001d"},{url:"windows11/Square44x44Logo.altform-lightunplated_targetsize-96.png",revision:"1e648a2b73e21cd4f0d2b57c2b6f6f11"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-16.png",revision:"7d7c1b545a1f5773135d25a5881c38a3"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-20.png",revision:"ccb3419655605fc1634696a731132ceb"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-24.png",revision:"adc366af84553648dfa41bac05674cf3"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-256.png",revision:"ba95cf2676a9e0daef2b8450a94e87e8"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-30.png",revision:"01f2662881a23ac34a87123746b32074"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-32.png",revision:"7837d5ff2894dc8b9cdb480ea6c7530a"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-36.png",revision:"432a8e8125b6a3e71a7a09acf271fdd9"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-40.png",revision:"d279cc20db51add6719c5899bd8b4166"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-44.png",revision:"7a734d6fe98ff81f87d55169b98db309"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-48.png",revision:"2c323b54f1a999e5ec60d081adba3e0b"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-60.png",revision:"b71810bc9f9f1b08a7d2bf17fac85475"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-64.png",revision:"3b855ed3ceea08ffcd84953f993d7628"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-72.png",revision:"cf6f3d2a65f923ecb1484e2be56dfb30"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-80.png",revision:"bcdd9071eda7d1d4af1ceda57b84001d"},{url:"windows11/Square44x44Logo.altform-unplated_targetsize-96.png",revision:"1e648a2b73e21cd4f0d2b57c2b6f6f11"},{url:"windows11/Square44x44Logo.scale-100.png",revision:"7a734d6fe98ff81f87d55169b98db309"},{url:"windows11/Square44x44Logo.scale-125.png",revision:"49a4da7fd603d29f50dc351d8ead9f0f"},{url:"windows11/Square44x44Logo.scale-150.png",revision:"0fe1bc763d65dac2ee087055fa8ef68a"},{url:"windows11/Square44x44Logo.scale-200.png",revision:"fe4193fc69371af861974507638b4725"},{url:"windows11/Square44x44Logo.scale-400.png",revision:"ee7fb146631d62838811e225a7b1ccac"},{url:"windows11/Square44x44Logo.targetsize-16.png",revision:"7d7c1b545a1f5773135d25a5881c38a3"},{url:"windows11/Square44x44Logo.targetsize-20.png",revision:"ccb3419655605fc1634696a731132ceb"},{url:"windows11/Square44x44Logo.targetsize-24.png",revision:"adc366af84553648dfa41bac05674cf3"},{url:"windows11/Square44x44Logo.targetsize-256.png",revision:"ba95cf2676a9e0daef2b8450a94e87e8"},{url:"windows11/Square44x44Logo.targetsize-30.png",revision:"01f2662881a23ac34a87123746b32074"},{url:"windows11/Square44x44Logo.targetsize-32.png",revision:"7837d5ff2894dc8b9cdb480ea6c7530a"},{url:"windows11/Square44x44Logo.targetsize-36.png",revision:"432a8e8125b6a3e71a7a09acf271fdd9"},{url:"windows11/Square44x44Logo.targetsize-40.png",revision:"d279cc20db51add6719c5899bd8b4166"},{url:"windows11/Square44x44Logo.targetsize-44.png",revision:"7a734d6fe98ff81f87d55169b98db309"},{url:"windows11/Square44x44Logo.targetsize-48.png",revision:"2c323b54f1a999e5ec60d081adba3e0b"},{url:"windows11/Square44x44Logo.targetsize-60.png",revision:"b71810bc9f9f1b08a7d2bf17fac85475"},{url:"windows11/Square44x44Logo.targetsize-64.png",revision:"3b855ed3ceea08ffcd84953f993d7628"},{url:"windows11/Square44x44Logo.targetsize-72.png",revision:"cf6f3d2a65f923ecb1484e2be56dfb30"},{url:"windows11/Square44x44Logo.targetsize-80.png",revision:"bcdd9071eda7d1d4af1ceda57b84001d"},{url:"windows11/Square44x44Logo.targetsize-96.png",revision:"1e648a2b73e21cd4f0d2b57c2b6f6f11"},{url:"windows11/StoreLogo.scale-100.png",revision:"76ffa07349d71c8c977f2b2e8b74c29e"},{url:"windows11/StoreLogo.scale-125.png",revision:"316908a990edeeda756e6958a65ac3af"},{url:"windows11/StoreLogo.scale-150.png",revision:"75d8239420d3441618454e3a79dd606b"},{url:"windows11/StoreLogo.scale-200.png",revision:"3bda35760674c4fd8b06d86319b7e85d"},{url:"windows11/StoreLogo.scale-400.png",revision:"52eceac4bbb3f17443047a258a2f7c9a"},{url:"windows11/Wide310x150Logo.scale-100.png",revision:"8f711a934b6eafd74e95e7d4450e5ec4"},{url:"windows11/Wide310x150Logo.scale-125.png",revision:"d783423ab71b342a3a1a1db38572e149"},{url:"windows11/Wide310x150Logo.scale-150.png",revision:"dd0294867c5945ed16ae55bba6b9d38d"},{url:"windows11/Wide310x150Logo.scale-200.png",revision:"275569976365a95562698bb660254c84"},{url:"windows11/Wide310x150Logo.scale-400.png",revision:"69fe1fff8fc07509f8868eda4f7e4a1f"},{url:"manifest.webmanifest",revision:"908422c6203c3a8eb905121637ce4df7"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("index.html"))),e.registerRoute((({url:e})=>e.origin===self.location.origin&&/\.(?:png|svg|ico|webp)$/i.test(e.pathname)),new e.NetworkFirst({cacheName:"svara-images",networkTimeoutSeconds:3,plugins:[new e.CacheableResponsePlugin({statuses:[200]}),new e.ExpirationPlugin({maxEntries:200,maxAgeSeconds:3600})]}),"GET")}));
+/* Svara Test service worker — adapted from Svara main's Workbox setup
+   (vite-plugin-pwa generateSW, registerType "prompt", skipWaiting:false,
+   clientsClaim:false, cleanupOutdatedCaches, NetworkFirst images).
+   Shipped at the app root on GitHub Pages so its scope controls the page. */
+"use strict";
+var VERSION = "svara-v16";
+var SHELL_CACHE = VERSION + "-shell";
+var IMAGE_CACHE = VERSION + "-images";
+var API_CACHE = VERSION + "-api";
+var SHELL = ["./", "index.html", "manifest.webmanifest", "icons/svara.svg", "../svara/ios/180.png", "../svara/ios/192.png", "../svara/ios/512.png"];
+
+self.addEventListener("install", function (event) {
+  /* No skipWaiting: an update waits until the user accepts it in the
+     page, so playback is never interrupted by a reload. */
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then(function (cache) {
+      return Promise.all(SHELL.map(function (url) {
+        return cache.add(new URL(url, self.location.href).href).catch(function () {});
+      }));
+    })
+  );
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys
+        .filter(function (key) { return key.indexOf(VERSION) !== 0; })
+        .map(function (key) { return caches.delete(key); }));
+    })
+  );
+});
+
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+function staleWhileRevalidate(event, cacheName) {
+  return caches.open(cacheName).then(function (cache) {
+    return cache.match(event.request).then(function (hit) {
+      var network = fetch(event.request).then(function (res) {
+        if (res && (res.ok || res.type === "opaque")) cache.put(event.request, res.clone());
+        return res;
+      }).catch(function () { return hit; });
+      return hit || network;
+    });
+  });
+}
+
+/* Range requests against a cached full response: Cache API cannot store
+   206s and cache.match does not slice, but Safari requires Range for
+   audio seek — slice the cached blob and answer 206 ourselves. */
+function rangeResponse(event) {
+  return caches.match(event.request, {ignoreSearch: true}).then(function (hit) {
+    if (!hit) return fetch(event.request);
+    return hit.blob().then(function (blob) {
+      var m = /bytes=(\d*)-(\d*)/.exec(event.request.headers.get("range") || "");
+      if (!m) return new Response(blob, {status: 200,
+        headers: {"Accept-Ranges": "bytes", "Content-Type": blob.type}});
+      var start = m[1] ? +m[1] : Math.max(0, blob.size - (+m[2] || 0));
+      var end = m[1] && m[2] ? Math.min(+m[2], blob.size - 1) : blob.size - 1;
+      if (start > end) return new Response(null, {status: 416,
+        headers: {"Content-Range": "bytes */" + blob.size}});
+      return new Response(blob.slice(start, end + 1), {status: 206, headers: {
+        "Content-Range": "bytes " + start + "-" + end + "/" + blob.size,
+        "Accept-Ranges": "bytes", "Content-Type": blob.type || "audio/mp4",
+        "Content-Length": String(end - start + 1)}});
+    });
+  });
+}
+
+self.addEventListener("fetch", function (event) {
+  var req = event.request;
+  if (req.method !== "GET") return; /* API proxy POSTs pass through */
+  var url = new URL(req.url);
+
+  /* Audio: serve cached downloads with Range slicing; uncached streams
+     pass through to network (never cache partial/streamed bodies). */
+  if (req.headers.has("range")) { event.respondWith(rangeResponse(event)); return; }
+  if (/\.(?:m4a|mp3|mp4|aac|ogg|opus)$/i.test(url.pathname)) return;
+
+  /* Navigations: network-first, offline fallback to the cached shell. */
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(SHELL_CACHE).then(function (cache) { cache.put("../", copy); });
+        return res;
+      }).catch(function () {
+        return caches.match(new URL("../", self.location.href).href)
+          .then(function (hit) { return hit || caches.match(new URL("../index.html", self.location.href).href); });
+      })
+    );
+    return;
+  }
+
+  /* Artwork: stale-while-revalidate (Svara main: NetworkFirst images). */
+  if (req.destination === "image" || /\.(?:png|jpe?g|webp|svg|ico)$/i.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(event, IMAGE_CACHE));
+    return;
+  }
+
+  /* API GETs (JioSaavn proxy, LRCLIB): stale-while-revalidate. */
+  if (url.origin !== self.location.origin) {
+    event.respondWith(staleWhileRevalidate(event, API_CACHE));
+    return;
+  }
+
+  /* Same-origin shell assets: stale-while-revalidate. */
+  event.respondWith(staleWhileRevalidate(event, SHELL_CACHE));
+});
+
+/* Push: every push must show a visible notification (iOS revokes silent
+   subscriptions). No push server/VAPID key exists in this preview yet;
+   these handlers are the client half for when one does. */
+self.addEventListener("push", function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    data = {body: event.data ? event.data.text() : ""};
+  }
+  event.waitUntil(self.registration.showNotification(
+    data.title || "Svara Test", {
+      body: data.body || "",
+      icon: "icons/192.png",
+      badge: "icons/192.png",
+      tag: data.tag || "svara",
+      data: {url: data.url || "../"}
+    }));
+});
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var target = new URL((event.notification.data || {}).url || "../",
+    self.location.href).href;
+  event.waitUntil(clients.matchAll({type: "window", includeUncontrolled: true})
+    .then(function (list) {
+      for (var i = 0; i < list.length; i++)
+        if ("focus" in list[i]) return list[i].focus();
+      return clients.openWindow(target);
+    }));
+});
