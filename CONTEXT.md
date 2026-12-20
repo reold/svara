@@ -14,7 +14,7 @@
 
 ## PWA / caching
 - `vite.config.ts` uses `vite-plugin-pwa` (`generateSW`, `registerType: "prompt"`); service worker registration is manual in `src/main.ts`.
-- **Bump `workbox.cacheId`** (currently `svara-v14`) on every deploy that changes assets. The SW is loaded with `?v=__SW_BUILD__`, and `public/force-update.js` is imported by the generated worker.
+- **Bump `workbox.cacheId`** (currently `svara-v15`) on every deploy that changes assets. The SW is loaded with `?v=__SW_BUILD__`, and `public/force-update.js` is imported by the generated worker.
 - Precache covers `js,css,html,ico,png,svg,ttf` and ignores the `windows11/`, `android/`, `ios/` icon folders; images are runtime-cached with NetworkFirst (`svara-images`).
 - Manifest is generated inline in `vite.config.ts` (icons are scanned from `public/{windows11,ios,android}`).
 

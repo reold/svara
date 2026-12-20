@@ -25,7 +25,7 @@ See `CONTEXT.md` for the full project/deployment/architecture reference. Quick f
 - `npm run build:ghp` / `npm run build:cfp` — production builds.
 - `npm run build` — both.
 - `npm run bandd` — build both and deploy to `gh-pages` + `cf-pages`.
-- Bump `workbox.cacheId` in `vite.config.ts` on every deploy (currently `svara-v14`).
+- Bump `workbox.cacheId` in `vite.config.ts` on every deploy (currently `svara-v15`).
 
 ## Design/UI conventions
 - Icons are inline 24×24 SVGs (Lucide-style): `fill="none"`, `stroke="currentColor"`, round caps/joins, `stroke-width` ~1.75–2, `aria-hidden="true"` when decorative. No text-glyph controls (`▶ × ↑ ↓ ↗`).
@@ -53,7 +53,7 @@ See `CONTEXT.md` for the full project/deployment/architecture reference. Quick f
 
 ## Reusable RServe features (for reference)
 RServe is a separate app (AI-agent tasks, Google sign-in, push). Reusable patterns:
-- PWA version caching: bump `workbox.cacheId` on deploy to force updates (Svara does this, currently `svara-v14`; update prompts are handled in `src/main.ts`).
+- PWA version caching: bump `workbox.cacheId` on deploy to force updates (Svara does this, currently `svara-v15`; update prompts are handled in `src/main.ts`).
 - Fetch retry + visibility delay for WebKit "Load failed" (optional).
 - Push notifications via RServe's worker (Svara only subscribes best-effort; no push server of its own).
 - Anonymous client error log: RServe has `GET /api/client-errors` (no msg/stack).

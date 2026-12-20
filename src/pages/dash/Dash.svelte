@@ -845,7 +845,7 @@
   :global(.dark) .icon-btn.glass { color: #fff; background: rgba(255,255,255,0.14); }
   :global(.dark) .icon-btn.glass.liked { color: #ef4444; }
   .header-icon { width: 1.35rem; height: 1.35rem; }
-  .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: 8dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+  .track-thumb-wrap { width: min(78dvw, 460px); max-width: 460px; max-height: 42dvh; aspect-ratio: 1; border-radius: 1rem; margin-top: max(8dvh, calc(env(safe-area-inset-top) + 5.5rem)); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
   .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem; }
   .track-info { width: 90%; max-width: 560px; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; align-items: center; text-align: center; }
   .track-title { font-size: 1.55rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
