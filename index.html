@@ -4924,7 +4924,13 @@ function setTrack(id, autoplay){
      (owner screenshot, Android+iOS). Measure now that it is laid out,
      synchronously in this same task, so the first paint is already the
      68px mini strip above the nav. */
-  if (wasHidden && typeof elSheet !== "undefined" && elSheet) measurePlayer();
+  /* Always re-measure, not only first show: on desktop the centred
+     player-left stack can shift artTop after the last measure (fonts,
+     pills/info height, window/devtools resize without a resize event
+     reaching us), leaving dyMini stale and the mini thumbnail clipped
+     to a sliver at the strip's bottom edge (owner screenshot
+     2026-12-21). Synchronous, before paint, restores s. */
+  if (typeof elSheet !== "undefined" && elSheet) measurePlayer();
   applyTrackTint(t);
   document.title = t.title + " · " + t.artist + " — Svara";
   if (autoplay) state.playing = true;
@@ -8932,6 +8938,11 @@ function setSPx(px){
   }
 }
 function measurePlayer(){
+  if (measurePlayer._busy) return;
+  measurePlayer._busy = true;
+  try{ measurePlayerInner(); } finally { measurePlayer._busy = false; }
+}
+function measurePlayerInner(){
   var sheet = $("#playerSheet"), nav = $("#bottomNav");
   /* Hidden sheet (body.no-track, display:none): offsetHeight is 0, and
      measuring anyway poisons travel to its 200px floor and leaves
@@ -9010,6 +9021,10 @@ function measurePlayer(){
    slightly under-damped, re-grabbable mid-flight, no fixed-duration ease. */
 var springVel = 0, springTarget = 0, springActive = false;
 function animateS(target, velPxPerSec, springy){
+  /* Fresh geometry before every expand/collapse morph, so a layout
+     shift since the last measure cannot strand the artwork off the
+     mini strip (see setTrack). measurePlayer restores s synchronously. */
+  if (!measurePlayer._busy) measurePlayer();
   cancelAnimationFrame(snapAnim);
   target = Math.max(0, Math.min(maxS(), target));
   springTarget = target;
@@ -10057,7 +10072,7 @@ function shareText(text, url){
 }
 /* Canonical deployed home (GitHub port); ?song=<JioSaavn id> is
    resolved on load by openDeepLink below. */
-var SVARA_HOME = "https://reold.github.io/svara-test/";
+var SVARA_HOME = "https://reold.github.io/svara/";
 function svaraDeepLink(t){
   return t && t.rawId ? SVARA_HOME + "?song=" + encodeURIComponent(t.rawId) : "";
 }
@@ -11562,6 +11577,20 @@ measurePlayer(); setS(0);
 setTimeout(function(){ maybeShowNotifPrompt(0); }, 900);
 requestAnimationFrame(function(){ measurePlayer(); });
 window.addEventListener("resize", function(){ measurePlayer(); refreshMarquees(); });
+window.addEventListener("load", function(){ measurePlayer(); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", function(){ measurePlayer(); });
+/* Stack/sheet size changes that fire no window resize (scrollbar,
+   devtools dock, embedded webview) still move the centred artwork. */
+if (window.ResizeObserver){
+  var measureQueued = false;
+  var ro = new ResizeObserver(function(){
+    if (measureQueued) return; measureQueued = true;
+    requestAnimationFrame(function(){ measureQueued = false; measurePlayer(); });
+  });
+  ["#playerSheet", ".player-left", "#artWrap"].forEach(function(sel){
+    var el = $(sel); if (el) ro.observe(el);
+  });
+}
 window.addEventListener("orientationchange", function(){ setTimeout(measurePlayer, 120); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measurePlayer(); refreshMarquees(); });
 </script>
