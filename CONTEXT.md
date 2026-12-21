@@ -3,7 +3,7 @@
 > Purpose: any model or human landing in this repo with zero chat context should
 > know **what** this is, **when** it got this way, **where** everything lives,
 > **how** to work on it safely, and **why** the key decisions were made.
-> Last updated: 2026-12-20. Companion files: `AGENTS.md` (binding rules for
+> Last updated: 2026-12-21. Companion files: `AGENTS.md` (binding rules for
 > coding agents), `README.md` (human/public overview).
 
 ## WHAT
@@ -14,8 +14,14 @@ from reverse-engineering measurements of the YTM Android app — **no Google
 assets, icons, fonts or branding**; Svara name/logo, Material Symbols icons.
 
 Current build: a **vanilla single-file HTML/CSS/JS app** (`index.html` at repo
-root, ~671 KB) plus root `sw.js`, `manifest.webmanifest`, `icons/svara.svg`.
+root, ~731 KB, v28) plus root `sw.js`, `manifest.webmanifest`, `icons/svara.svg`.
 No framework, no build step for the live bundle.
+
+v28 (2026-12-21): desktop miniplayer thumbnail re-measure fix (stale
+`dyMini` after centred-stack shifts; re-measure on track change, morph,
+load, visualViewport, ResizeObserver — invented robustness fix, not REA)
+and share deep links fixed to `https://reold.github.io/svara/`
+(`SVARA_HOME`, was frozen svara-test). Service worker `svara-v28`.
 
 ### Features (all real, no fake catalog anywhere)
 
