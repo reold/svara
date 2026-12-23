@@ -7,7 +7,7 @@ var VERSION = "svara-v28";
 var SHELL_CACHE = VERSION + "-shell";
 var IMAGE_CACHE = VERSION + "-images";
 var API_CACHE = VERSION + "-api";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "icons/svara.svg", "../svara/ios/180.png", "../svara/ios/192.png", "../svara/ios/512.png"];
+var SHELL = ["./", "index.html", "manifest.webmanifest", "icons/svara.svg", "ios/180.png", "ios/192.png", "ios/512.png"];
 
 self.addEventListener("install", function (event) {
   /* No skipWaiting: an update waits until the user accepts it in the
