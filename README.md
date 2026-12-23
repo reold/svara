@@ -32,10 +32,12 @@ music data underneath.
 
 ## Screenshots
 
-Screenshots and a lyrics-pane GIF are captured locally; queue/lyrics shots
-predate the latest chips/lyrics fixes and need recapture, and binary assets
-cannot be pushed through the current GitHub connector, so they are not in
-the repo yet.
+| Home | Search | Player | Library |
+|---|---|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Search](docs/screenshots/search.jpg) | ![Player](docs/screenshots/player.jpg) | ![Library](docs/screenshots/library.jpg) |
+
+Queue, lyrics and desktop-player shots are being recaptured from the current
+build and will be added here.
 
 ## Architecture
 
