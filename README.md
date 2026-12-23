@@ -36,8 +36,9 @@ music data underneath.
 |---|---|---|---|
 | ![Home](docs/screenshots/home.jpg) | ![Search](docs/screenshots/search.jpg) | ![Player](docs/screenshots/player.jpg) | ![Library](docs/screenshots/library.jpg) |
 
-Queue, lyrics and desktop-player shots are being recaptured from the current
-build and will be added here.
+> 📸 These screenshots are from an older build — the app has moved on a bit
+> since. Fresh ones (including queue, lyrics and desktop player) are coming
+> before Jan 2027. No one's waiting on them, but they'll get here.
 
 ## Architecture
 
