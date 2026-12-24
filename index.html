@@ -1420,11 +1420,12 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   #authGate img{width:72px;height:72px}
   #authGate h1{font-size:40px;font-weight:700;margin:18px 0 6px;letter-spacing:-.5px}
   #authGate p{color:#aaaaaa;font-size:15px;line-height:1.5;margin:0 0 28px;max-width:340px}
-  #authGateBtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#0f0f0f;
+  #authGateBtn,#authGateBtnDiscord{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#0f0f0f;
     border:0;border-radius:999px;padding:11px 22px;font:500 15px Roboto,system-ui,sans-serif;cursor:pointer}
-  #authGateBtn:hover{background:#e6e6e6}
-  #authGateBtn svg{width:20px;height:20px}
-  #authGateBtn[hidden]{display:none}
+  #authGateBtn:hover,#authGateBtnDiscord:hover{background:#e6e6e6}
+  #authGateBtn svg,#authGateBtnDiscord svg{width:20px;height:20px}
+  #authGateBtn[hidden],#authGateBtnDiscord[hidden]{display:none}
+  #authGateBtnDiscord{margin-top:12px}
   #authGateSpin{width:22px;height:22px;border-radius:50%;border:2px solid #3d3d3d;
     border-top-color:#fff;animation:authGateSpin .8s linear infinite}
   #authGateSpin[hidden]{display:none}
@@ -1433,11 +1434,15 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 <div id="authGate" role="dialog" aria-modal="true" aria-label="Sign in to Svara">
   <img src="icons/svara.svg" alt="">
   <h1>Svara</h1>
-  <p>Sign in with your Reold account to listen. One Reold account, across all Reold apps.</p>
+  <p>Sign in with your Reold account to listen.</p>
   <div id="authGateSpin" aria-label="Checking sign-in"></div>
   <button id="authGateBtn" hidden>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
     Continue with Google
+  </button>
+  <button id="authGateBtnDiscord" hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 127.14 96.36" aria-hidden="true"><path fill="#5865F2" d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83A97.68 97.68 0 0 0 49 6.83 72.37 72.37 0 0 0 45.64 0 105.89 105.89 0 0 0 19.39 8.09C2.79 32.65-1.71 56.6.54 80.21h.0A105.73 105.73 0 0 0 32.35 96.36a77.7 77.7 0 0 0 6.89-11.11 68.78 68.78 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77 77 0 0 0 6.89 11.1A105.25 105.25 0 0 0 126.6 80.21c2.64-27.38-4.42-51.19-18.9-72.14ZM42.45 65.69c-6.39 0-11.56-5.82-11.56-12.92s5.08-12.92 11.56-12.92c6.53 0 11.65 5.87 11.56 12.92 0 7.1-5.08 12.92-11.56 12.92Zm42.24 0c-6.39 0-11.56-5.82-11.56-12.92s5.08-12.92 11.56-12.92c6.53 0 11.65 5.87 11.56 12.92 0 7.1-5.08 12.92-11.56 12.92Z"/></svg>
+    Continue with Discord
   </button>
 </div>
 <script>
@@ -1452,9 +1457,13 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
     }
   }catch(e){}
   var btn = document.getElementById("authGateBtn");
+  var btnDiscord = document.getElementById("authGateBtnDiscord");
   var spin = document.getElementById("authGateSpin");
   btn.addEventListener("click", function(){
     location.href = "https://auth.reold.top/google?return=" + encodeURIComponent(location.href);
+  });
+  btnDiscord.addEventListener("click", function(){
+    location.href = "https://auth.reold.top/discord?return=" + encodeURIComponent(location.href);
   });
   // Real identity from /me (username + profile picture), cached so the
   // offline PWA still shows it; cleared on a 401. Google avatar is a full
@@ -1480,7 +1489,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   function gate(){
     window.__reoldUser = null;
     try{ localStorage.removeItem("svara-auth-ok"); localStorage.removeItem("svara-auth-user"); }catch(e){}
-    spin.hidden = true; btn.hidden = false;
+    spin.hidden = true; btn.hidden = false; btnDiscord.hidden = false;
   }
   fetch("https://auth.reold.top/me", {credentials:"include"})
     .then(function(r){ if(r.ok) return r.json().then(pass); gate(); })
@@ -4687,15 +4696,23 @@ function renderProfile(){
     + (reoldUser()
       ? '<div><h3>'+esc(reoldUser().username)+'</h3>'
         + (reoldUser().email ? '<p>'+esc(reoldUser().email)+'</p>' : '')
-        + '<p class="local-note">One Reold account, across all Reold apps</p></div></div>'
+        + '</div></div>'
       : '<div><h3>Guest</h3><p>Local guest</p>'
         + '<p class="local-note">Everything stays on this device</p></div></div>')
     + row('data-open-playlist="downloads"', ICONS.download, "Downloads")
     + row('data-open-playlist="history"', ICONS.history, "History")
     + row('data-open-settings', ICONS.gear, "Settings")
     + row('data-open-help', ICONS.help, "Help and feedback")
+    + (reoldUser() ? row('id="signOutRow"', ICONS.close, "Sign out") : '')
     + '<p class="account-foot">Svara &middot; '+(reoldUser() ? 'Reold account' : 'Guest mode')+'</p>';
   var pb = $("#profileBack"); if (pb) pb.addEventListener("click", goBack);
+  var so = $("#signOutRow");
+  if (so) so.addEventListener("click", function(){
+    fetch("https://auth.reold.top/logout", {credentials:"include"}).catch(function(){}).then(function(){
+      try{ localStorage.removeItem("svara-auth-ok"); localStorage.removeItem("svara-auth-user"); }catch(e){}
+      location.reload();
+    });
+  });
 }
 function renderHelp(){
   var item = function(title, body){
@@ -4706,7 +4723,7 @@ function renderHelp(){
     '<div class="account-head">'
     + '<button class="icon-btn" id="helpBack" aria-label="Close help">'+ICONS.close+'</button>'
     + '<h2>Help and feedback</h2></div><div class="section">'
-    + item("Reold account", "One Reold account, across all Reold apps. Library, history, downloads and settings still live on this device only.")
+    + item("Reold account", "Library, history, downloads and settings still live on this device only.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
     + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
     + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
