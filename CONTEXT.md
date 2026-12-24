@@ -252,3 +252,7 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   (owner rule in AGENTS.md) -- no push-server/OPFS/config/JSON/CORS/
   rate-limit/sync-mechanics copy in UI; Export/Import config became
   Export/Import library, Cloud sync became Sync to account.
+- 2026-12-24 sign-out clarity (SW svara-v28.13): Account "Sign out" row no
+  longer uses a cross icon — proper logout icon + label, separated row.
+  Icon-only audit: library clear-filters chip now labeled "Clear";
+  remove-track keeps cross with title/aria-label (standard dismiss).
