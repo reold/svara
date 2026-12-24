@@ -189,8 +189,10 @@ manifest + icon 200, no `AIza` strings).
 
 ## Known limits (honest list)
 
-- Push notifications: handlers + permission flow exist, no push server/VAPID,
-  toggles are local-only.
+- Push notifications: permission flow + SW handlers + subscription through
+  the shared Reold notification service (rserve worker, app tag "svara"),
+  so owner announcements reach installed apps; on-device alerts and the
+  inbox stay local. Turning Notifications off unsubscribes the device.
 - Playlist visibility (Public/Unlisted/Private) is a local label only; no
   server sharing. Playlist comment icon actually shares.
 - Colour extractor: exact algorithm, but input artwork differs from YTM's
@@ -217,3 +219,11 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   (hidden on touch/mobile). "Push notifications" renamed to
   "Notifications" (local only, no push server); OPFS jargon removed
   from user-visible storage/export copy.
+- 2026-12-24 push subscribe port (SW svara-v28.11): vanilla Svara regained
+  the old Svelte app's announcement subscription — permission granted (or
+  already granted with Notifications on at launch) subscribes via
+  pushManager with the VAPID public key from rserve /api/health and POSTs
+  /api/push/subscribe {app:"svara"}; Settings toggle off POSTs
+  /api/push/unsubscribe and unsubscribes locally. Stale-key subscriptions
+  are dropped and recreated. User copy stays human-level (no server/VAPID
+  wording in UI).

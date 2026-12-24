@@ -1881,7 +1881,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   </div>
   <h2 id="notifHeading">Turn on notifications?</h2>
   <p id="notifBody">Svara can let you know when a download finishes, when your sleep timer stops playback, and when an app update is ready.</p>
-  <p class="notif-dialog-note">Only these alerts, from this device — no push server. Change it anytime in Settings &rarr; Notifications.</p>
+  <p class="notif-dialog-note">Change it anytime in Settings &rarr; Notifications.</p>
   <div class="notif-dialog-actions">
     <button id="notifLater">Not now</button>
     <button id="notifAllow">Allow</button>
@@ -4668,7 +4668,7 @@ function goToAlbum(t){
 
 /* ---------------- notifications (real in-app events only) ----------------
    Update available, download complete, sleep timer, offline/online.
-   No push server: these are recorded on this device when they happen. */
+   In-app events are recorded on this device when they happen. */
 function unreadNotifications(){
   return state.notifications.filter(function(n){ return !n.read; }).length;
 }
@@ -4715,7 +4715,6 @@ function renderNotifications(){
     + '<h2>Notifications</h2>'
     + (list.length ? '<button class="more-btn" data-notif-clear style="margin-left:auto">Clear all</button>' : '')
     + '</div><div class="section">'
-    + '<p style="color:var(--text3);font-size:13px;margin:2px 0 8px">In-app only on this device — no push server.</p>'
     + (list.length ? list.map(function(n){
         return '<div class="notif-row"><span class="n-icon">'+notifIcon(n.kind)+'</span>'
           + '<span class="n-main"><span class="n-title">'+esc(n.title)+'</span>'
@@ -4786,7 +4785,7 @@ function renderHelp(){
     + item("Reold account", "Library, liked songs, playlists and history sync to your account automatically. Turn off Cloud sync in Settings and nothing is saved to the cloud. Downloads always stay on this device.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
     + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
-    + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
+    + item("Notifications", "The bell keeps your download, sleep-timer, update and connection alerts in one place.")
     + (showKeyboardShortcuts()
         ? item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
         : '')
@@ -10533,6 +10532,8 @@ document.addEventListener("click", function(e){
       ? notificationPermission() : "unsupported";
     if (state.settings.notifMaster && permNow === "granted"){
       state.settings.notifMaster = false; persist(); renderSettings();
+      if (typeof disablePushNotifications === "function")
+        disablePushNotifications();
       toast("Notifications off"); return; }
     /* Turning it on from Settings counts as the ask: never prime again. */
     state.settings.notifPromptSeen = true; persist();
@@ -11839,8 +11840,9 @@ function isStandalone(){
    iOS requires the request to ride the user gesture -- and Not now
    (or scrim/Escape) is remembered in settings.notifPromptSeen so it
    never nags. Settings -> Notifications stays the manual path and
-   reflects the real OS permission. No push server: alerts are local
-   notifications for events this device records (see addNotification). */
+   reflects the real OS permission. Granting permission also subscribes
+   this device to Svara announcements (see enablePushNotifications);
+   turning Notifications off in Settings unsubscribes it. */
 function notificationPermission(){
   return ("Notification" in window) ? Notification.permission : "unsupported";
 }
@@ -11858,6 +11860,7 @@ function requestNotificationPermission(){
   Promise.resolve(result).then(function(perm){
     if (perm === "granted"){
       state.settings.notifMaster = true;
+      enablePushNotifications();
       toast("Notifications on");
     } else if (perm === "denied"){
       state.settings.notifMaster = false;
@@ -11871,6 +11874,99 @@ function requestNotificationPermission(){
     persist();
     if (modalVisible && modalTop() === "settings") renderSettings();
   }).catch(function(){ toast("Couldn't request notification permission"); });
+}
+
+/* Announcements: this device subscribes through the shared Reold
+   notification service, tagged for Svara, so announcements reach the
+   installed app even when it is closed. The service worker shows them
+   (see the push handler in sw.js). Silent on failure: the inbox and
+   on-device alerts keep working either way, and the next launch
+   retries while permission stays granted and Notifications stays on. */
+var PUSH_API = "https://rserve.reold.workers.dev";
+var pushSyncPromise = null;
+function pushSupported(){
+  return "Notification" in window && "serviceWorker" in navigator
+    && "PushManager" in window;
+}
+function urlBase64ToUint8Array(base64String){
+  var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  var rawData = atob(base64);
+  var outputArray = new Uint8Array(rawData.length);
+  for (var i = 0; i < rawData.length; ++i)
+    outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+function pushKeyToBase64Url(buf){
+  if (!buf) return "";
+  var bytes = new Uint8Array(buf), bin = "";
+  for (var i = 0; i < bytes.byteLength; i++)
+    bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function enablePushNotifications(){
+  if (!pushSupported() || Notification.permission !== "granted")
+    return Promise.resolve(false);
+  if (pushSyncPromise) return pushSyncPromise;
+  pushSyncPromise = fetch(PUSH_API + "/api/health")
+    .then(function(res){ if (!res.ok) throw new Error("health"); return res.json(); })
+    .then(function(health){
+      if (!health || !health.push_enabled || !health.vapid_public_key)
+        throw new Error("push unavailable");
+      return navigator.serviceWorker.ready.then(function(reg){
+        return reg.pushManager.getSubscription().then(function(sub){
+          /* A subscription made under an older key can never receive
+             announcements again: drop it and subscribe fresh. */
+          if (sub && sub.options && sub.options.applicationServerKey
+              && pushKeyToBase64Url(sub.options.applicationServerKey)
+                 !== health.vapid_public_key)
+            return sub.unsubscribe().then(function(){ return null; });
+          return sub;
+        }).then(function(sub){
+          if (sub) return sub;
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(health.vapid_public_key)
+          });
+        });
+      });
+    })
+    .then(function(sub){
+      return fetch(PUSH_API + "/api/push/subscribe", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(Object.assign({}, sub.toJSON(), {app: "svara"}))
+      });
+    })
+    .then(function(res){ return !!res.ok; })
+    .catch(function(){ return false; })
+    .then(function(ok){ pushSyncPromise = null; return ok; });
+  return pushSyncPromise;
+}
+function disablePushNotifications(){
+  if (!pushSupported()) return Promise.resolve();
+  return navigator.serviceWorker.ready
+    .then(function(reg){ return reg.pushManager.getSubscription(); })
+    .then(function(sub){
+      if (!sub) return;
+      var endpoint = sub.endpoint;
+      return fetch(PUSH_API + "/api/push/unsubscribe", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({endpoint: endpoint})
+      }).catch(function(){}).then(function(){ return sub.unsubscribe(); });
+    })
+    .catch(function(){});
+}
+/* Every launch: if permission is already granted and Notifications is
+   on, make sure this device is subscribed (covers subscriptions the
+   browser rotated or dropped, and installs from before announcements
+   existed). Never prompts and never resubscribes a device the user
+   turned Notifications off on. */
+function syncPushSubscription(){
+  if (!state.settings.notifMaster) return;
+  if (notificationPermission() !== "granted") return;
+  enablePushNotifications();
 }
 var notifDialogOpen = false, notifReturnFocus = null;
 function openNotifDialog(){
@@ -12067,7 +12163,7 @@ measurePlayer(); setS(0);
 /* First installed launch: explain, then ask (see maybeShowNotifPrompt).
    Short delay lets the home screen paint first; no-op in a browser tab,
    after Not now, or once permission is decided. */
-setTimeout(function(){ maybeShowNotifPrompt(0); }, 900);
+setTimeout(function(){ maybeShowNotifPrompt(0); syncPushSubscription(); }, 900);
 requestAnimationFrame(function(){ measurePlayer(); });
 window.addEventListener("resize", function(){ measurePlayer(); refreshMarquees(); });
 window.addEventListener("load", function(){ measurePlayer(); });
