@@ -292,3 +292,16 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   setTrack. Update banner was NOT dropped in the vanilla rebuild
   (waiting SW + Reload/Later, playback never interrupted); hardened
   with hourly/focus update checks and per-worker Later dismissal.
+- 2026-12-24 comments tab (SW svara-v28.19): fourth player tab beside
+  Up next/Lyrics/Related (placement invented; REA specs have no
+  comments surface). Read-only YouTube comments via keyless Innertube
+  youtubei/v1/next through the svara-integrations proxy, same
+  transport as YTM search: {videoId} for the comments continuation,
+  then {continuation} pages of commentEntityPayload. Video id from
+  the confident Song/Video match (art-track id preferred) or the YTM
+  item's own id; no confident match = honest "aren't available"
+  state, never a guessed video. Top/Newest sort chips from the
+  response's own sort tokens, scroll + Load more pagination, count
+  header, avatar/author/time/likes/replies as text (no fake
+  like/reply buttons). Verified live against a known-comments video:
+  20/page, count, pagination, newest sort all real.

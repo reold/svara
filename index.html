@@ -1065,6 +1065,25 @@ body.tabs-open .tab-bar{pointer-events:auto}
   #playerSheet.pane-gesture .tab-panel,#playerSheet.pane-gesture .lyrics-scroll,
   #playerSheet.panel-at-top .tab-panel,#playerSheet.panel-at-top .lyrics-scroll{touch-action:none}
 }
+
+/* Comments tab (invented placement: REA specs cover Up next/Lyrics/
+   Related tabs only; comments join that tab set, YTM-style list). */
+.comments-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 6px}
+.comments-head strong{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.comments-sort{display:flex;gap:8px;flex:none}
+.comment{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.comment:last-child{border-bottom:0}
+.comment-avatar{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;background:var(--surface)}
+.comment-avatar-fallback{display:grid;place-items:center;font-weight:600;color:rgba(255,255,255,.8)}
+.comment-main{min-width:0;flex:1}
+.comment-meta{font-size:13px;color:rgba(255,255,255,.67);margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comment-meta b{color:#fff;font-weight:500}
+.comment-text{font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.comment-text.open{-webkit-line-clamp:unset}
+.comment-more{color:rgba(255,255,255,.67);font-size:13px;font-weight:500;padding:4px 0}
+.comment-stats{font-size:13px;color:rgba(255,255,255,.55);margin-top:6px}
+.comments-foot{padding:18px 0 6px;text-align:center}
 .queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 0;min-width:0}
 .queue-head>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .queue-eyebrow{font-size:14px;color:rgba(255,255,255,.67);margin-bottom:4px}
@@ -1819,10 +1838,11 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
         <div class="tabs-lyrics-bg" id="tabsLyricsBg" aria-hidden="true"></div>
         <button class="tabs-handle" id="tabsHandle" aria-label="Expand queue and lyrics" aria-expanded="false"><span></span></button>
         <div class="peek-source" id="peekSource" aria-hidden="true"></div>
-        <div class="tab-bar" role="tablist" aria-label="Up next, lyrics and related">
+        <div class="tab-bar" role="tablist" aria-label="Up next, lyrics, related and comments">
           <button class="tab-btn active" data-tab="queue" role="tab" aria-selected="true">Up next</button>
           <button class="tab-btn" data-tab="lyrics" role="tab" aria-selected="false">Lyrics</button>
           <button class="tab-btn" data-tab="related" role="tab" aria-selected="false">Related</button>
+          <button class="tab-btn" data-tab="comments" role="tab" aria-selected="false">Comments</button>
         </div>
         <div class="tab-panel" id="tabPanel"></div>
       </div>
@@ -8326,6 +8346,234 @@ function regenerateQueue(chip){
       renderQueuePanel();
     });
 }
+
+/* ---------------- Comments (YouTube, keyless Innertube) ----------------
+   Comments live on the YouTube videoId: the confident Song/Video
+   match (preferring its art-track id, the song's own video, when the
+   matcher found one) or the YTM item's own id. Transport is the same
+   svara-integrations proxy + keyless Innertube pattern as search:
+   POST youtubei/v1/next {videoId} for the comments continuation,
+   then {continuation} pages of commentEntityPayload. No API key, no
+   account, read-only -- like/reply counts are shown as text, never as
+   buttons that do nothing. Placement is invented (REA specs have no
+   comments surface): a fourth tab beside Up next/Lyrics/Related. */
+var commentsState = {forId:"", videoId:"", items:[], seen:{}, count:"",
+  next:"", loading:false, error:"", sort:"top", sortTokens:{}, started:false};
+function commentsPost(body){
+  var url = "https://www.youtube.com/youtubei/v1/next?prettyPrint=false";
+  return proxyFetch(PROXY_URL + encodeURIComponent(url), {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
+    .then(function(r){ if (!r.ok) throw new Error("comments " + r.status);
+      return r.json(); });
+}
+function commentsContext(){
+  return {context:{client:{clientName:"WEB",
+    clientVersion:"2.20241202.01.00", hl:"en", gl:"IN"}}};
+}
+function walkJson(o, fn){
+  if (!o || typeof o !== "object") return;
+  fn(o);
+  Object.keys(o).forEach(function(k){ walkJson(o[k], fn); });
+}
+function parseCommentsPage(data){
+  var items = [], count = "", next = "";
+  walkJson(data, function(o){
+    if (o.commentEntityPayload){
+      var e = o.commentEntityPayload, pr = e.properties || {},
+          au = e.author || {}, tb = e.toolbar || {};
+      var text = ((pr.content || {}).content || "").trim();
+      if (pr.commentId && text) items.push({id:pr.commentId, text:text,
+        author:au.displayName || "", avatar:au.avatarThumbnailUrl || "",
+        when:pr.publishedTime || "", likes:tb.likeCountNotliked || "",
+        replies:tb.replyCount || "",
+        badge:au.isArtist || au.isCreator ? "Artist"
+          : au.isVerified ? "Verified" : ""});
+    }
+    if (o.commentsHeaderRenderer){
+      var ct = runsText(o.commentsHeaderRenderer.countText);
+      if (/\d/.test(ct)) count = ct.replace(/\s*Comments?\s*$/i, "");
+    }
+    if (Array.isArray(o.continuationItems)){
+      o.continuationItems.forEach(function(it){
+        var ci = it && it.continuationItemRenderer;
+        var tok = ci && ci.continuationEndpoint
+          && ci.continuationEndpoint.continuationCommand
+          && ci.continuationEndpoint.continuationCommand.token;
+        if (tok) next = tok;
+      });
+    }
+  });
+  return {items:items, count:count, next:next};
+}
+function commentsInitialToken(data){
+  var token = "", sortTokens = {};
+  walkJson(data, function(o){
+    var sec = o.itemSectionRenderer;
+    if (sec && sec.header && sec.header.commentsHeaderRenderer
+        && Array.isArray(sec.contents)){
+      sec.contents.forEach(function(c){
+        var ci = c && c.continuationItemRenderer;
+        var tok = ci && ci.continuationEndpoint
+          && ci.continuationEndpoint.continuationCommand
+          && ci.continuationEndpoint.continuationCommand.token;
+        if (tok && !token) token = tok;
+      });
+    }
+    if (Array.isArray(o.subMenuItems)){
+      o.subMenuItems.forEach(function(it){
+        var title = (typeof it.title === "string" ? it.title : runsText(it.title)).toLowerCase();
+        var tok = it.serviceEndpoint && it.serviceEndpoint
+          .continuationCommand && it.serviceEndpoint.continuationCommand.token;
+        if (tok && /top/.test(title)) sortTokens.top = tok;
+        if (tok && /new/.test(title)) sortTokens.newest = tok;
+      });
+    }
+  });
+  return {token:token, sortTokens:sortTokens};
+}
+function resolveCommentsVideoId(t){
+  if (t.ytmVideoId) return Promise.resolve(t.ytmVideoId);
+  if (videoMatchFor === t.id && videoMatchState === "found" && videoMatch)
+    return Promise.resolve(videoMatch.atvId || videoMatch.videoId);
+  return prefetchVideoMatch(t).then(function(m){
+    return m ? (m.atvId || m.videoId) : "";
+  });
+}
+function fetchCommentsPage(token){
+  var body = commentsContext(); body.continuation = token;
+  return commentsPost(body).then(parseCommentsPage);
+}
+function ensureComments(t){
+  if (commentsState.forId === t.id && commentsState.started) return;
+  commentsState = {forId:t.id, videoId:"", items:[], seen:{}, count:"",
+    next:"", loading:true, error:"", sort:"top", sortTokens:{},
+    started:true};
+  var cs = commentsState;
+  resolveCommentsVideoId(t).then(function(videoId){
+    if (commentsState !== cs) return null;
+    if (!videoId){ cs.loading = false; cs.error = "nomatch";
+      if (state.tab === "comments") renderCommentsPanel(false); return null; }
+    cs.videoId = videoId;
+    var body = commentsContext(); body.videoId = videoId;
+    return commentsPost(body);
+  }).then(function(data){
+    if (!data || commentsState !== cs) return null;
+    var init = commentsInitialToken(data);
+    cs.sortTokens = init.sortTokens;
+    if (!init.token){ cs.loading = false; cs.error = "none";
+      if (state.tab === "comments") renderCommentsPanel(false); return null; }
+    return fetchCommentsPage(init.token);
+  }).then(function(page){
+    if (!page || commentsState !== cs) return;
+    applyCommentsPage(cs, page);
+    cs.loading = false;
+    if (state.tab === "comments") renderCommentsPanel(false);
+  }).catch(function(){
+    if (commentsState !== cs) return;
+    cs.loading = false; cs.error = "load";
+    if (state.tab === "comments") renderCommentsPanel(false);
+  });
+}
+function applyCommentsPage(cs, page){
+  page.items.forEach(function(it){
+    if (!cs.seen[it.id]){ cs.seen[it.id] = 1; cs.items.push(it); }
+  });
+  if (page.count) cs.count = page.count;
+  cs.next = page.next || "";
+}
+function loadMoreComments(){
+  var cs = commentsState;
+  if (cs.loading || !cs.next) return;
+  cs.loading = true; renderCommentsPanel(true);
+  fetchCommentsPage(cs.next).then(function(page){
+    if (commentsState !== cs) return;
+    applyCommentsPage(cs, page); cs.loading = false;
+    if (state.tab === "comments") renderCommentsPanel(true);
+  }).catch(function(){
+    if (commentsState !== cs) return;
+    cs.loading = false; cs.error = "more";
+    if (state.tab === "comments") renderCommentsPanel(true);
+  });
+}
+function setCommentsSort(sort){
+  var cs = commentsState, token = cs.sortTokens[sort];
+  if (!token || cs.sort === sort || cs.loading) return;
+  cs.sort = sort; cs.items = []; cs.seen = {}; cs.next = "";
+  cs.error = ""; cs.loading = true; renderCommentsPanel(false);
+  fetchCommentsPage(token).then(function(page){
+    if (commentsState !== cs) return;
+    applyCommentsPage(cs, page); cs.loading = false;
+    if (state.tab === "comments") renderCommentsPanel(false);
+  }).catch(function(){
+    if (commentsState !== cs) return;
+    cs.loading = false; cs.error = "load";
+    if (state.tab === "comments") renderCommentsPanel(false);
+  });
+}
+function commentHTML(c){
+  var initial = esc((c.author.replace(/^@/, "")[0] || "?").toUpperCase());
+  var avatar = c.avatar
+    ? '<img class="comment-avatar" src="'+esc(c.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;comment-avatar comment-avatar-fallback&quot;>'+initial+'</span>\'">'
+    : '<span class="comment-avatar comment-avatar-fallback" aria-hidden="true">'+initial+'</span>';
+  var stats = [];
+  if (c.likes && c.likes !== "0") stats.push(esc(c.likes) + " likes");
+  if (c.replies && c.replies !== "0")
+    stats.push(esc(c.replies) + (c.replies === "1" ? " reply" : " replies"));
+  var long = c.text.length > 420 || c.text.split("\n").length > 6;
+  return '<article class="comment">' + avatar + '<div class="comment-main">'
+    + '<div class="comment-meta"><b>'+esc(c.author)+'</b>'
+    + (c.badge ? ' · '+esc(c.badge) : '')
+    + (c.when ? ' · '+esc(c.when) : '') + '</div>'
+    + '<div class="comment-text">'+esc(c.text)+'</div>'
+    + (long ? '<button class="comment-more" data-comment-expand>Read more</button>' : '')
+    + (stats.length ? '<div class="comment-stats">'+stats.join(" · ")+'</div>' : '')
+    + '</div></article>';
+}
+function renderCommentsPanel(keepScroll){
+  var panel = $("#tabPanel"), t = currentTrack();
+  var top = keepScroll ? panel.scrollTop : 0;
+  if (!t || (!t.real && t.source !== "ytm")){
+    panel.innerHTML = '<div class="empty"><strong>Nothing playing</strong>'
+      + 'Play a song to see its comments.</div>';
+    syncPlayingUI(); updatePaneGestureClass(); return;
+  }
+  ensureComments(t);
+  var cs = commentsState;
+  var sortChips = (cs.sortTokens.top && cs.sortTokens.newest)
+    ? '<div class="comments-sort" role="group" aria-label="Sort comments">'
+      + '<button class="chip'+(cs.sort==="top"?" active":"")+'" data-comments-sort="top" aria-pressed="'+(cs.sort==="top")+'">Top</button>'
+      + '<button class="chip'+(cs.sort==="newest"?" active":"")+'" data-comments-sort="newest" aria-pressed="'+(cs.sort==="newest")+'">Newest</button></div>'
+    : '';
+  var head = '<div class="comments-head"><strong>Comments'
+    + (cs.count ? ' <span style="color:rgba(255,255,255,.55);font-size:16px;font-weight:500">'+esc(cs.count)+'</span>' : '')
+    + '</strong>' + sortChips + '</div>';
+  var body;
+  if (cs.items.length){
+    body = cs.items.map(commentHTML).join("")
+      + '<div class="comments-foot">'
+      + (cs.error === "more"
+          ? '<button class="pill-btn outline" data-comments-more>Try loading more again</button>'
+        : cs.next
+          ? '<button class="pill-btn outline" data-comments-more'+(cs.loading?' disabled':'')+'>'
+            + (cs.loading ? 'Loading…' : 'Load more') + '</button>'
+          : '<span style="color:rgba(255,255,255,.55);font-size:13px">That\'s all the comments</span>')
+      + '</div>';
+  } else if (cs.loading){
+    body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  } else if (cs.error === "nomatch" || cs.error === "none"){
+    body = '<div class="empty"><strong>No comments to show</strong>'
+      + 'Comments aren\'t available for this song.</div>';
+  } else if (cs.error){
+    body = '<div class="empty"><strong>Couldn\'t load comments</strong>'
+      + '<div style="margin-top:14px"><button class="pill-btn white" data-comments-retry>Retry</button></div></div>';
+  } else {
+    body = '<div class="empty"><strong>No comments yet</strong>'
+      + 'Nobody has commented on this song yet.</div>';
+  }
+  panel.innerHTML = head + body;
+  panel.scrollTop = top;
+  syncPlayingUI(); updatePaneGestureClass();
+}
 function renderTabPanel(){
   var panel = $("#tabPanel");
   $$(".tab-btn").forEach(function(b){
@@ -8431,6 +8679,8 @@ function renderTabPanel(){
     syncLyricHighlight(0);
     centreActiveLyric(true);
     startWordLoop();
+  } else if (state.tab === "comments"){
+    renderCommentsPanel(false);
   } else {
     var cur2 = currentTrack();
     if (cur2.real || cur2.source === "ytm"){
@@ -9223,6 +9473,12 @@ function syncLyricHighlight(frac){
   }
 }
 function setTab(tab){ state.tab = tab; lastLyric = -2; lastWordKey = ""; cancelWordFill(); renderTabPanel(); }
+$("#tabPanel").addEventListener("scroll", function(){
+  var panel = $("#tabPanel");
+  if (state.tab !== "comments") return;
+  if (panel.scrollTop + panel.clientHeight > panel.scrollHeight - 600)
+    loadMoreComments();
+}, {passive:true});
 
 
 /* ---------------- drag-interpolated player sheet ----------------
@@ -11038,6 +11294,16 @@ document.addEventListener("click", function(e){
   if (pl){ closeOptions(); if (p > 0.5) collapsePlayer(); openPlaylist(pl.dataset.openPlaylist); return; }
   var opt = e.target.closest("[data-options]");
   if (opt){ openOptions(normId(opt.dataset.options)); return; }
+  if (e.target.closest("[data-comments-retry]")){
+    commentsState.forId = ""; renderTabPanel(); return; }
+  if (e.target.closest("[data-comments-more]")){ loadMoreComments(); return; }
+  var csort = e.target.closest("[data-comments-sort]");
+  if (csort){ setCommentsSort(csort.dataset.commentsSort); return; }
+  var cmore = e.target.closest("[data-comment-expand]");
+  if (cmore){
+    var ctxt = cmore.parentNode.querySelector(".comment-text");
+    var open = ctxt.classList.toggle("open");
+    cmore.textContent = open ? "Show less" : "Read more"; return; }
   if (e.target.closest("[data-related-retry]")){
     state.relatedFor = null; state.relatedError = false; state.relatedLoaded = false; renderTabPanel(); return; }
   var shelf = e.target.closest("[data-play-shelf]");
