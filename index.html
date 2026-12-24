@@ -717,10 +717,9 @@ body.video-mode.player-open:not(.player-moving):not(.tabs-open) #videoWrap{point
 #playBtn{width:76px;height:76px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;margin:0 12px;flex:none}
 #playBtn .ic{width:40px;height:40px}
 #playBtn:active{transform:scale(.96)}
-/* Action pills (YTM): one horizontally scrolling row under the artist --
-   Like, Lyrics, Save, Share, Download, Mix, Sleep, Queue.
-   Counts only where the API really provides them (none here: JioSaavn
-   has no like/share counts, and there is no comments pill). */
+/* Action pills (YTM carousel): Like/Dislike, Comments, Lyrics, Save,
+   Share, Download, Mix, Sleep, Queue. Comments count is real (from
+   the comments response) and only shown once known. */
 .action-pills{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;
   padding:14px 16px 6px;scrollbar-width:none;scroll-padding-inline:16px;
   touch-action:pan-x;overscroll-behavior-x:contain;position:relative;z-index:3;
@@ -769,7 +768,7 @@ body.video-mode.player-open:not(.player-moving):not(.tabs-open) #videoWrap{point
    pane), not inside the pane: one continuous blurred artwork under
    the header, so there is no hard edge where the tab bar meets the
    lyrics. Fades with the pane chrome (off at peek, full by half);
-   the tint layers stay underneath for queue/related and crossfades. */
+   the tint layers stay underneath for queue/comments and crossfades. */
 .tabs-lyrics-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s;
   background:linear-gradient(165deg,var(--tint-lyrics) 0%,var(--tint-deep) 58%,#000 100%)}
@@ -779,7 +778,7 @@ body.video-mode.player-open:not(.player-moving):not(.tabs-open) #videoWrap{point
 /* Inner-sheet stop 1 (peek): handle + source only -- no tabs, no buttons.
    Panel fades in toward half; the tab bar itself stays hidden at half
    (reference: mix title + chips + rows, no tabs) and only grows in past
-   half toward max, where lyrics/related need it. */
+   half toward max, where comments/lyrics need it. */
 .peek-source{position:absolute;top:22px;left:24px;right:24px;z-index:2;text-align:center;
   font-size:15px;font-weight:500;color:rgba(255,255,255,.85);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:var(--o-peek-src,1)}
@@ -1066,8 +1065,11 @@ body.tabs-open .tab-bar{pointer-events:auto}
   #playerSheet.panel-at-top .tab-panel,#playerSheet.panel-at-top .lyrics-scroll{touch-action:none}
 }
 
-/* Comments tab (invented placement: REA specs cover Up next/Lyrics/
-   Related tabs only; comments join that tab set, YTM-style list). */
+/* Comments (YTM): chip in the action carousel + middle tab between
+   Up next and Lyrics (no Related tab). Opening raises the pane full
+   with the player condensed to the compact row on top, exactly like
+   the other tabs; drag down / handle returns to the full player. */
+#commentsCount{color:rgba(255,255,255,.67);font-variant-numeric:tabular-nums}
 .comments-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 6px}
 .comments-head strong{font-size:24px;font-weight:600;letter-spacing:-.01em}
 .comments-sort{display:flex;gap:8px;flex:none}
@@ -1389,7 +1391,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   /* Desktop split (ytm-web-desktop-spec): real grid, pane is a clamped
      column, every text-bearing child min-width:0. The old 1fr/1fr grid
      sized columns by min-content, so long queue titles pushed the pane
-     (and its Lyrics/Related tabs, durations, grips) off the right edge
+     (and its Comments/Lyrics tabs, durations, grips) off the right edge
      and squeezed/clipped the pill row on the left. */
   #playerSheet{width:100%;transform:translate(-50%,calc(100% - 68px))}
   #miniLayer{padding-left:88px;padding-right:16px}
@@ -1797,6 +1799,8 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
             <button id="pillDislike" aria-label="Dislike" aria-pressed="false">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.85.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg></button>
           </span>
+          <button class="pill" id="actionComments" aria-label="Comments">
+            <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M200-160q-33 0-56.5-23.5T120-240v-480q0-33 23.5-56.5T200-800h560q33 0 56.5 23.5T840-720v480q0 33-23.5 56.5T760-160H360L200-40v-120Zm0-80h143l77 58v-58h340v-480H200v480Zm80-240h400v-80H280v80Zm0-160h400v-80H280v80Z"/></svg><span>Comments</span><span id="commentsCount" hidden></span></button>
           <button class="pill" id="actionLyrics">
             <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M140-300v-520 520ZM80-80v-740q0-24.75 17.625-42.375T140-880h480q24.75 0 42.375 17.625T680-820v59q-17 9-32.357 21T620-713v-107H140v520h480v-187q12.286 15 27.643 27Q663-448 680-439v139q0 24.75-17.625 42.375T620-240H240L80-80Zm160-330h160v-60H240v60Zm519.882-80Q714-490 682-522.118q-32-32.117-32-78Q650-646 682.061-678q32.061-32 77.863-32 10.076 0 22.576 3t27.5 8v-221h150v60h-90v260q0 45.833-32.118 77.917-32.117 32.083-78 32.083ZM240-530h280v-60H240v60Zm0-120h280v-60H240v60Z"/></svg><span>Lyrics</span></button>
           <button class="pill" id="actionSave">
@@ -1838,11 +1842,10 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
         <div class="tabs-lyrics-bg" id="tabsLyricsBg" aria-hidden="true"></div>
         <button class="tabs-handle" id="tabsHandle" aria-label="Expand queue and lyrics" aria-expanded="false"><span></span></button>
         <div class="peek-source" id="peekSource" aria-hidden="true"></div>
-        <div class="tab-bar" role="tablist" aria-label="Up next, lyrics, related and comments">
+        <div class="tab-bar" role="tablist" aria-label="Up next, comments and lyrics">
           <button class="tab-btn active" data-tab="queue" role="tab" aria-selected="true">Up next</button>
-          <button class="tab-btn" data-tab="lyrics" role="tab" aria-selected="false">Lyrics</button>
-          <button class="tab-btn" data-tab="related" role="tab" aria-selected="false">Related</button>
           <button class="tab-btn" data-tab="comments" role="tab" aria-selected="false">Comments</button>
+          <button class="tab-btn" data-tab="lyrics" role="tab" aria-selected="false">Lyrics</button>
         </div>
         <div class="tab-panel" id="tabPanel"></div>
       </div>
@@ -2028,7 +2031,7 @@ var state = {
     notifChannels:{download:true,sleep:true,update:true,connection:true}},
   autoplayIds:{}, autoplaySeed:"", autoplayLoading:false, queueFilter:"all",
   queueKind:"list", manualQueueIds:{}, queueRegenLoading:"",
-  mixCount:0, openPlaylist:null, history:[], downloads:{}, notifications:[], searchTrackIds:[], lyrics:{forId:null,status:'idle',lines:[]}, relatedIds:[], relatedFor:null
+  mixCount:0, openPlaylist:null, history:[], downloads:{}, notifications:[], searchTrackIds:[], lyrics:{forId:null,status:'idle',lines:[]}
 };
 var ICONS = {
   play:'<svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Z"/></svg>',
@@ -5289,7 +5292,6 @@ function queueForKey(key){
     var pl = state.openPlaylist;
     if (pl) return {ids: pl.tracks.slice(), source: pl.title};
   }
-  if (key === "related") return {ids: state.relatedIds.slice(), source:"Related"};
   if (key === "category") return {ids: (state.categoryTrackIds || []).slice(), source:"Category"};
   return {ids: libraryTracks().map(function(t){return t.id;}), source:"Library"};
 }
@@ -6939,29 +6941,6 @@ function jsStationSuggestions(rawId, limit){
         .map(function(k){ return data[k] && data[k].song; }).filter(Boolean);
     });
 }
-function fetchRelated(t){
-  state.relatedFor = t.id; state.relatedIds = []; state.relatedError = false;
-  state.relatedLoaded = false;
-  var seed = saavnSeedFor(t);
-  var job = seed ? fetchRadioSongs(seed, [t.id, seed.id], 20)
-    : jsSearch((cleanYtmTitle(t.title) + " " + (t.artist1 || t.artist || "")).trim(), "track")
-        .then(function(data){
-          return (data.results || []).map(registerReal).filter(Boolean)
-            .filter(function(x){ return playableId(x.id); }).slice(0, 20);
-        });
-  job.then(function(songs){
-    if (state.relatedFor !== t.id) return;
-    state.relatedLoaded = true;
-    state.relatedIds = songs.map(function(x){ return x.id; });
-    if (!state.relatedIds.length) state.relatedError = true;
-    if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
-  }).catch(function(){
-    if (state.relatedFor !== t.id) return;
-    state.relatedError = true;
-    if (state.tab === "related" && state.currentId === t.id) renderTabPanel();
-  });
-}
-
 /* ---------------- YouTube Music search (MVP, feature-flagged) ----------
    Video-first secondary source (spec ~/workspace/reold/
    ytm-search-video-player-spec.md). Search: keyless Innertube WEB_REMIX
@@ -8244,7 +8223,7 @@ $("#modeVideo").addEventListener("click", function(){
   }
 });
 
-/* ---------------- tabs: queue / lyrics / related ---------------- */
+/* ---------------- tabs: up next / comments / lyrics ---------------- */
 /* Queue source for display: the mix/playlist/history name the queue
    came from. Only the generic "Queue" (single-song play-next/add)
    has no name worth showing. */
@@ -8450,8 +8429,11 @@ function regenerateQueue(chip){
    POST youtubei/v1/next {videoId} for the comments continuation,
    then {continuation} pages of commentEntityPayload. No API key, no
    account, read-only -- like/reply counts are shown as text, never as
-   buttons that do nothing. Placement is invented (REA specs have no
-   comments surface): a fourth tab beside Up next/Lyrics/Related. */
+   buttons that do nothing. YTM placement: Comments chip in the
+   action carousel and the middle tab (Up next / Comments / Lyrics);
+   opening it raises the pane over a condensed compact player row,
+   drag down closes -- same sheet as queue/lyrics. REA specs have
+   no comments surface, so this follows YTM's shipped behaviour. */
 var commentsState = {forId:"", videoId:"", items:[], seen:{}, count:"",
   next:"", loading:false, error:"", sort:"top", sortTokens:{}, started:false};
 function commentsPost(body){
@@ -8561,7 +8543,7 @@ function ensureComments(t){
   }).then(function(page){
     if (!page || commentsState !== cs) return;
     applyCommentsPage(cs, page);
-    cs.loading = false;
+    cs.loading = false; syncCommentsChip(cs);
     if (state.tab === "comments") renderCommentsPanel(false);
   }).catch(function(){
     if (commentsState !== cs) return;
@@ -8624,6 +8606,11 @@ function commentHTML(c){
     + (stats.length ? '<div class="comment-stats">'+stats.join(" · ")+'</div>' : '')
     + '</div></article>';
 }
+function syncCommentsChip(cs){
+  var el = $("#commentsCount"); if (!el) return;
+  var show = cs && cs.forId === state.currentId && cs.count;
+  el.hidden = !show; el.textContent = show ? cs.count : "";
+}
 function renderCommentsPanel(keepScroll){
   var panel = $("#tabPanel"), t = currentTrack();
   var top = keepScroll ? panel.scrollTop : 0;
@@ -8634,6 +8621,7 @@ function renderCommentsPanel(keepScroll){
   }
   ensureComments(t);
   var cs = commentsState;
+  syncCommentsChip(cs);
   var sortChips = (cs.sortTokens.top && cs.sortTokens.newest)
     ? '<div class="comments-sort" role="group" aria-label="Sort comments">'
       + '<button class="chip'+(cs.sort==="top"?" active":"")+'" data-comments-sort="top" aria-pressed="'+(cs.sort==="top")+'">Top</button>'
@@ -8777,24 +8765,7 @@ function renderTabPanel(){
   } else if (state.tab === "comments"){
     renderCommentsPanel(false);
   } else {
-    var cur2 = currentTrack();
-    if (cur2.real || cur2.source === "ytm"){
-      if (state.relatedFor !== cur2.id) fetchRelated(cur2);
-      panel.innerHTML = '<div class="queue-head"><strong>More like this</strong><span>'+esc(cur2.artist1||cur2.artist)+'</span></div>'
-        + (state.relatedIds.length
-            ? '<div class="rows">' + state.relatedIds.map(function(id){
-                var rt = trackById(id);
-                return rowHTML(rt,{queue:"related", sub:rt.artist+" · "+rt.album, meta:rt.dur?fmt(rt.dur):""});
-              }).join("") + '</div>'
-            : state.relatedLoaded && !state.relatedError
-              ? '<div class="empty"><strong>No related songs to show</strong>Disliked songs are hidden here.</div>'
-            : state.relatedError
-              ? '<div class="empty"><strong>Couldn\'t load related songs</strong>'
-                + '<div style="margin-top:14px"><button class="pill-btn white" data-related-retry>Retry</button></div></div>'
-              : '<div class="skel"></div><div class="skel"></div><div class="skel"></div>');
-      panel.scrollTop = 0; syncPlayingUI(); updatePaneGestureClass(); return;
-    }
-    panel.innerHTML = '<div class="empty"><strong>Nothing playing</strong>Play a song to see related tracks.</div>';
+    state.tab = "queue"; renderTabPanel(); return;
   }
   syncPlayingUI();
   updatePaneGestureClass();
@@ -10404,7 +10375,7 @@ function mapHalfGate(rawPx, d){
       pts:[{x:e.clientX, y:e.clientY, t:performance.now()}]};
     /* No pointer capture on pointerdown: capturing retargets the click
        to the sheet, which killed taps on the title chevron, artist line,
-       tab buttons, queue/related rows and mini/compact text. Capture is
+       tab buttons, queue rows and mini/compact text. Capture is
        taken in pointermove once the gesture is really a drag. */
   });
   sheet.addEventListener("pointermove", function(e){
@@ -11403,8 +11374,6 @@ document.addEventListener("click", function(e){
     var ctxt = cmore.parentNode.querySelector(".comment-text");
     var open = ctxt.classList.toggle("open");
     cmore.textContent = open ? "Show less" : "Read more"; return; }
-  if (e.target.closest("[data-related-retry]")){
-    state.relatedFor = null; state.relatedError = false; state.relatedLoaded = false; renderTabPanel(); return; }
   var shelf = e.target.closest("[data-play-shelf]");
   if (shelf){
     var ctx = queueForKey(shelf.dataset.playShelf);
@@ -11547,6 +11516,7 @@ $("#playerArtistBtn").addEventListener("click", function(){
   if (Date.now() - lastDragMovedAt < 300) return;
   goToArtist(currentTrack());
 });
+$("#actionComments").addEventListener("click", function(){ setTab("comments"); if (!isDesktop()) animateS(2); });
 $("#actionLyrics").addEventListener("click", function(){ setTab("lyrics"); if (!isDesktop()) animateS(2); });
 $("#actionQueue").addEventListener("click", function(){ setTab("queue"); if (!isDesktop()) animateS(2); });
 $("#actionSave").addEventListener("click", function(){ openOptions(state.currentId, "playlists"); });
