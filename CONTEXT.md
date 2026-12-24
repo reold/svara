@@ -332,3 +332,18 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
 - Comments scroll: content-visibility:auto per comment, 72px async-decoded avatars, append-only pagination (no full innerHTML rebuild/avatar re-decode per page), rAF-throttled near-bottom check.
 - YTM-origin items always get Song/Video toggle: Song = same videoId's progressive audio stream (itag 251/140 via existing ytAudioUrl), no JioSaavn track swap. Explicit YT tap defaults Video; queue advance respects last Song/Video choice.
 - While Video plays, the audio stream is preloaded parked in the audio element at the video position (periodic re-sync). Screen off/background/pagehide/miniplayer collapse switches to Song zero-gap (seek+play, position preserved) instead of pausing the embed.
+
+## 2026-12-24 v28.23 — urgent playback fix
+- Owner report: "couldn't play for everything" after v28.22. Backend
+  verified live (JioSaavn search + decrypted CDN 206 all qualities,
+  Innertube /player VISIONOS audio + googlevideo 206), so client bug:
+  explicit YTM tap set videoWanted=true globally and it leaked into
+  every later track; resolveCommentsVideoId (comments + YouTube-audio
+  source) called prefetchVideoMatch which entered Video mode, after
+  which audio load was gated off (!videoMode) -- embed or nothing.
+- Fix: explicit non-YTM tap resets videoWanted; prefetchVideoMatch
+  suppressEnter for comments/audio resolve; YouTube-audio failure
+  fallback ignores videoMode gate; iOS prefers AAC itag 140 over
+  opus 251 (canPlayType lies on iOS); YTM Song audio failure falls
+  back to JioSaavn match, then embed, before any toast; missing
+  node-forge reloads once and retries stream decrypt.

@@ -5387,8 +5387,7 @@ audio.addEventListener("ended", function(){
 audio.addEventListener("error", function(){
   var t = currentTrack();
   if (t.source === "ytm" && audio.src && !videoMode){
-    if (t.ytFallbackTried){ state.playing = false; syncPlayIcons();
-      toast("Couldn't play " + t.title); return; }
+    if (t.ytFallbackTried){ ytSongFallback(t, state.time || 0, state.playing); return; }
     t.ytFallbackTried = true;
     delete ytAudioCache[t.videoId]; ytmAudioFor = "";
     loadYtSongAudio(t, state.time || 0, state.playing);
@@ -5484,7 +5483,8 @@ function ytAudioUrl(videoId){
         var fmts = ((data.streamingData || {}).adaptiveFormats || [])
           .filter(function(f){ return f.url
             && /^audio\//.test(f.mimeType || ""); });
-        var opusOk = !!audio.canPlayType('audio/webm; codecs="opus"');
+        var opusOk = !!audio.canPlayType('audio/webm; codecs="opus"')
+          && !/iPhone|iPad|iPod/.test(navigator.userAgent || "");
         var want = state.settings.quality === "96"
           ? [249, 139, 140, 251]
           : opusOk ? [251, 140, 250, 139] : [140, 251, 139];
@@ -5532,9 +5532,25 @@ function loadYtSongAudio(t, pos, autoplay){
   }
   ytAudioUrl(t.videoId).then(function(url){
     if (state.currentId !== t.id || videoMode) return;
-    if (!url){ state.playing = false; syncPlayIcons();
-      toast("Couldn't play " + t.title); return; }
+    if (!url){ ytSongFallback(t, pos, autoplay); return; }
     applyYtSongAudio(t, url, pos, autoplay);
+  });
+}
+function ytSongFallback(t, pos, autoplay){
+  if (t.jiosaavnMatchId && REAL[t.jiosaavnMatchId]){
+    var m = REAL[t.jiosaavnMatchId];
+    state.queue[state.qIndex] = m.id;
+    setTrack(m.id, autoplay && state.playing);
+    if (pos) { state.time = pos; }
+    return;
+  }
+  resolveYtmSaavnMatch(t).then(function(m){
+    if (state.currentId !== t.id) return;
+    if (m){ ytSongFallback(t, pos, autoplay); return; }
+    videoWanted = true; enterVideoMode(autoplay);
+  }).catch(function(){
+    if (state.currentId !== t.id) return;
+    videoWanted = true; enterVideoMode(autoplay);
   });
 }
 function preloadYtSongAudio(t, pos){
@@ -5565,14 +5581,27 @@ function loadStream(t, autoplay, skipYt){
       && t.source !== "ytm"){
     t.ytAudioActive = false;
     tryYtAudio(t, autoplay).then(function(ok){
-      if (!ok && state.currentId === t.id && !videoMode)
+      if (!ok && state.currentId === t.id){
+        if (videoMode) exitVideoMode(false);
         loadStream(t, autoplay && state.playing, true);
+      }
     });
     return;
   }
   t.ytAudioActive = false;
   if (!t.streamUrls) t.streamUrls = decryptURLs(t.enc);
-  if (!t.streamUrls.length){ toast("Couldn't play this song"); state.playing = false; syncPlayIcons(); return; }
+  if (!t.streamUrls.length){
+    if (!window.forge && !t._forgeRetried){
+      t._forgeRetried = true;
+      var fs = document.createElement("script");
+      fs.src = "https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js";
+      fs.onload = function(){ t.streamUrls = null;
+        if (state.currentId === t.id) loadStream(t, autoplay && state.playing, true); };
+      fs.onerror = function(){ toast("Couldn't play this song");
+        state.playing = false; syncPlayIcons(); };
+      document.head.appendChild(fs); return;
+    }
+    toast("Couldn't play this song"); state.playing = false; syncPlayIcons(); return; }
   t.streamIdx = state.settings.quality === "160" ? 1 : state.settings.quality === "96" ? 2 : 0;
   audio.src = t.streamUrls[Math.min(t.streamIdx, t.streamUrls.length-1)];
   audio.currentTime = 0;
@@ -7992,7 +8021,7 @@ function paintSongVideoToggle(){
   /* Switcher sits in the fixed-height top bar: showing/hiding it shifts
      nothing in the artwork column, so no geometry re-measure. */
 }
-function prefetchVideoMatch(t, autoplay){
+function prefetchVideoMatch(t, autoplay, suppressEnter){
   var seq = ++videoSeq;
   videoMatchFor = t.id; videoMatch = null;
   if (t.ytmVideoId){
@@ -8000,7 +8029,7 @@ function prefetchVideoMatch(t, autoplay){
       channel:"", score:100, tier:0, atvId:"", attached:true};
     videoMatchState = "found";
     paintSongVideoToggle();
-    if (videoWanted && state.currentId === t.id) enterVideoMode(autoplay);
+    if (!suppressEnter && videoWanted && state.currentId === t.id) enterVideoMode(autoplay);
     return Promise.resolve(videoMatch);
   }
   var cache = videoCacheRead(), hit = cache[t.id];
@@ -8009,7 +8038,7 @@ function prefetchVideoMatch(t, autoplay){
   if (fresh){
     if (hit.videoId){
       videoMatch = hit; videoMatchState = "found";
-      if (videoWanted && state.currentId === t.id) enterVideoMode(autoplay);
+      if (!suppressEnter && videoWanted && state.currentId === t.id) enterVideoMode(autoplay);
     } else { videoMatchState = "none"; videoWanted = false; }
     paintSongVideoToggle();
     return Promise.resolve(videoMatch);
@@ -8029,7 +8058,7 @@ function prefetchVideoMatch(t, autoplay){
     videoMatch = match;
     videoMatchState = match ? "found" : "none";
     paintSongVideoToggle();
-    if (match && videoWanted) enterVideoMode(autoplay);
+    if (match && videoWanted && !suppressEnter) enterVideoMode(autoplay);
     else if (!match) videoWanted = false; /* stay on Song, silently */
     return match;
   }).catch(function(){
@@ -8559,7 +8588,7 @@ function resolveCommentsVideoId(t){
   if (t.ytmVideoId) return Promise.resolve(t.ytmVideoId);
   if (videoMatchFor === t.id && videoMatchState === "found" && videoMatch)
     return Promise.resolve(videoMatch.atvId || videoMatch.videoId);
-  return prefetchVideoMatch(t).then(function(m){
+  return prefetchVideoMatch(t, false, true).then(function(m){
     return m ? (m.atvId || m.videoId) : "";
   });
 }
@@ -11467,6 +11496,7 @@ document.addEventListener("click", function(e){
         if (typeof expandPlayer === "function"
             && typeof s !== "undefined" && s < 1) expandPlayer();
       }
+      if (tapped.source !== "ytm") videoWanted = false;
       if (tapped.source === "ytm"){
         ytmExplicitPlay = true; videoWanted = true;
         if (typeof expandPlayer === "function"
