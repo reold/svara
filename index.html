@@ -898,18 +898,6 @@ body.no-track main{padding-bottom:calc(56px + var(--bottom-pad) + 32px)}
 .np-field input{width:100%;background:none;border:0;outline:0;font-size:18px;
   color:#fff;padding:0;min-height:24px}
 label.np-field:focus-within{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
-.np-vis-wrap{position:relative}
-.np-vis{display:flex;align-items:center;gap:12px;cursor:pointer}
-.np-vis .np-main{flex:1;min-width:0}
-.np-vis .np-value{display:block;font-size:18px}
-.np-vis>.ic{width:26px;height:26px;flex:none}
-#npVisMenu{position:absolute;left:0;right:0;top:calc(100% - 8px);z-index:2;
-  background:#2c2c2c;border:1px solid var(--divider2);border-radius:14px;padding:6px;
-  box-shadow:0 18px 44px rgba(0,0,0,.55)}
-#npVisMenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;
-  padding:0 12px;border-radius:10px;font-size:16px;text-align:left;color:#fff}
-#npVisMenu button:hover{background:rgba(255,255,255,.08)}
-#npVisMenu .ic{width:22px;height:22px;margin-left:auto}
 .np-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
 .np-actions button{height:52px;padding:0 28px;border-radius:1000px;font-size:16px;font-weight:600}
 #npCancel{border:1px solid #555;color:#fff}
@@ -1862,14 +1850,6 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   <h2 id="newPlHeading">New playlist</h2>
   <label class="np-field"><span class="np-label">Title</span>
     <input id="npTitle" type="text" maxlength="80" autocomplete="off" aria-label="Playlist title"></label>
-  <div class="np-vis-wrap">
-    <button class="np-field np-vis" id="npVisBtn" aria-haspopup="listbox" aria-expanded="false">
-      <span class="np-main"><span class="np-label">Visibility</span>
-      <span class="np-value" id="npVisValue">Public</span></span>
-      <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-356q-6 0-11-2t-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2Z"/></svg>
-    </button>
-    <div id="npVisMenu" role="listbox" aria-label="Visibility" hidden></div>
-  </div>
   <div class="np-actions">
     <button id="npCancel">Cancel</button>
     <button id="npCreate" disabled>Create</button>
@@ -3361,7 +3341,7 @@ function openPlaylist(id, keepScroll){
   var canSwipe = !!pl.user || isEntity; /* auto playlists are not editable */
   var metaLine = pl.user
     ? '<div class="playlist-owner">'+reoldAvatarHTML("")+'<span><strong>'+esc((reoldUser()||{}).username || "You")+'</strong> \u00b7 '
-      + esc(pl.visibility || "Private") + ' \u00b7 ' + fmtLong(total) + '</span></div>'
+      + fmtLong(total) + '</span></div>'
     : (pl.desc ? '<p>'+esc(pl.desc)+'</p>' : '')
       + '<div class="meta">'+esc(pl.meta||"Playlist")+' \u00b7 '+fmtLong(total)+'</div>';
   $("#playlistBody").innerHTML =
@@ -3467,7 +3447,7 @@ function openPlaylistEditMenu(pl, ids, total){
     + menuRow("tracklist", ICONS.trackList, "Track list")
     + menuRow("delete", ICONS.trash, "Delete playlist");
   openSheetMenu(menuHead(pl.title,
-    (pl.visibility || "Private") + " \u00b7 " + ((reoldUser()||{}).username || "You") + " \u00b7 " + fmtLong(total)), rows, function(pick){
+    ((reoldUser()||{}).username || "You") + " \u00b7 " + fmtLong(total)), rows, function(pick){
     closeOptions();
     if (pick === "details") openPlaylistDetails(pl);
     else if (pick === "tracklist") openTrackList(pl, ids);
@@ -3541,15 +3521,6 @@ function paintPlaylistDetails(keepScroll){
     + '<div class="edit-row" style="align-items:flex-start">' + ICONS.descLines
     + '<span class="grow"><textarea class="desc-field" id="editDesc" rows="2" maxlength="300" '
     + 'placeholder="Add description" aria-label="Playlist description">' + esc(e.desc) + '</textarea></span></div>'
-    + '<button class="edit-row" id="editVisibility">' + ICONS.link
-    + '<span class="grow"><span class="sub">Visibility</span>' + esc(e.visibility) + '</span></button>'
-    + '<div id="visibilityPicker" hidden><div class="chips" style="margin-inline:0;padding-inline:0">'
-    + ["Private","Unlisted","Public"].map(function(v){
-        return '<button class="chip' + (e.visibility === v ? " active" : "")
-          + '" data-visibility="' + v + '" aria-pressed="' + (e.visibility === v) + '">' + v + '</button>';
-      }).join("")
-    + '</div><p style="color:var(--text3);font-size:12px;margin:2px 0 8px">'
-    + 'This only changes the label \u2014 playlists aren\'t shared with anyone else.</p></div>'
     + '<div class="edit-save"><button id="editSave"' + (detailsDirty() && e.title.trim() ? "" : " disabled")
     + '>Save</button></div>';
   if (keepScroll) $("#createSheet").scrollTop = scrollTop;
@@ -3570,17 +3541,6 @@ function paintPlaylistDetails(keepScroll){
   });
   $("#editTitle").addEventListener("input", function(ev){ e.title = ev.target.value; syncSave(); });
   $("#editDesc").addEventListener("input", function(ev){ e.desc = ev.target.value; syncSave(); });
-  $("#editVisibility").addEventListener("click", function(){
-    var picker = $("#visibilityPicker");
-    picker.hidden = !picker.hidden;
-  });
-  $$("[data-visibility]", $("#createBody")).forEach(function(btn){
-    btn.addEventListener("click", function(){
-      e.visibility = btn.dataset.visibility;
-      paintPlaylistDetails(true);
-      $("#visibilityPicker").hidden = false;
-    });
-  });
   $("#editSave").addEventListener("click", function(){
     if (!e.title.trim()){ toast("Give the playlist a name"); return; }
     pl.title = e.title.trim(); pl.desc = e.desc.trim();
@@ -3859,7 +3819,7 @@ function downloadPlaylist(ids){
 
 /* ---------------- New flow ----------------
    New button -> sheet with Playlist + Mix only (no collaborative /
-   AI / taste-match). Playlist -> centred dialog: title + visibility,
+   AI / taste-match). Playlist -> centred dialog: title only (playlists are private; no fake Public/Unlisted option — nothing shares them),
    Cancel/Create. Mix -> pick a real artist, start their radio as a
    "<artist> Mix" queue. */
 function openNewSheet(){
@@ -3880,7 +3840,7 @@ function layoutNewPlDialog(){
      never covers it: centred-ish in the visible area, capped high. */
   var dlg = $("#newPlDialog"), vv = window.visualViewport;
   if (!vv){ dlg.style.top = ""; return; }
-  var h = dlg.offsetHeight + ($("#npVisMenu").hidden ? 0 : 68);
+  var h = dlg.offsetHeight;
   var top = vv.offsetTop + Math.max(12, Math.min((vv.height - h) / 2, vv.height * 0.16));
   if (h > vv.height - 24) top = vv.offsetTop + 12;
   dlg.style.top = Math.round(top) + "px";
@@ -3889,23 +3849,12 @@ if (window.visualViewport){
   window.visualViewport.addEventListener("resize", function(){ if (newPlState) layoutNewPlDialog(); });
   window.visualViewport.addEventListener("scroll", function(){ if (newPlState) layoutNewPlDialog(); });
 }
-function paintNpVisMenu(){
-  $("#npVisValue").textContent = newPlState.visibility;
-  $("#npVisMenu").innerHTML = ["Public","Unlisted","Private"].map(function(v){
-    var on = newPlState.visibility === v;
-    return '<button role="option" aria-selected="' + on + '" data-np-vis="' + v + '">'
-      + v + (on ? ICONS.check : '') + '</button>';
-  }).join("");
-}
 function openNewPlaylistDialog(seedId){
-  newPlState = {seedId: seedId || null, visibility: "Public"};
+  newPlState = {seedId: seedId || null, visibility: "Private"};
   newPlReturnFocus = document.activeElement;
   var input = $("#npTitle");
   input.value = "";
   $("#npCreate").disabled = true;
-  $("#npVisMenu").hidden = true;
-  $("#npVisBtn").setAttribute("aria-expanded", "false");
-  paintNpVisMenu();
   $("#newPlScrim").classList.add("open");
   var dlg = $("#newPlDialog");
   dlg.classList.add("open");
@@ -3915,8 +3864,8 @@ function openNewPlaylistDialog(seedId){
   /* Focus inside the tap handler so iOS raises the keyboard. */
   input.focus({preventScroll:true});
   setTimeout(function(){
-    if (newPlState && document.activeElement !== input
-        && $("#npVisMenu").hidden) input.focus({preventScroll:true});
+    if (newPlState && document.activeElement !== input)
+      input.focus({preventScroll:true});
     layoutNewPlDialog();
   }, 90);
 }
@@ -3958,28 +3907,10 @@ $("#npTitle").addEventListener("keydown", function(e){
 $("#npCancel").addEventListener("click", closeNewPlaylistDialog);
 $("#npCreate").addEventListener("click", createFromDialog);
 $("#newPlScrim").addEventListener("pointerdown", closeNewPlaylistDialog);
-$("#npVisBtn").addEventListener("click", function(){
-  var menu = $("#npVisMenu");
-  menu.hidden = !menu.hidden;
-  this.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
-  layoutNewPlDialog();
-});
-$("#npVisMenu").addEventListener("click", function(e){
-  var btn = e.target.closest("[data-np-vis]");
-  if (!btn || !newPlState) return;
-  newPlState.visibility = btn.dataset.npVis;
-  paintNpVisMenu();
-  $("#npVisMenu").hidden = true;
-  $("#npVisBtn").setAttribute("aria-expanded", "false");
-  $("#npTitle").focus({preventScroll:true});
-});
 document.addEventListener("keydown", function(e){
   if (e.key !== "Escape" || !newPlState) return;
   e.preventDefault(); e.stopPropagation();
-  if (!$("#npVisMenu").hidden){
-    $("#npVisMenu").hidden = true;
-    $("#npVisBtn").setAttribute("aria-expanded", "false");
-  } else closeNewPlaylistDialog();
+closeNewPlaylistDialog();
 });
 /* Mix: real artist radio. Default list is the user's own artists
    (followed + from their library); search hits JioSaavn artists. */
@@ -4338,7 +4269,7 @@ function navRawOpenLayer(kind, snap){
   } else if (kind === "newpl"){
     var savedPl = navSaved[snap.idx];
     newPlState = (savedPl && savedPl.newPlState)
-      || {seedId:null, visibility: $("#npVisValue").textContent || "Public"};
+      || {seedId:null, visibility: "Private"};
     $("#newPlScrim").classList.add("open");
     var dlg = $("#newPlDialog");
     dlg.classList.add("open");
