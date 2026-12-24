@@ -1405,6 +1405,74 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 </style>
 </head>
 <body>
+<!-- Reold login gate: Svara is unusable signed-out. Session is the shared
+     .reold.top cookie from auth.reold.top (Google). Overlay covers the app
+     and the app subtree stays hidden until /me confirms a session. A recent
+     successful check is cached so offline PWA use still works signed-in;
+     a 401 always gates. -->
+<style>
+  body:not(.auth-ok) > *:not(#authGate):not(noscript){visibility:hidden !important}
+  #authGate{position:fixed;inset:0;z-index:2147483647;background:#000;color:#fffffe;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+  body.auth-ok #authGate{display:none}
+  #authGate img{width:72px;height:72px}
+  #authGate h1{font-size:40px;font-weight:700;margin:18px 0 6px;letter-spacing:-.5px}
+  #authGate p{color:#aaaaaa;font-size:15px;line-height:1.5;margin:0 0 28px;max-width:340px}
+  #authGateBtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#0f0f0f;
+    border:0;border-radius:999px;padding:11px 22px;font:500 15px Roboto,system-ui,sans-serif;cursor:pointer}
+  #authGateBtn:hover{background:#e6e6e6}
+  #authGateBtn svg{width:20px;height:20px}
+  #authGateBtn[hidden]{display:none}
+  #authGateSpin{width:22px;height:22px;border-radius:50%;border:2px solid #3d3d3d;
+    border-top-color:#fff;animation:authGateSpin .8s linear infinite}
+  #authGateSpin[hidden]{display:none}
+  @keyframes authGateSpin{to{transform:rotate(360deg)}}
+</style>
+<div id="authGate" role="dialog" aria-modal="true" aria-label="Sign in to Svara">
+  <img src="icons/svara.svg" alt="">
+  <h1>Svara</h1>
+  <p>Sign in with your Reold account to listen. One account across Svara, Melana and reold.top.</p>
+  <div id="authGateSpin" aria-label="Checking sign-in"></div>
+  <button id="authGateBtn" hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+    Continue with Google
+  </button>
+</div>
+<script>
+(function(){
+  "use strict";
+  // Clean ?jwt=&auth= left by the auth redirect fallback; cookie is the session.
+  try{
+    var u = new URL(location.href);
+    if(u.searchParams.has("jwt") || u.searchParams.has("auth")){
+      u.searchParams.delete("jwt"); u.searchParams.delete("auth");
+      history.replaceState({}, "", u.pathname + u.search + u.hash);
+    }
+  }catch(e){}
+  var btn = document.getElementById("authGateBtn");
+  var spin = document.getElementById("authGateSpin");
+  btn.addEventListener("click", function(){
+    location.href = "https://auth.reold.top/google?return=" + encodeURIComponent(location.href);
+  });
+  function pass(){
+    try{ localStorage.setItem("svara-auth-ok", String(Date.now())); }catch(e){}
+    document.body.classList.add("auth-ok");
+  }
+  function gate(){
+    try{ localStorage.removeItem("svara-auth-ok"); }catch(e){}
+    spin.hidden = true; btn.hidden = false;
+  }
+  fetch("https://auth.reold.top/me", {credentials:"include"})
+    .then(function(r){ if(r.ok) pass(); else gate(); })
+    .catch(function(){
+      var hint = 0;
+      try{ hint = Number(localStorage.getItem("svara-auth-ok") || 0); }catch(e){}
+      if(Date.now() - hint < 30*24*3600*1000) pass(); else gate();
+    });
+})();
+</script>
+
 <noscript><main style="max-width:640px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;color:#fff;background:#000"><h1>Svara</h1><p>A feature-rich, cross-platform, advanced mobile music player by Reold.</p><p>Svara needs JavaScript to play music. Enable JavaScript, then reload this page.</p><h2>Features</h2><ul><li>Song search and playback</li><li>Queue management</li><li>Synced lyrics</li><li>Playlists, liked songs and listening history</li><li>Offline downloads</li></ul><p><a href="https://svara.reold.top">Open Svara</a> · <a href="https://github.com/reold/svara">Svara on GitHub</a></p></main></noscript>
 <div id="topStrip" aria-hidden="true"></div>
 <div id="app">
