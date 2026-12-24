@@ -386,11 +386,9 @@ body.player-open .lib-fab,body.modal-open .lib-fab{display:none}
   width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#1d1d1d;
   box-shadow:0 4px 16px rgba(0,0,0,.55);display:grid;place-items:center;
   opacity:0;pointer-events:none;transform:translateY(-52px);will-change:transform,opacity}
-.ptr-indicator .ptr-arc{width:20px;height:20px;border-radius:50%;
-  border:2.5px solid rgba(255,255,255,.22);border-top-color:#fff}
-.ptr-indicator.spinning .ptr-arc{animation:ptr-spin .7s linear infinite}
-@keyframes ptr-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.ptr-indicator.spinning .ptr-arc{animation-duration:1.6s}}
+.ptr-indicator svg{width:22px;height:22px;display:block;overflow:visible;will-change:transform}
+.ptr-indicator .ptr-track{fill:none;stroke:rgba(255,255,255,.18);stroke-width:2.5}
+.ptr-indicator .ptr-arc{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
 #libraryBody.lib-grid .rows{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
 #libraryBody.lib-grid .row{padding:0;min-height:0;align-items:flex-start}
 #libraryBody.lib-grid .row-main-btn{flex-direction:column;align-items:stretch;gap:8px;overflow:visible}
@@ -11399,9 +11397,12 @@ function scheduleCloudSync(){
   var ind = document.createElement("div");
   ind.className = "ptr-indicator";
   ind.setAttribute("aria-hidden", "true");
-  ind.innerHTML = '<div class="ptr-arc"></div>';
+  ind.innerHTML = '<svg viewBox="0 0 22 22" aria-hidden="true">' +
+    '<circle class="ptr-track" cx="11" cy="11" r="9"></circle>' +
+    '<circle class="ptr-arc" cx="11" cy="11" r="9"></circle></svg>';
   app.appendChild(ind);
-  var arc = ind.firstChild;
+  var svg = ind.firstChild, arc = svg.lastChild;
+  var CIRC = 2 * Math.PI * 9, rotation = -90, spinAnim = null;
   var TRIGGER = 64, MAX_PULL = 104;
   var startX = 0, startY = 0, pull = 0, tracking = false, engaged = false,
       refreshing = false;
@@ -11409,28 +11410,55 @@ function scheduleCloudSync(){
     var y = -52 + pull;
     ind.style.transform = "translateY(" + y + "px)";
     ind.style.opacity = String(Math.min(1, pull / TRIGGER));
-    if (!refreshing)
-      arc.style.transform = "rotate(" + Math.round(pull / TRIGGER * 270) + "deg)";
+    /* Material arc: the stroke draws itself out and the whole ring
+       turns as you pull, so progress reads from the icon alone. */
+    var progress = Math.min(1, pull / TRIGGER);
+    rotation = -90 + progress * 270;
+    if (!spinAnim) svg.style.transform = "rotate(" + rotation + "deg)";
+    var dash = (0.08 + 0.67 * progress) * CIRC;
+    arc.style.strokeDasharray = dash.toFixed(2) + " " + CIRC.toFixed(2);
+  }
+  function clearTransitions(){
+    ind.style.transition = ""; svg.style.transition = "";
+    arc.style.transition = "";
   }
   function settle(animate){
-    ind.style.transition = animate
-      ? "transform .28s cubic-bezier(.2,.8,.25,1),opacity .22s ease" : "";
+    if (animate){
+      ind.style.transition =
+        "transform .28s cubic-bezier(.2,.8,.25,1),opacity .22s ease";
+      svg.style.transition = "transform .28s cubic-bezier(.2,.8,.25,1)";
+      arc.style.transition = "stroke-dasharray .28s cubic-bezier(.2,.8,.25,1)";
+    } else clearTransitions();
     pull = 0; paint();
-    setTimeout(function(){ ind.style.transition = ""; }, 300);
+    setTimeout(function(){
+      clearTransitions();
+      if (spinAnim){ spinAnim.cancel(); spinAnim = null; paint(); }
+    }, animate ? 300 : 0);
   }
   function refresh(){
     refreshing = true;
-    ind.classList.add("spinning");
+    clearTransitions();
     ind.style.transition = "transform .2s cubic-bezier(.2,.8,.25,1),opacity .15s ease";
     pull = TRIGGER; paint();
+    /* Spin from the exact angle the pull left the arc at. A CSS
+       keyframe with only a "to" state inherits the inline rotation
+       as its "from", sweeping a partial turn then snapping back
+       every loop -- that was the broken animation. WAAPI pins both
+       ends, so each revolution is a full, seamless 360. */
+    if (svg.animate){
+      var slow = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      spinAnim = svg.animate(
+        [{transform: "rotate(" + rotation + "deg)"},
+         {transform: "rotate(" + (rotation + 360) + "deg)"}],
+        {duration: slow ? 1600 : 700, iterations: Infinity, easing: "linear"});
+    }
     var started = Date.now();
     var done = function(){
       var wait = Math.max(0, 450 - (Date.now() - started));
       setTimeout(function(){
         refreshing = false;
-        ind.classList.remove("spinning");
-        arc.style.transform = "";
-        settle(true);
+        settle(true); /* arc keeps spinning while the disc retracts */
       }, wait);
     };
     if (cloudSyncOn()){
@@ -11449,6 +11477,7 @@ function scheduleCloudSync(){
         document.body.classList.contains("modal-open")) { tracking = false; return; }
     startX = e.touches[0].clientX; startY = e.touches[0].clientY;
     pull = 0; tracking = true; engaged = false;
+    clearTransitions(); /* never fight a retract still in flight */
   }, {passive: true});
   scroller.addEventListener("touchmove", function(e){
     if (!tracking || refreshing || e.touches.length !== 1) return;
