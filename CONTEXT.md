@@ -203,3 +203,6 @@ manifest + icon 200, no `AIza` strings).
 - SEO/identity: both original google-site-verification tags, canonical
   https://reold.github.io/svara, preserved title/description/OG banner,
   JSON-LD WebApplication, robots.txt + sitemap.xml at /svara/ root.
+
+## Auth gate (2026-12-24)
+Svara is gated behind Reold Google sign-in: overlay injected right after `<body>` in index.html checks `https://auth.reold.top/me` with the shared `.reold.top` session cookie; app subtree hidden until authed, button redirects to `auth.reold.top/google?return=...`. 30-day localStorage hint (`svara-auth-ok`) covers offline/network blips, 401 always gates. SW `svara-v28.2`. Client-side gate only — catalogue/playback APIs are not auth-enforced. Apply gate edits to both main and gh-pages index.html/sw.js.
