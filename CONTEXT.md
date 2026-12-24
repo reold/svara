@@ -274,3 +274,7 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   drives script rules: letter-spacing 0 + taller leading for
   Indic/Arabic, -.01em Latin, dir=rtl for ar/he. Apple distance
   blur/opacity/scale keeper untouched.
+- 2026-12-24 toast width (SW svara-v28.17): left:50% shrink-to-fit
+  capped toast at half the viewport, wrapping long messages to 3
+  lines. width:max-content + max-width min(100vw-32px,560px),
+  Undo inline.
