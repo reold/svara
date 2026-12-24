@@ -10,12 +10,12 @@
 <meta name="author" content="Reold">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Svara">
-<link rel="canonical" href="https://reold.github.io/svara">
+<link rel="canonical" href="https://svara.reold.top/">
 <meta property="og:title" content="Svara">
 <meta property="og:site_name" content="Svara">
 <meta property="og:description" content="A feature-rich, cross-platform, advanced mobile music player by Reold.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://reold.github.io/svara">
+<meta property="og:url" content="https://svara.reold.top/">
 <meta property="og:image" content="https://raw.githubusercontent.com/reold/svara/refs/heads/main/docs/svara-banner.webp">
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:alt" content="Svara music player">
@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://raw.githubusercontent.com/reold/svara/refs/heads/main/docs/svara-banner.webp">
 <meta name="twitter:image:alt" content="Svara music player">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://reold.github.io/svara#website","url":"https://reold.github.io/svara","name":"Svara","description":"A feature-rich, cross-platform, advanced mobile music player by Reold.","inLanguage":"en","author":{"@type":"Person","name":"Reold","url":"https://github.com/reold"}},{"@type":"WebApplication","@id":"https://reold.github.io/svara#app","url":"https://reold.github.io/svara","name":"Svara","description":"A feature-rich, cross-platform, advanced mobile music player by Reold.","applicationCategory":"MusicApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en","image":"https://raw.githubusercontent.com/reold/svara/refs/heads/main/docs/svara-banner.webp","author":{"@type":"Person","name":"Reold","url":"https://github.com/reold"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Song search and playback","Queue management","Synced lyrics","Playlists and liked songs","Listening history","Offline downloads"]}]}
+{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://svara.reold.top/#website","url":"https://svara.reold.top/","name":"Svara","description":"A feature-rich, cross-platform, advanced mobile music player by Reold.","inLanguage":"en","author":{"@type":"Person","name":"Reold","url":"https://github.com/reold"}},{"@type":"WebApplication","@id":"https://svara.reold.top/#app","url":"https://svara.reold.top/","name":"Svara","description":"A feature-rich, cross-platform, advanced mobile music player by Reold.","applicationCategory":"MusicApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en","image":"https://raw.githubusercontent.com/reold/svara/refs/heads/main/docs/svara-banner.webp","author":{"@type":"Person","name":"Reold","url":"https://github.com/reold"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Song search and playback","Queue management","Synced lyrics","Playlists and liked songs","Listening history","Offline downloads"]}]}
 </script>
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" id="themeColor" content="#000000">
@@ -1553,7 +1553,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 })();
 </script>
 
-<noscript><main style="max-width:640px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;color:#fff;background:#000"><h1>Svara</h1><p>A feature-rich, cross-platform, advanced mobile music player by Reold.</p><p>Svara needs JavaScript to play music. Enable JavaScript, then reload this page.</p><h2>Features</h2><ul><li>Song search and playback</li><li>Queue management</li><li>Synced lyrics</li><li>Playlists, liked songs and listening history</li><li>Offline downloads</li></ul><p><a href="https://reold.github.io/svara">Open Svara</a> · <a href="https://github.com/reold/svara">Svara on GitHub</a></p></main></noscript>
+<noscript><main style="max-width:640px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;color:#fff;background:#000"><h1>Svara</h1><p>A feature-rich, cross-platform, advanced mobile music player by Reold.</p><p>Svara needs JavaScript to play music. Enable JavaScript, then reload this page.</p><h2>Features</h2><ul><li>Song search and playback</li><li>Queue management</li><li>Synced lyrics</li><li>Playlists, liked songs and listening history</li><li>Offline downloads</li></ul><p><a href="https://svara.reold.top/">Open Svara</a> · <a href="https://github.com/reold/svara">Svara on GitHub</a></p></main></noscript>
 <div id="topStrip" aria-hidden="true"></div>
 <div id="app">
 
@@ -1881,7 +1881,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   </div>
   <h2 id="notifHeading">Turn on notifications?</h2>
   <p id="notifBody">Svara can let you know when a download finishes, when your sleep timer stops playback, and when an app update is ready.</p>
-  <p class="notif-dialog-note">Only these alerts, from this device — no account, no push server. Change it anytime in Settings &rarr; Notifications.</p>
+  <p class="notif-dialog-note">Only these alerts, from this device — no push server. Change it anytime in Settings &rarr; Notifications.</p>
   <div class="notif-dialog-actions">
     <button id="notifLater">Not now</button>
     <button id="notifAllow">Allow</button>
@@ -3353,7 +3353,7 @@ function openPlaylist(id, keepScroll){
   var saved = isEntity && isSavedEntity(String(pl.id).replace(/^(real|album):/,""));
   var canSwipe = !!pl.user || isEntity; /* auto playlists are not editable */
   var metaLine = pl.user
-    ? '<div class="playlist-owner">'+reoldAvatarHTML("")+'<span><strong>'+esc((reoldUser()||{}).username || "Guest")+'</strong> \u00b7 '
+    ? '<div class="playlist-owner">'+reoldAvatarHTML("")+'<span><strong>'+esc((reoldUser()||{}).username || "You")+'</strong> \u00b7 '
       + esc(pl.visibility || "Private") + ' \u00b7 ' + fmtLong(total) + '</span></div>'
     : (pl.desc ? '<p>'+esc(pl.desc)+'</p>' : '')
       + '<div class="meta">'+esc(pl.meta||"Playlist")+' \u00b7 '+fmtLong(total)+'</div>';
@@ -3460,7 +3460,7 @@ function openPlaylistEditMenu(pl, ids, total){
     + menuRow("tracklist", ICONS.trackList, "Track list")
     + menuRow("delete", ICONS.trash, "Delete playlist");
   openSheetMenu(menuHead(pl.title,
-    (pl.visibility || "Private") + " \u00b7 " + ((reoldUser()||{}).username || "Guest") + " \u00b7 " + fmtLong(total)), rows, function(pick){
+    (pl.visibility || "Private") + " \u00b7 " + ((reoldUser()||{}).username || "You") + " \u00b7 " + fmtLong(total)), rows, function(pick){
     closeOptions();
     if (pick === "details") openPlaylistDetails(pl);
     else if (pick === "tracklist") openTrackList(pl, ids);
@@ -3541,7 +3541,7 @@ function paintPlaylistDetails(keepScroll){
           + '" data-visibility="' + v + '" aria-pressed="' + (e.visibility === v) + '">' + v + '</button>';
       }).join("")
     + '</div><p style="color:var(--text3);font-size:12px;margin:2px 0 8px">'
-    + 'Visibility is a local label \u2014 this playlist stays on this device.</p></div>'
+    + 'Visibility is just a label for now \u2014 playlists aren\'t shared with anyone else.</p></div>'
     + '<div class="edit-save"><button id="editSave"' + (detailsDirty() && e.title.trim() ? "" : " disabled")
     + '>Save</button></div>';
   if (keepScroll) $("#createSheet").scrollTop = scrollTop;
@@ -4735,6 +4735,15 @@ function renderNotifications(){
   }
 }
 /* ---------------- profile + settings ---------------- */
+/* Keyboard shortcuts only make sense with a keyboard: hide on touch /
+   small viewports, keep on desktop. */
+function showKeyboardShortcuts(){
+  try{
+    return !(window.matchMedia &&
+      (window.matchMedia("(pointer: coarse)").matches ||
+       window.matchMedia("(max-width: 768px)").matches));
+  }catch(e){ return true; }
+}
 function renderProfile(){
   var row = function(attr, icon, title){
     return '<button class="account-row" '+attr+'>'+icon+'<span>'+esc(title)+'</span></button>';
@@ -4749,14 +4758,13 @@ function renderProfile(){
       ? '<div><h3>'+esc(reoldUser().username)+'</h3>'
         + (reoldUser().email ? '<p>'+esc(reoldUser().email)+'</p>' : '')
         + '</div></div>'
-      : '<div><h3>Guest</h3><p>Local guest</p>'
-        + '<p class="local-note">Everything stays on this device</p></div></div>')
+      : '<div><h3>Your account</h3><p>Reold account</p></div></div>')
     + row('data-open-playlist="downloads"', ICONS.download, "Downloads")
     + row('data-open-playlist="history"', ICONS.history, "History")
     + row('data-open-settings', ICONS.gear, "Settings")
     + row('data-open-help', ICONS.help, "Help and feedback")
     + (reoldUser() ? row('id="signOutRow"', ICONS.close, "Sign out") : '')
-    + '<p class="account-foot">Svara &middot; '+(reoldUser() ? 'Reold account' : 'Guest mode')+'</p>';
+    + '<p class="account-foot">Svara &middot; Reold account</p>';
   var pb = $("#profileBack"); if (pb) pb.addEventListener("click", goBack);
   var so = $("#signOutRow");
   if (so) so.addEventListener("click", function(){
@@ -4779,8 +4787,10 @@ function renderHelp(){
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
     + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
     + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
-    + item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
-    + item("Feedback", "This is a preview build \u2014 send feedback to whoever shared it with you, with the song or screen where you saw the problem.")
+    + (showKeyboardShortcuts()
+        ? item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
+        : '')
+    + item("Feedback", "Send feedback with the song or screen where you saw the problem.")
     + '</div>';
   var hb = $("#helpBack"); if (hb) hb.addEventListener("click", goBack);
 }
@@ -4837,12 +4847,12 @@ function renderSettings(){
     + '<div class="sub">Bitrate for offline downloads</div></div>'
     + '<div class="seg">' + seg("data-setting-dl-quality",dq,"320","320k") + seg("data-setting-dl-quality",dq,"160","160k") + seg("data-setting-dl-quality",dq,"96","96k") + '</div></div>'
     + '<div class="settings-row"><div class="grow"><div>Storage</div>'
-    + '<div class="sub" id="storageSettingSub">Downloads in OPFS on this device</div></div></div>'
+    + '<div class="sub" id="storageSettingSub">Downloads on this device</div></div></div>'
     + '<button class="settings-row" data-clear-downloads><div class="grow"><div>Clear downloads</div>'
-    + '<div class="sub">'+Object.keys(state.downloads).length+' songs in OPFS</div></div></button>'
+    + '<div class="sub">'+Object.keys(state.downloads).length+' songs on this device</div></div></button>'
     + '<div class="settings-group">Notifications</div>'
     + '<button class="settings-row" data-notif-master aria-pressed="'+masterOn+'">'
-    + '<div class="grow"><div>Push notifications</div>'
+    + '<div class="grow"><div>Notifications</div>'
     + '<div class="sub">'+esc(masterSub)+'</div></div>'
     + '<span class="switch'+(masterOn?" on":"")+'" aria-hidden="true"></span></button>'
     + chanRow("download", "Download complete", "When an offline download finishes")
@@ -4869,10 +4879,12 @@ function renderSettings(){
     + '<div class="settings-group">About</div>'
     + '<button class="settings-row" data-install-app><div class="grow"><div>Install app</div>'
     + '<div class="sub" id="installSub">Add Svara to your home screen</div></div><span>›</span></button>'
-    + '<div class="settings-row"><div class="grow"><div>Keyboard</div>'
-    + '<div class="sub">Space/K play · ←/→ seek · Shift+←/→ track · L like · / search · Esc back</div></div></div>'
+    + (showKeyboardShortcuts()
+        ? '<div class="settings-row"><div class="grow"><div>Keyboard</div>'
+          + '<div class="sub">Space/K play · ←/→ seek · Shift+←/→ track · L like · / search · Esc back</div></div></div>'
+        : '')
     + '<div class="settings-row"><div class="grow"><div>Svara</div>'
-    + '<div class="sub">Preview build · guest mode, no account</div></div></div>'
+    + '<div class="sub">Music player by Reold</div></div></div>'
     + '<div class="settings-row"><div class="grow"><div>Music &amp; lyrics</div>'
     + '<div class="sub">JioSaavn catalogue · LyricsDB, Unison, LRCLIB &amp; JioSaavn lyrics · YouTube official videos</div></div></div>'
     + '<div class="settings-row"><div class="grow"><div>Open source</div>'
@@ -4883,12 +4895,12 @@ function renderSettings(){
   var dlBytes = Object.keys(state.downloads).reduce(function(a,id){
     return a + (state.downloads[id].size || 0); }, 0);
   var storageLine = Object.keys(state.downloads).length + " downloads · "
-    + fmtBytes(dlBytes) + " in OPFS";
+    + fmtBytes(dlBytes) + " on this device";
   var sub = $("#storageSettingSub"); if (sub) sub.textContent = storageLine;
   if (navigator.storage && navigator.storage.estimate)
     navigator.storage.estimate().then(function(e){
       var el = $("#storageSettingSub"); if (!el) return;
-      el.textContent = storageLine + " · origin usage " + fmtBytes(e.usage || 0)
+      el.textContent = storageLine + " · app storage " + fmtBytes(e.usage || 0)
         + (e.quota ? " of " + fmtBytes(e.quota) : "");
     }).catch(function(){});
 }
@@ -10240,7 +10252,7 @@ function shareText(text, url){
 }
 /* Canonical deployed home (GitHub port); ?song=<JioSaavn id> is
    resolved on load by openDeepLink below. */
-var SVARA_HOME = "https://reold.github.io/svara/";
+var SVARA_HOME = "https://svara.reold.top/";
 function svaraDeepLink(t){
   return t && t.rawId ? SVARA_HOME + "?song=" + encodeURIComponent(t.rawId) : "";
 }
@@ -10521,7 +10533,7 @@ document.addEventListener("click", function(e){
       ? notificationPermission() : "unsupported";
     if (state.settings.notifMaster && permNow === "granted"){
       state.settings.notifMaster = false; persist(); renderSettings();
-      toast("Push notifications off"); return; }
+      toast("Notifications off"); return; }
     /* Turning it on from Settings counts as the ask: never prime again. */
     state.settings.notifPromptSeen = true; persist();
     if (typeof requestNotificationPermission === "function")
@@ -11595,11 +11607,7 @@ function scheduleCloudSync(){
   scroller.addEventListener("touchcancel", end, {passive: true});
 })();
 function configStatusText(){
-  var where = configOpfsState === "unavailable"
-    ? "local mirror only (OPFS unavailable on this device)"
-    : "OPFS + local mirror" + (cloudSyncOn() ? " + cloud sync" : ", cloud sync off");
-  return "Version " + CONFIG_VERSION + " \u00b7 rev " + configRev +
-    " \u00b7 " + where;
+  return "Library, likes, playlists and settings as a JSON file";
 }
 function exportConfig(){
   var env = buildEnvelope(false);

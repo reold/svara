@@ -9,7 +9,7 @@
 ## WHAT
 
 Svara is an installable music-player PWA by Reold (Aadhi Krishna), live at
-https://reold.github.io/svara/ . It is a YouTube-Music-style recreation built
+https://svara.reold.top/ . It is a YouTube-Music-style recreation built
 from reverse-engineering measurements of the YTM Android app — **no Google
 assets, icons, fonts or branding**; Svara name/logo, Material Symbols icons.
 
@@ -20,7 +20,7 @@ No framework, no build step for the live bundle.
 v28 (2026-12-21): desktop miniplayer thumbnail re-measure fix (stale
 `dyMini` after centred-stack shifts; re-measure on track change, morph,
 load, visualViewport, ResizeObserver — invented robustness fix, not REA)
-and share deep links fixed to `https://reold.github.io/svara/`
+and share deep links fixed to `https://svara.reold.top/`
 (`SVARA_HOME`, was frozen svara-test). Service worker `svara-v28`.
 
 ### Features (all real, no fake catalog anywhere)
@@ -88,7 +88,7 @@ and share deep links fixed to `https://reold.github.io/svara/`
 - Sleep timer: wall-clock deadline with redundant enforcement
   (interval/timeupdate/ended/visibility), pauses audio and video.
 - Share: player/song-sheet Share gives a Svara deep link
-  (`https://reold.github.io/svara/?song=<id>`); "Share JioSaavn link" gives
+  (`https://svara.reold.top/?song=<id>`); "Share JioSaavn link" gives
   the source link.
 - PWA: root `sw.js` (precache shell, SWR artwork/API, offline fallback,
   Range slicing for downloaded audio, push handlers), update prompt that
@@ -140,7 +140,7 @@ and share deep links fixed to `https://reold.github.io/svara/`
 
 ## WHERE
 
-- Live: https://reold.github.io/svara/ (GitHub Pages, branch `gh-pages` root).
+- Live: https://svara.reold.top/ (GitHub Pages, branch `gh-pages` root).
   Same bundle also on `main` root. Deploy = push `index.html` + `sw.js`
   (bumped cache version) to both branches; verify live size/title/sw version.
 - Repo: `reold/svara`. Preview Space slug: `svara-test` (internal builder;
@@ -201,8 +201,19 @@ manifest + icon 200, no `AIza` strings).
   JS/rAF capped at 60Hz on ProMotion, standalone background audio not guaranteed.
 
 - SEO/identity: both original google-site-verification tags, canonical
-  https://reold.github.io/svara, preserved title/description/OG banner,
+  https://svara.reold.top, preserved title/description/OG banner,
   JSON-LD WebApplication, robots.txt + sitemap.xml at /svara/ root.
 
 ## Auth gate (2026-12-24)
 Svara is gated behind Reold Google sign-in: overlay injected right after `<body>` in index.html checks `https://auth.reold.top/me` with the shared `.reold.top` session cookie; app subtree hidden until authed, button redirects to `auth.reold.top/google?return=...`. 30-day localStorage hint (`svara-auth-ok`) covers offline/network blips, 401 always gates. SW `svara-v28.2`. Client-side gate only — catalogue/playback APIs are not auth-enforced. Apply gate edits to both main and gh-pages index.html/sw.js.
+
+- 2026-12-24 wording/platform audit (SW svara-v28.10): Svara is not a
+  preview/guest app — Settings/Help/Account copy no longer says preview
+  build, guest mode or no account; account fallback is "Your account /
+  Reold account", playlist owner fallback "You". Canonical/OG/JSON-LD,
+  noscript link and share deep links point at https://svara.reold.top/
+  (storage keys `svara-test:*` unchanged). Keyboard-shortcut rows in
+  Settings and Help render only on fine-pointer / wider viewports
+  (hidden on touch/mobile). "Push notifications" renamed to
+  "Notifications" (local only, no push server); OPFS jargon removed
+  from user-visible storage/export copy.

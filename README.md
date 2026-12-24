@@ -3,7 +3,7 @@
 > Purpose: human/public overview. Project context (what/when/where/how/why):
 > `CONTEXT.md`. Instructions for coding agents: `AGENTS.md`.
 
-Advanced mobile music player by Reold. Live: https://reold.github.io/svara/
+Advanced mobile music player by Reold. Live: https://svara.reold.top/
 
 Svara is an installable PWA with a YouTube-Music-style interface (recreated
 from reverse-engineering measurements; no Google assets or branding) and real

@@ -5,7 +5,7 @@
 > Human/public overview: `README.md`.
 
 Read `CONTEXT.md` first. Owner: Aadhi Krishna (Reold).
-Live: https://reold.github.io/svara/
+Live: https://svara.reold.top/
 
 ## Runtime decision (do not relitigate)
 
