@@ -54,6 +54,22 @@ Live: https://svara.reold.top/
   tell the owner before building it. No fake catalog, playlists, counts,
   comments, or decorative toggles. Known semi-fake items are listed in
   `CONTEXT.md`; do not add more silently.
+- **User-facing copy is human-level, high-level only** (owner rule
+  2026-12-24). Never expose developer/implementation info in UI strings:
+  no "no push server", OPFS, storage/config internals, JSON, CORS, HTTP
+  codes, rate-limiting, sync mechanics, preview/guest architecture, or
+  version/rev internals. Say what it means for the person ("Downloads
+  aren't available in this browser", "Export library"). Implementation
+  honesty belongs in `CONTEXT.md` and code comments, not UI copy.
+  Source-brand attribution (JioSaavn/YouTube labels, lyrics credits) is
+  fine; architecture explanations are not.
+- **Back closes the topmost layer first** (2026-12-24): every destination
+  is a history entry carrying a full snapshot (view + modal stack +
+  layer stack: player < queue/lyrics pane < sheets/dialogs). Browser/
+  Android back, iOS edge-swipe, in-app back buttons and Escape all pop
+  one entry; Forward reopens what Back closed. New layers/views must go
+  through `navLayerOpened`/`navLayerClosed`/`showView` -- never push
+  history ad hoc, and never push inside a view-transition callback.
 - Research checkable facts (docs, source, live APIs) instead of asking the
   owner questions the web can answer. Read a named tool's own docs before
   answering about it.

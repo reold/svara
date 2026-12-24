@@ -227,3 +227,28 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   /api/push/unsubscribe and unsubscribes locally. Stale-key subscriptions
   are dropped and recreated. User copy stays human-level (no server/VAPID
   wording in UI).
+
+- 2026-12-24 back-navigation + human-copy audit (SW svara-v28.12):
+  history is now one snapshot entry per destination
+  `{view, playlist/artist/category, modal:[...], layers:[...]}` where
+  layers = player < queue/lyrics pane (half/max) < options/create/
+  new-playlist/notification sheets and dialogs. Back (browser, Android,
+  iOS edge-swipe, in-app back, Escape) closes the topmost layer first,
+  then the top Account/Settings/Help/Notifications page, then navigates;
+  Forward reopens exactly what Back closed (submitted forms are marked
+  dead and skipped). Root causes fixed: player/sheets/dialogs had no
+  history entries (Back navigated underneath or exited), popstate popped
+  a mirror stack on every event (Forward corrupted), and showView pushed
+  inside the view-transition callback (Back re-pushed the destination:
+  duplicate traps, Forward truncated). UI layer closes pop their entry
+  with microtask coalescing so close-then-navigate (sheet pick -> artist,
+  save -> playlist) is one step landing on the screen underneath.
+  Async category/playlist/album/artist opens abort if the user moved on
+  while loading. Sheet content swaps (song options -> Save to playlist,
+  New -> Mix) are one destination; Back closes the sheet. Verified with
+  a Node harness extracting the nav code (65 back/forward sequence
+  assertions); real-device Android/iOS gesture feel still needs owner
+  testing. Same deploy: all user-facing strings audited to human level
+  (owner rule in AGENTS.md) -- no push-server/OPFS/config/JSON/CORS/
+  rate-limit/sync-mechanics copy in UI; Export/Import config became
+  Export/Import library, Cloud sync became Sync to account.
