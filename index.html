@@ -2448,7 +2448,7 @@ function renderSpeedDial(){
         + (pages.length + 1) + ' of ' + Math.ceil(tracks.length / 9) + '">'
         + tracks.slice(i, i + 9).map(function(t){
         return '<button class="dial-tile'+(t.id===state.currentId?" playing":"")
-          +'" data-play-track="'+t.id+'" data-queue="listen" data-track-card="'+t.id
+          +'" data-play-track="'+t.id+'" data-queue="dial" data-track-card="'+t.id
           +'" style="--h1:'+(t.h1||262)+';--h2:'+(t.h2||190)
           +'" aria-label="'+esc(t.title)+' by '+esc(t.artist)+'">'
           + (t.img ? '<img src="'+esc(saavnImg(t.img,250))+'" alt="" loading="lazy">'
@@ -4980,10 +4980,11 @@ function playQueue(ids, index, source, opts){
   return true;
 }
 function playTrackInContext(id, key){
-  if (key === "search"){
-    /* YTM search tap: the queue is just the tapped song and autoplay
-       radio fills Up next. Queueing the whole result list put every
-       same-title version by other artists ahead of autoplay. */
+  if (key === "search" || key === "dial"){
+    /* YTM search / speed-dial tap (owner 2026-12-24): the queue is
+       just the tapped song and autoplay radio fills Up next -- never
+       the whole result list / dial. Queueing the list put unrelated
+       tiles ahead of the recommendations. */
     if (id === state.currentId && state.queueSource === "Queue" &&
         state.queue[0] === id){ togglePlay(); return; }
     playQueue([id], 0, "Queue");
@@ -10609,6 +10610,12 @@ document.addEventListener("click", function(e){
       else { state.qIndex = qi; setTrack(id, true); }
     } else {
       var tapped = trackById(id);
+      if (play.dataset.queue === "dial"){
+        /* Speed-dial tap opens the fullscreen player (owner
+           2026-12-24), like a YTM home tile tap. */
+        if (typeof expandPlayer === "function"
+            && typeof s !== "undefined" && s < 1) expandPlayer();
+      }
       if (tapped.source === "ytm"){
         ytmExplicitPlay = true;
         if (typeof expandPlayer === "function"
