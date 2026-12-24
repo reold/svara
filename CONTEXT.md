@@ -256,3 +256,7 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   longer uses a cross icon — proper logout icon + label, separated row.
   Icon-only audit: library clear-filters chip now labeled "Clear";
   remove-track keeps cross with title/aria-label (standard dismiss).
+- 2026-12-24 fake visibility removed (SW svara-v28.14): Public/Unlisted/
+  Private playlist option was label-only (playlists are not shared with
+  anyone; share = track-list text). Removed from create dialog, playlist
+  details and meta lines; data field stays "Private" for sync compat.
