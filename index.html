@@ -1881,7 +1881,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   </div>
   <h2 id="notifHeading">Turn on notifications?</h2>
   <p id="notifBody">Svara can let you know when a download finishes, when your sleep timer stops playback, and when an app update is ready.</p>
-  <p class="notif-dialog-note">Change it anytime in Settings &rarr; Notifications.</p>
+  <p class="notif-dialog-note">Change this anytime in Settings &rarr; Notifications.</p>
   <div class="notif-dialog-actions">
     <button id="notifLater">Not now</button>
     <button id="notifAllow">Allow</button>
@@ -2262,6 +2262,7 @@ function playlistRowHTML(pl){
     + '<span class="row-sub">Playlist · ' + esc(decodeHtml(pl.subtitle || "")) + '</span></span></button></div>';
 }
 function openCategory(title, fromPop){
+  var navAtStart = navClone(navCur);
   toast("Loading " + title + "…");
   validateCategory(title).then(function(got){
     if (!got){
@@ -2270,8 +2271,10 @@ function openCategory(title, fromPop){
       if (state.view === "home") renderHome();
       return null;
     }
+    if (!navEq(navAtStart, navCur)) return null; /* user moved on */
     var top = got.playlists[0];
     return jsFetchPlaylist(top.id).then(function(data){
+      if (!navEq(navAtStart, navCur)) return;
       var tracks = (data.list || []).map(registerReal).filter(Boolean);
       state.categoryTrackIds = tracks.map(function(t){ return t.id; });
       var img = top.image || "";
@@ -2556,7 +2559,7 @@ function renderHome(){
     return;
   }
   if (HOME.error && !HOME.loaded){
-    var err = '<div class="home-error"><strong style="color:#fff;display:block;margin-bottom:6px">Couldn\'t load from JioSaavn</strong>'
+    var err = '<div class="home-error"><strong style="color:#fff;display:block;margin-bottom:6px">Couldn\'t load your music</strong>'
       + 'Check your connection, then retry.<div style="margin-top:14px">'
       + '<button class="pill-btn white" id="homeRetry">Retry</button></div></div>';
     $("#quickPicks").innerHTML = err; $("#newShelf").innerHTML = ""; $("#homeExtra").innerHTML = "";
@@ -2574,7 +2577,7 @@ function renderHome(){
   $("#quickPicks").innerHTML = HOME.quick.length
     ? HOME.quick.slice(0,8).map(function(t){
         return rowHTML(t,{queue:"quick", sub:t.artist+" · "+t.album, meta:t.dur?fmt(t.dur):""}); }).join("")
-    : '<div class="empty"><strong>Nothing here yet</strong>Quick picks will appear once JioSaavn answers.</div>';
+    : '<div class="empty"><strong>Nothing here yet</strong>Quick picks will appear here soon.</div>';
   var d = HOME.launch || {};
   var newAlbums = (d.new_albums||[]).filter(function(e){return e.id&&e.title;});
   $("#newSection").hidden = !newAlbums.length;
@@ -2971,7 +2974,7 @@ function renderRealResults(q, res){
     if (res.ytmError || !ytm){
       $("#searchBody").innerHTML = '<div class="empty">' + ICONS.search
         + '<strong>YouTube search unavailable</strong>'
-        + 'YouTube is rate-limiting or blocking search right now. JioSaavn search still works.'
+        + 'YouTube search isn\'t available right now. Try again in a bit.'
         + '<div style="margin-top:16px"><button class="pill-btn white" data-search-retry="ytm">Retry</button></div></div>';
       return;
     }
@@ -2985,7 +2988,7 @@ function renderRealResults(q, res){
     }
     html = '<div class="result-label">YouTube · '
       + (state.ytmFilter === "songs" ? "Songs" : "Videos") + '</div>'
-      + '<p class="ytm-note">Videos play in the player and pause in the miniplayer or background. Downloads aren\'t available for YouTube items.</p>'
+      + '<p class="ytm-note">Videos pause when you leave the player and can\'t be downloaded.</p>'
       + '<div class="rows">' + list.map(ytmRowHTML).join("") + '</div>';
     $("#searchBody").innerHTML = html;
     syncPlayingUI();
@@ -2993,7 +2996,7 @@ function renderRealResults(q, res){
   }
   if (!js && res.jsError && source === "jiosaavn"){
     $("#searchBody").innerHTML = '<div class="empty">'+ICONS.search
-      + '<strong>Couldn\'t reach JioSaavn</strong>Check your connection and try again.'
+      + '<strong>Couldn\'t load results</strong>Check your connection and try again.'
       + '<div style="margin-top:16px"><button class="pill-btn white" data-search-retry="js">Retry</button></div></div>';
     return;
   }
@@ -3019,8 +3022,8 @@ function renderRealResults(q, res){
             + '<span class="row-sub">Playlist · '+esc(decodeHtml(pl.subtitle||""))+'</span></span></button></div>';
         }).join("") + '</div>';
   } else if (res.jsError && source === "all"){
-    html += '<div class="result-label">JioSaavn unavailable</div>'
-      + '<p class="ytm-note">Couldn\'t reach JioSaavn. <button class="pill-btn outline" data-search-retry="js" style="height:32px;padding:0 12px">Retry</button></p>';
+    html += '<div class="result-label">Songs unavailable</div>'
+      + '<p class="ytm-note">Couldn\'t load songs. <button class="pill-btn outline" data-search-retry="js" style="height:32px;padding:0 12px">Retry</button></p>';
   }
   if (source === "all" && (f === "all" || f === "songs")){
     if (ytm){
@@ -3034,7 +3037,7 @@ function renderRealResults(q, res){
           + vids.concat(songs).map(ytmRowHTML).join("") + '</div>';
     } else if (res.ytmError){
       html += '<div class="result-label">YouTube unavailable</div>'
-        + '<p class="ytm-note">YouTube search is rate-limited or blocked right now. <button class="pill-btn outline" data-search-retry="ytm" style="height:32px;padding:0 12px">Retry</button></p>';
+        + '<p class="ytm-note">YouTube search isn\'t available right now. <button class="pill-btn outline" data-search-retry="ytm" style="height:32px;padding:0 12px">Retry</button></p>';
     }
   }
   if (!html){
@@ -3048,11 +3051,13 @@ function renderRealResults(q, res){
 var entitySeq = 0;
 function openRealPlaylist(id){
   var seq = ++entitySeq;
+  var navAtStart = navClone(navCur);
   toast("Loading playlist…");
   jsFetchPlaylist(id).then(function(data){
     if (seq !== entitySeq) return;
+    if (!navEq(navAtStart, navCur)) return; /* user moved on */
     var allIds = (data.list||[]).map(registerReal).filter(Boolean).map(function(t){ return t.id; });
-    if (!allIds.length){ toast("That playlist came back empty"); return; }
+    if (!allIds.length){ toast("That playlist is empty"); return; }
     var entry = savedEntity(String(data.id));
     var removed = entry && entry.removedIds ? entry.removedIds : [];
     var ids = allIds.filter(function(x){ return removed.indexOf(x) === -1; });
@@ -3141,9 +3146,9 @@ function renderLibrary(){
     } else {
       var likedDl = liked.filter(function(t){ return state.downloads[t.id]; }).length;
       rows += libRow('data-open-playlist="downloads"', glyphArt(ICONS.download,150,190), "Downloads",
-            "Auto playlist · "+dlIds.length+" songs");
+            "Playlist · "+dlIds.length+" songs");
       if (likedDl) rows += libRow('data-open-playlist="liked"', glyphArt(ICONS.heartSolid,330,262), "Liked songs",
-            "Auto playlist · "+likedDl+" of "+liked.length+" downloaded");
+            "Playlist · "+likedDl+" of "+liked.length+" downloaded");
       userPls = userPls.filter(function(pl){
         return pl.tracks.some(function(id){ return state.downloads[id]; }); });
       saved = [];
@@ -3169,7 +3174,7 @@ function renderLibrary(){
       + (dlOnly && !dlIds.length
           ? '<div class="empty"><strong>No downloaded playlists</strong>Download a song or playlist and it shows up here.</div>'
           : !dlOnly && !USER_PLAYLISTS.length && !SAVED_ENTITIES.length
-          ? '<div class="empty"><strong>No playlists yet</strong>Create one, or save a JioSaavn playlist or album.</div>' : '')
+          ? '<div class="empty"><strong>No playlists yet</strong>Create one, or save a playlist or album you find.</div>' : '')
       + '</div>';
   }
   if (show("artists")){
@@ -3263,7 +3268,7 @@ function removePlaylistTrack(tid){
     var entry = savedEntity(String(pl.id).replace(/^(real|album):/,""));
     if (entry){ entry.removedIds = pl.removedIds.slice(); persist(); }
     renderLibrary(); openPlaylist(pl.id, true);
-    toast("Removed from your copy \u00b7 JioSaavn " + (pl.kind === "album" ? "album" : "playlist") + " unchanged");
+    toast("Removed from your copy");
   }
 }
 function sharePlaylist(pl, ids){
@@ -3283,6 +3288,7 @@ function openSheetMenu(headHTML, rowsHTML, onPick){
   $("#optionsSheet").setAttribute("aria-hidden","false");
   if (!wasOpen || !isFinite(optY)) setOptY(optClosedY());
   animateOpt(0);
+  navLayerOpened("options");
   $$("[data-menu-pick]", $("#optionsBody")).forEach(function(btn){
     btn.addEventListener("click", function(){ onPick(btn.dataset.menuPick); });
   });
@@ -3329,17 +3335,17 @@ function playlistHeroArtHTML(pl, ids, noDots){
 function openPlaylist(id, keepScroll){
   var pl, ids;
   if (id === "liked"){ ids = likedTracks().map(function(t){return t.id;});
-    pl = {id:"liked", title:"Liked songs", desc:"Everything you have hearted, in one place.", tracks:ids, meta:"Auto playlist"}; }
+    pl = {id:"liked", title:"Liked songs", desc:"Everything you have hearted, in one place.", tracks:ids, meta:"Playlist"}; }
   else if (id === "disliked"){ ids = dislikedTracks().map(function(t){return t.id;});
     pl = {id:"disliked", title:"Disliked songs",
       desc: state.settings.skipDisliked === false
         ? "Songs you disliked. Tap one to play it, or undo the dislike from its options."
         : "Songs you disliked. Skipped in queues and mixes \u2014 tap one to play it anyway.",
-      tracks:ids, meta:"Auto playlist"}; }
+      tracks:ids, meta:"Playlist"}; }
   else if (id === "history"){ ids = state.history.map(function(x){ return x.id; }).filter(function(x){ return REAL[x]; });
-    pl = {id:"history", title:"History", desc:"Recently played, newest first.", tracks:ids, meta:"Auto playlist"}; }
+    pl = {id:"history", title:"History", desc:"Recently played, newest first.", tracks:ids, meta:"Playlist"}; }
   else if (id === "downloads"){ ids = Object.keys(state.downloads).filter(function(x){ return REAL[x]; });
-    pl = {id:"downloads", title:"Downloads", desc:"Saved to this device. Plays offline.", tracks:ids, meta:"Auto playlist"}; }
+    pl = {id:"downloads", title:"Downloads", desc:"Saved to this device. Plays offline.", tracks:ids, meta:"Playlist"}; }
   else { pl = playlistById(id);
     if (!pl){ toast("That playlist is no longer available"); showView("library"); return; }
     ids = pl.tracks.filter(function(x){ return REAL[x]; }); }
@@ -3473,6 +3479,7 @@ function openEditSheet(){
   cs.classList.add("open"); cs.classList.add("edit-full");
   $("#createScrim").classList.add("open");
   cs.setAttribute("aria-hidden","false");
+  navLayerOpened("create");
   cs.scrollTop = 0;
 }
 function editCoverHTML(pl, coverImg){
@@ -3541,7 +3548,7 @@ function paintPlaylistDetails(keepScroll){
           + '" data-visibility="' + v + '" aria-pressed="' + (e.visibility === v) + '">' + v + '</button>';
       }).join("")
     + '</div><p style="color:var(--text3);font-size:12px;margin:2px 0 8px">'
-    + 'Visibility is just a label for now \u2014 playlists aren\'t shared with anyone else.</p></div>'
+    + 'This only changes the label \u2014 playlists aren\'t shared with anyone else.</p></div>'
     + '<div class="edit-save"><button id="editSave"' + (detailsDirty() && e.title.trim() ? "" : " disabled")
     + '>Save</button></div>';
   if (keepScroll) $("#createSheet").scrollTop = scrollTop;
@@ -3577,7 +3584,7 @@ function paintPlaylistDetails(keepScroll){
     if (!e.title.trim()){ toast("Give the playlist a name"); return; }
     pl.title = e.title.trim(); pl.desc = e.desc.trim();
     pl.visibility = e.visibility; pl.coverImg = e.coverImg;
-    persist(); renderLibrary(); closeCreateSheet();
+    persist(); renderLibrary(); navMarkDead("create"); closeCreateSheet();
     openPlaylist(pl.id, true); toast("Saved " + pl.title);
   });
 }
@@ -3704,7 +3711,7 @@ function paintTrackList(keepScroll){
   });
   $("#editSave").addEventListener("click", function(){
     pl.tracks = e.staged.slice();
-    persist(); renderLibrary(); closeCreateSheet();
+    persist(); renderLibrary(); navMarkDead("create"); closeCreateSheet();
     openPlaylist(pl.id, true); toast("Saved " + pl.title);
   });
   initEditGripDrag();
@@ -3857,7 +3864,7 @@ function downloadPlaylist(ids){
 function openNewSheet(){
   var rows = '<button class="new-row" data-menu-pick="playlist">' + ICONS.trackList
       + '<span><span class="t">Playlist</span>'
-      + '<span class="s">Curate songs, videos and podcasts</span></span></button>'
+      + '<span class="s">Make a playlist of your favourite songs</span></span></button>'
     + '<button class="new-row" data-menu-pick="mix">' + ICONS.broadcast
       + '<span><span class="t">Mix</span>'
       + '<span class="s">Pick an artist \u2013 we\u2019ll create a Mix</span></span></button>';
@@ -3903,6 +3910,7 @@ function openNewPlaylistDialog(seedId){
   dlg.classList.add("open");
   dlg.setAttribute("aria-hidden", "false");
   layoutNewPlDialog();
+  navLayerOpened("newpl");
   /* Focus inside the tap handler so iOS raises the keyboard. */
   input.focus({preventScroll:true});
   setTimeout(function(){
@@ -3913,6 +3921,7 @@ function openNewPlaylistDialog(seedId){
 }
 function closeNewPlaylistDialog(){
   if (!newPlState) return;
+  navLayerClosed("newpl");
   newPlState = null;
   $("#newPlScrim").classList.remove("open");
   var dlg = $("#newPlDialog");
@@ -3935,7 +3944,7 @@ function createFromDialog(){
     meta:"Your playlist", user:true,
     visibility:newPlState.visibility, coverImg:""};
   USER_PLAYLISTS.unshift(pl);
-  persist(); closeNewPlaylistDialog(); renderLibrary();
+  persist(); navMarkDead("newpl"); closeNewPlaylistDialog(); renderLibrary();
   toast("Created " + name);
   openPlaylist(pl.id);
 }
@@ -3965,6 +3974,7 @@ $("#npVisMenu").addEventListener("click", function(e){
 });
 document.addEventListener("keydown", function(e){
   if (e.key !== "Escape" || !newPlState) return;
+  e.preventDefault(); e.stopPropagation();
   if (!$("#npVisMenu").hidden){
     $("#npVisMenu").hidden = true;
     $("#npVisBtn").setAttribute("aria-expanded", "false");
@@ -4036,7 +4046,7 @@ function openMixPicker(){
       }).catch(function(){
         if (seq !== mixSeq) return;
         $("#mixResults").innerHTML =
-          '<div class="empty"><strong>Couldn\'t reach JioSaavn</strong>Check your connection and try again.</div>';
+          '<div class="empty"><strong>Couldn\'t load artists</strong>Check your connection and try again.</div>';
       });
     }, 350);
   });
@@ -4087,6 +4097,7 @@ function openCreateSheet(existing, focusSearch){
   $("#createSheet").classList.add("open"); $("#createSheet").classList.remove("edit-full");
   $("#createScrim").classList.add("open");
   $("#createSheet").setAttribute("aria-hidden","false");
+  navLayerOpened("create");
   paintCreatePicked();
   $("#createCancel").addEventListener("click", closeCreateSheet);
   $("#createSave").addEventListener("click", saveCreateSheet);
@@ -4106,7 +4117,7 @@ function openCreateSheet(existing, focusSearch){
             + '<button class="pill-btn '+(has?"outline":"white")+'" data-create-add="'+t.id+'" style="height:36px;padding:0 14px">'
             + (has ? "Added" : "Add") + '</button></div>';
         }).join("") : '<div class="empty"><strong>No songs found</strong>Try another search.</div>';
-      }).catch(function(){ $("#createResults").innerHTML = '<div class="empty"><strong>Couldn\'t reach JioSaavn</strong></div>'; });
+      }).catch(function(){ $("#createResults").innerHTML = '<div class="empty"><strong>Couldn\'t load songs</strong></div>'; });
     }, 350);
   });
   setTimeout(function(){ (focusSearch ? $("#createSearch") : $("#createName")).focus(); }, 80);
@@ -4120,6 +4131,7 @@ function paintCreatePicked(){
   }).join("") : '<p style="color:var(--text2);margin:0 0 10px">No songs yet — search below, or add later from any song.</p>';
 }
 function closeCreateSheet(){
+  navLayerClosed("create");
   var cs = $("#createSheet");
   cs.style.transition = ""; cs.style.transform = "";
   cs.classList.remove("open"); cs.classList.remove("edit-full");
@@ -4140,7 +4152,7 @@ function saveCreateSheet(){
     USER_PLAYLISTS.unshift(pl);
     toast("Created " + name);
   }
-  persist(); closeCreateSheet(); renderLibrary(); openPlaylist(pl.id);
+  persist(); navMarkDead("create"); closeCreateSheet(); renderLibrary(); openPlaylist(pl.id);
 }
 (function initCreateDrag(){
   var sheet = $("#createSheet"), handle = $("#createHandle"), drag = null, suppressUntil = 0;
@@ -4201,15 +4213,224 @@ $("#createBody").addEventListener("click", function(e){
   }
 });
 
-/* ---------------- navigation + back history ---------------- */
-var navStack = ["home"], navFromPop = false;
+/* ---------------- navigation + back history ----------------
+   One history entry per destination, each carrying a full snapshot:
+   {sv, idx, view, playlist, artist, category, modal:[...], layers:[...]}
+   layers is the open-layer stack over that view, bottom first:
+   player < pane (queue/lyrics half/max) < options/create/newpl/notif.
+   Back (browser, Android, iOS edge-swipe, in-app back buttons, Escape)
+   therefore always closes the topmost layer first, then the top modal
+   page, then navigates -- and Forward reopens exactly what Back closed.
+   Rules that keep the stack sane:
+   - Pushes happen synchronously at navigation intent, never inside the
+     view-transition callback (that used to re-push the destination on
+     Back, creating duplicate traps and truncating Forward).
+   - popstate trusts the destination snapshot + idx, so Back and
+     Forward are symmetric (the old handler popped a mirror stack on
+     every popstate, corrupting Forward).
+   - Closing a layer from the UI pops its entry. Close-then-open in the
+     same tick (sheet pick -> artist, save -> playlist) coalesces: pops
+     are collected, one history.go(-n) runs on a microtask, and pushes
+     made meanwhile queue behind it instead of being popped by it.
+   - Re-renders of the current destination (same tab, playlist refresh)
+     never push. Form sheets closed by saving are marked dead so
+     Forward skips them instead of resurrecting a submitted form. */
+var navStack = [], navCur = null, navActualIdx = 0, navFloorIdx = 0;
+var navPendingPops = 0, navQueued = [], navAwaiting = null;
+var navSyncing = false, navFromPop = false, navRenderSeq = 0, navEpoch = 0;
+var navDead = {}, navSaved = {};
+function navClone(s){ return JSON.parse(JSON.stringify(s)); }
+function navEq(a, b){
+  if (!a || !b) return false;
+  var norm = function(s){
+    return JSON.stringify([s.view, s.playlist || null, s.artist || null,
+      s.category || null, s.modal || [], s.layers || []]);
+  };
+  return norm(a) === norm(b);
+}
+function navViewSnap(name){
+  return {sv:1, idx:0, view:name,
+    playlist: name === "playlist" && state.openPlaylist ? state.openPlaylist.id : null,
+    artist: name === "artist" ? (state.openArtistId || null) : null,
+    category: name === "playlist" && !state.openPlaylist ? (state.openCategory || null) : null,
+    modal:[], layers:[]};
+}
+function navPushSnap(snap){
+  if (navSyncing || navFromPop) return false;
+  if (navEq(snap, navCur)){
+    if (snap.paneStop && navCur.paneStop !== snap.paneStop){
+      navCur.paneStop = snap.paneStop;
+      if (!navPendingPops && !navAwaiting && navActualIdx === navCur.idx){
+        try { history.replaceState(navCur, ""); } catch(e){}
+        navStack[navCur.idx] = navCur;
+      }
+    }
+    return false;
+  }
+  snap.idx = navCur.idx + 1;
+  navEpoch++;
+  if (navPendingPops > 0 || navAwaiting){
+    navQueued.push(snap); navCur = snap; return true;
+  }
+  try { history.pushState(snap, ""); } catch(e){ return false; }
+  navStack.length = snap.idx;
+  navStack[snap.idx] = snap;
+  navActualIdx = snap.idx;
+  navCur = snap;
+  return true;
+}
+function navFlushPops(){
+  if (!navPendingPops || navAwaiting) return;
+  var n = Math.min(navPendingPops, navActualIdx - navFloorIdx);
+  navPendingPops = 0;
+  if (n <= 0){
+    /* Nothing below to pop to (root): queued pushes go straight on. */
+    var q = navQueued; navQueued = [];
+    q.forEach(function(s){ s.idx = navCur.idx; navPushSnap(s); });
+    return;
+  }
+  navAwaiting = {dest: navActualIdx - n};
+  try { history.go(-n); } catch(e){ navAwaiting = null; }
+}
+function navSchedulePop(count){
+  navPendingPops += count;
+  if (window.queueMicrotask) queueMicrotask(navFlushPops);
+  else setTimeout(navFlushPops, 0);
+}
+function navSaveLayerState(kind, idx){
+  if (kind === "create")
+    navSaved[idx] = {createState: (typeof createState !== "undefined" ? createState : null),
+      editState: (typeof editState !== "undefined" ? editState : null)};
+  else if (kind === "newpl")
+    navSaved[idx] = {newPlState: (typeof newPlState !== "undefined" ? newPlState : null)};
+}
+/* Mark the entry for a layer dead: Forward will skip it. Used when a
+   form/dialog was submitted, so it cannot be resurrected and re-saved. */
+function navMarkDead(kind){
+  if (!navCur) return;
+  var at = navCur.layers.lastIndexOf(kind);
+  if (at !== -1) navDead[navCur.idx - (navCur.layers.length - 1 - at)] = 1;
+}
+function navRawCloseLayer(kind){
+  if (kind === "options"){ if (typeof closeOptions === "function") closeOptions(); }
+  else if (kind === "create") closeCreateSheet();
+  else if (kind === "newpl") closeNewPlaylistDialog();
+  else if (kind === "notif"){ if (typeof closeNotifDialog === "function") closeNotifDialog(); }
+  else if (kind === "pane"){ if (typeof animateS === "function") animateS(1); }
+  else if (kind === "player"){ if (typeof animateS === "function") animateS(0); }
+}
+function navRawOpenLayer(kind, snap){
+  if (kind === "options"){
+    optOpen = true; optClosing = false;
+    $("#optionsSheet").classList.add("open");
+    $("#optionsScrim").classList.add("open");
+    $("#optionsSheet").setAttribute("aria-hidden", "false");
+    if (typeof animateOpt === "function") animateOpt(0);
+  } else if (kind === "create"){
+    var saved = navSaved[snap.idx];
+    if (saved){ createState = saved.createState; editState = saved.editState; }
+    var cs = $("#createSheet");
+    cs.classList.add("open");
+    cs.classList.toggle("edit-full", !!editState);
+    $("#createScrim").classList.add("open");
+    cs.setAttribute("aria-hidden", "false");
+  } else if (kind === "newpl"){
+    var savedPl = navSaved[snap.idx];
+    newPlState = (savedPl && savedPl.newPlState)
+      || {seedId:null, visibility: $("#npVisValue").textContent || "Public"};
+    $("#newPlScrim").classList.add("open");
+    var dlg = $("#newPlDialog");
+    dlg.classList.add("open");
+    dlg.setAttribute("aria-hidden", "false");
+    layoutNewPlDialog();
+  } else if (kind === "notif"){
+    if (typeof openNotifDialog === "function") openNotifDialog();
+  }
+}
+/* A layer opened in the UI: push its entry (unless it is already the
+   top layer -- content swaps inside a sheet are one destination). */
+function navLayerOpened(kind, meta){
+  if (navSyncing || navFromPop || !navCur) return;
+  var layers = navCur.layers;
+  if (layers[layers.length - 1] === kind){
+    if (meta && meta.paneStop) navPushSnap(Object.assign(navClone(navCur), meta));
+    return;
+  }
+  if ((kind === "player" || kind === "pane") && layers.length
+      && layers[layers.length - 1] !== "player"
+      && layers[layers.length - 1] !== "pane"){
+    /* Player opening over a sheet: the sheet closes first. */
+    var top = layers[layers.length - 1];
+    navSyncing = true; navRawCloseLayer(top); navSyncing = false;
+    navLayerClosed(top);
+    layers = navCur.layers;
+  }
+  if (kind === "pane" && layers.indexOf("player") === -1) navLayerOpened("player");
+  var snap = navClone(navCur);
+  snap.layers = navCur.layers.concat([kind]);
+  if (meta && meta.paneStop) snap.paneStop = meta.paneStop;
+  navPushSnap(snap);
+}
+/* A layer closed in the UI: pop its entry (and anything above it).
+   The intended snapshot moves immediately; the actual history.go is
+   coalesced on a microtask so close-then-navigate stays one step. */
+function navLayerClosed(kind){
+  if (navSyncing || navFromPop || !navCur) return false;
+  var layers = navCur.layers;
+  var at = layers.lastIndexOf(kind);
+  if (at === -1) return false;
+  navSaveLayerState(kind, navCur.idx - (layers.length - 1 - at));
+  var pops = layers.length - at;
+  navSyncing = true;
+  for (var i = layers.length - 1; i > at; i--) navRawCloseLayer(layers[i]);
+  navSyncing = false;
+  var destIdx = navCur.idx - pops;
+  var dest = navStack[destIdx] ? navClone(navStack[destIdx]) : null;
+  if (!dest){
+    dest = navClone(navCur);
+    dest.layers = layers.slice(0, at);
+    dest.idx = destIdx;
+  }
+  navCur = dest;
+  navEpoch++;
+  navSchedulePop(pops);
+  return true;
+}
+/* Player stops are layers: mini = none, full peek = player,
+   half/max (queue/lyrics pane) = player + pane. Dragging, chevron,
+   Escape and pills all settle through animateS, which reports here. */
+function navPlayerBucket(bucket, stop){
+  if (navSyncing || navFromPop || !navCur) return;
+  var layers = navCur.layers;
+  var hasPlayer = layers.indexOf("player") !== -1;
+  var hasPane = layers.indexOf("pane") !== -1;
+  if (bucket === "none"){ if (hasPlayer) navLayerClosed("player"); }
+  else if (bucket === "player"){
+    if (hasPane) navLayerClosed("pane");
+    else if (!hasPlayer) navLayerOpened("player");
+  } else if (bucket === "pane"){
+    if (hasPane){
+      if (navCur.paneStop !== stop){
+        var snap = navClone(navCur); snap.paneStop = stop; navPushSnap(snap);
+      }
+    } else navLayerOpened("pane", {paneStop: stop});
+  }
+}
+function navCloseAllLayers(){
+  if (!navCur || !navCur.layers.length) return;
+  var layers = navCur.layers.slice();
+  navSyncing = true;
+  for (var i = layers.length - 1; i >= 0; i--) navRawCloseLayer(layers[i]);
+  navSyncing = false;
+  navLayerClosed(layers[0]);
+}
 
-/* Account modal stack: profile/settings/notifications are pages in the
-   #accountModal overlay, never views in <main>. state.view always names
-   the underlying screen, which is neither hidden, re-rendered nor
+/* Account modal stack: profile/settings/notifications/help are pages in
+   the #accountModal overlay, never views in <main>. state.view always
+   names the underlying screen, which is neither hidden, re-rendered nor
    scrolled while the modal is up. Each modal page is its own history
-   entry (carrying the whole stack), so Back/close pops one page --
-   Settings -> Account -> the preserved screen underneath. */
+   entry, so Back/close pops one page -- Settings -> Account -> the
+   preserved screen underneath. */
 var MODAL_VIEWS = ["profile","settings","notifications","help"];
 var modalStack = [], modalVisible = false, modalScroll = {};
 var modalReturnFocus = null, modalHideToken = 0;
@@ -4280,20 +4501,21 @@ function openAccountModal(name, opts){
   if (!wasVisible){
     modalStack = [];
     modalReturnFocus = document.activeElement;
+    if (!navSyncing && !navFromPop) navCloseAllLayers();
   }
   modalStack.push(name);
-  if (!opts.replace && !navFromPop){
-    var entry = {view:name, modal:true, modalStack:modalStack.slice()};
-    navStack.push(entry);
-    try { history.pushState(entry, ""); } catch(e){}
+  if (!opts.replace && !navSyncing && !navFromPop){
+    var snap = navViewSnap(state.view);
+    snap.modal = modalStack.slice();
+    navPushSnap(snap);
   }
   renderModalPage(name, false);
   paintModal(wasVisible ? "page-in" : null);
   if (!wasVisible) showModal(); else $("#accountModal").focus({preventScroll:true});
 }
-/* Reconcile the overlay with a history entry (Back / Forward / close). */
+/* Reconcile the overlay with a history snapshot (Back / Forward). */
 function syncModalFromEntry(entry){
-  var stack = (entry && entry.modal && entry.modalStack) ? entry.modalStack.slice() : [];
+  var stack = entry ? ((entry.modal || entry.modalStack || []).slice()) : [];
   var prevTop = modalTop();
   if (prevTop) modalScroll[prevTop] = $("#view-" + prevTop).scrollTop;
   modalStack = stack;
@@ -4308,40 +4530,11 @@ function syncModalFromEntry(entry){
   if (!modalVisible) showModal(); else $("#accountModal").focus({preventScroll:true});
   return true;
 }
-function showView(name, opts){
-  opts = opts || {};
-  if (name === "explore") name = "home"; /* explore merged into home */
-  if (isModalView(name)){ openAccountModal(name, opts); return; }
-  /* Navigating to a real screen from inside the modal (e.g. Downloads in
-     Account) dismisses the overlay; its history entries stay, so Back
-     from that screen reopens the modal exactly as it was. */
-  if (modalVisible){ modalStack = []; hideModal(false); paintModal(null); }
-  /* Same-document view transition where supported; never while the player
-     sheet is moving, never under reduced motion. */
-  if (document.startViewTransition && !reducedMotion &&
-      !document.body.classList.contains("player-moving") &&
-      !opts.noTransition){
-    document.startViewTransition(function(){ showView(name,
-      Object.assign({}, opts, {noTransition:true})); });
-    return;
-  }
-  var prev = state.view;
+function doShowView(name, opts){
   state.view = name;
   document.body.classList.toggle("view-playlist", name === "playlist");
   document.body.classList.toggle("view-artist", name === "artist");
   document.body.classList.toggle("view-library", name === "library");
-  var entry = {view:name,
-    playlist: name==="playlist" && state.openPlaylist ? state.openPlaylist.id : null,
-    artist: name==="artist" ? (state.openArtistId || null) : null,
-    category: name==="playlist" && !state.openPlaylist ? (state.openCategory || null) : null};
-  var lastEntry = navStack[navStack.length-1];
-  var sameEntry = lastEntry && typeof lastEntry === "object"
-    && lastEntry.view === entry.view && lastEntry.playlist === entry.playlist
-    && lastEntry.artist === entry.artist && lastEntry.category === entry.category;
-  if (!opts.replace && !navFromPop && (prev !== name || entry.playlist || entry.artist || entry.category) && !sameEntry){
-    navStack.push(entry);
-    try { history.pushState(entry, ""); } catch(e){}
-  }
   if (name === "home"){ loadHome(); }
   if (name === "library"){ renderLibrary(); syncPlayingUI(); }
   ["home","search","library","playlist","artist"].forEach(function(v){
@@ -4353,31 +4546,184 @@ function showView(name, opts){
   });
   if (!opts.keepScroll) $("#mainScroll").scrollTop = 0;
 }
+function showView(name, opts){
+  opts = opts || {};
+  if (name === "explore") name = "home"; /* explore merged into home */
+  if (isModalView(name)){ openAccountModal(name, opts); return; }
+  var snap = navViewSnap(name);
+  var sameDest = navEq(snap, Object.assign({}, navCur, {modal:[], layers:[]}));
+  if (!navSyncing && !navFromPop && !opts.replace && !sameDest){
+    /* Navigating to a new screen closes sheets/dialogs and minimises
+       the player; their entries pop and this push queues behind them,
+       so Back from the new screen lands on the screen underneath --
+       never reopening a sheet or the full player. Re-renders of the
+       current destination (sameDest) touch nothing. */
+    navCloseAllLayers();
+    navPushSnap(snap);
+  } else if (opts.replace && !navSyncing && !navFromPop){
+    snap.idx = navCur.idx;
+    navCur = snap;
+    navStack[snap.idx] = snap;
+    if (navActualIdx === snap.idx && !navPendingPops && !navAwaiting){
+      try { history.replaceState(snap, ""); } catch(e){}
+    }
+  }
+  /* Navigating to a real screen from inside the modal (e.g. Downloads
+     in Account) dismisses the overlay; its history entries stay, so
+     Back from that screen reopens the modal exactly as it was. */
+  if (modalVisible){ modalStack = []; hideModal(false); paintModal(null); }
+  /* Same-document view transition where supported; never while the
+     player sheet is moving, never under reduced motion, never for
+     Back/Forward (the browser's own swipe animation owns that). The
+     history push already happened above; the callback only renders,
+     and only if no newer navigation superseded it. */
+  if (document.startViewTransition && !reducedMotion &&
+      !document.body.classList.contains("player-moving") &&
+      !opts.noTransition && !navSyncing && !navFromPop){
+    var seq = ++navRenderSeq;
+    document.startViewTransition(function(){
+      if (seq === navRenderSeq) doShowView(name, opts);
+    });
+    return;
+  }
+  navRenderSeq++;
+  doShowView(name, opts);
+}
 function goBack(){
-  if (navStack.length > 1){ try { history.back(); return; } catch(e){} }
-  if (modalVisible){ syncModalFromEntry(null); return; }
-  showView(state.lastView || "home", {replace:true});
+  if (navPendingPops || navAwaiting) return; /* a close is already popping */
+  if (navCur && navCur.idx > navFloorIdx){
+    try { history.back(); return; } catch(e){}
+  }
+  /* Root entry (fresh load / deep link): in-app back still closes the
+     topmost thing, it just has no history entry to pop. At a bare
+     home/search/library root it does nothing -- leaving the app is
+     the browser/Android back button's job, not an in-app control's. */
+  if (navCur && navCur.layers.length){
+    var top = navCur.layers[navCur.layers.length - 1];
+    navSyncing = true; navRawCloseLayer(top); navSyncing = false;
+    navCur.layers = navCur.layers.slice(0, -1);
+    return;
+  }
+  if (modalVisible){
+    syncModalFromEntry(null);
+    if (navCur) navCur.modal = [];
+    return;
+  }
+  if (state.view === "playlist" || state.view === "artist"){
+    showView(state.lastView && state.lastView !== state.view
+      ? state.lastView : "library", {replace:true});
+  }
+}
+function navSyncTo(snap){
+  navRenderSeq++; /* a pending view-transition render is now stale */
+  navSyncing = true;
+  navFromPop = true;
+  navEpoch++;
+  var prev = navCur || {layers:[], idx:snap.idx};
+  navCur = navClone(snap); /* async opens capture this as their base */
+  prev.layers.forEach(function(kind, i){
+    if (snap.layers.indexOf(kind) === -1)
+      navSaveLayerState(kind, prev.idx - (prev.layers.length - 1 - i));
+  });
+  /* Close layers the destination does not have, top first. Player and
+     pane settle through animateS below. */
+  for (var i = prev.layers.length - 1; i >= 0; i--){
+    var kind = prev.layers[i];
+    if (snap.layers.indexOf(kind) === -1 && kind !== "player" && kind !== "pane")
+      navRawCloseLayer(kind);
+  }
+  syncModalFromEntry(snap);
+  var viewChanged = snap.view !== state.view
+    || (snap.view === "playlist"
+        && ((snap.playlist || null) !== (state.openPlaylist ? state.openPlaylist.id : null)
+            || (snap.category || null) !== (state.openCategory || null)))
+    || (snap.view === "artist" && snap.artist !== state.openArtistId);
+  if (viewChanged){
+    if (snap.view === "playlist" && snap.playlist) openPlaylist(snap.playlist);
+    else if (snap.view === "playlist" && snap.category) openCategory(snap.category, true);
+    else if (snap.view === "playlist") showView("library", {noTransition:true});
+    else if (snap.view === "artist" && snap.artist) openArtist(snap.artist);
+    else showView(snap.view, {noTransition:true});
+  }
+  if (typeof animateS === "function" && typeof s !== "undefined"){
+    if (snap.layers.indexOf("pane") !== -1)
+      animateS(snap.paneStop === "half" ? 1 + qHalf : 2);
+    else if (snap.layers.indexOf("player") !== -1) animateS(1);
+    else if (s > 0.02) animateS(0);
+  }
+  snap.layers.forEach(function(kind){
+    if (prev.layers.indexOf(kind) === -1 && kind !== "player" && kind !== "pane")
+      navRawOpenLayer(kind, snap);
+  });
+  navStack[snap.idx] = navCur;
+  navFromPop = false;
+  navSyncing = false;
 }
 window.addEventListener("popstate", function(e){
-  navFromPop = true;
-  if (navStack.length > 1) navStack.pop();
-  var top = navStack[navStack.length-1];
-  var entry = (e.state && e.state.view) ? e.state
-    : (top && typeof top === "object" ? top : {view: top || "home"});
-  if (syncModalFromEntry(entry)){ navFromPop = false; return; }
-  var v = entry.view || "home";
-  /* Closing the modal back onto the screen that was underneath it: that
-     screen is still rendered at its old scroll position -- leave it. */
-  if (v === state.view && !entry.playlist && !entry.artist && !entry.category){
-    navFromPop = false; return;
+  var snap = (e.state && e.state.sv) ? e.state : null;
+  var prevActual = navActualIdx;
+  if (navAwaiting && snap && snap.idx === navAwaiting.dest){
+    /* Our own coalesced close-pop landed: flush queued pushes, no UI
+       sync (the UI already reflects the close + whatever opened). */
+    navAwaiting = null;
+    navActualIdx = snap.idx;
+    var queued = navQueued; navQueued = [];
+    var cur = navClone(snap);
+    queued.forEach(function(s){
+      if (navEq(s, cur)) return;
+      s.idx = cur.idx + 1;
+      try { history.pushState(s, ""); } catch(err){}
+      navStack.length = s.idx;
+      navStack[s.idx] = s;
+      navActualIdx = s.idx;
+      cur = s;
+    });
+    navCur = cur;
+    navEpoch++;
+    return;
   }
-  if (v === "playlist" && entry.playlist) openPlaylist(entry.playlist);
-  else if (v === "playlist" && entry.category) openCategory(entry.category, true);
-  else if (v === "playlist") showView("library");
-  else if (v === "artist" && entry.artist) openArtist(entry.artist);
-  else showView(v);
-  navFromPop = false;
+  navAwaiting = null;
+  navQueued = [];
+  navPendingPops = 0;
+  if (!snap){
+    /* An entry from before the app (or the auth redirect cleanup):
+       treat it as a bare home root. */
+    snap = {sv:1, idx:navFloorIdx - 1, view:"home", playlist:null,
+      artist:null, category:null, modal:[], layers:[]};
+  }
+  var dir = snap.idx > prevActual ? 1 : -1;
+  navActualIdx = snap.idx;
+  if (navDead[snap.idx]){
+    /* Submitted form/dialog: skip it in the direction of travel. */
+    if (dir > 0 && navStack[snap.idx + 1]){ history.forward(); return; }
+    if (dir < 0 && snap.idx > navFloorIdx){ history.back(); return; }
+    var under = navClone(snap);
+    under.layers = under.layers.slice(0, -1);
+    delete navDead[snap.idx];
+    try { history.replaceState(under, ""); } catch(err){}
+    navStack[snap.idx] = under;
+    snap = under;
+  } else if (navEq(snap, navCur) && snap.idx !== navCur.idx){
+    /* Duplicate snapshot (e.g. a dead entry replaced by its
+       underlying): one Back press must move one visible step. */
+    if (dir < 0 && snap.idx > navFloorIdx){ history.back(); return; }
+    if (dir > 0 && navStack[snap.idx + 1]){ history.forward(); return; }
+  }
+  navSyncTo(snap);
 });
+/* Root entry: stamp the snapshot onto the landing entry (keeping its
+   idx across reloads so direction detection stays honest). The UI
+   always boots at home/miniplayer, whatever the entry used to hold. */
+(function navInit(){
+  var existing = (history.state && history.state.sv) ? history.state : null;
+  navFloorIdx = existing ? existing.idx : 0;
+  navCur = {sv:1, idx:navFloorIdx, view:"home", playlist:null,
+    artist:null, category:null, modal:[], layers:[]};
+  navActualIdx = navFloorIdx;
+  navStack[navFloorIdx] = navCur;
+  try { history.scrollRestoration = "manual"; } catch(e){}
+  try { history.replaceState(navCur, ""); } catch(e){}
+})();
 
 /* ---------------- artist page ----------------
    YTM copy: full-bleed HQ hero + gradient, name/audience overlaid,
@@ -4490,7 +4836,7 @@ function openArtist(id){
                   : '')
               + '</span></div><div class="rows" id="artistTopRows">'
               + songs.slice(0,5).map(topRow).join("") + '</div></div>'
-            : '<div class="empty"><strong>No top songs returned</strong></div>')
+            : '<div class="empty"><strong>No top songs yet</strong></div>')
         + shelf("Latest release", latest)
         + shelf("Albums", albumsList)
         + shelf("Singles", singles)
@@ -4612,8 +4958,8 @@ function startRadio(t, asMix){
     playQueue(ids, 0, t.title + (asMix ? " mix" : " radio")); expandPlayer();
   }).catch(function(){
     toast(t.source === "ytm"
-      ? (asMix ? "Mix needs a JioSaavn match for this video"
-               : "Radio needs a JioSaavn match for this video")
+      ? (asMix ? "Mix isn't available for this video"
+               : "Radio isn't available for this video")
       : (asMix ? "Couldn't create mix" : "Couldn't start radio"));
   });
 }
@@ -4633,6 +4979,7 @@ function goToArtist(t){
   if (!t || (!t.id && !t.artist && !t.artist1)){ toast("Artist unavailable for this song"); return; }
   leavePlayerForNav();
   if (t.artistId){ openArtist(t.artistId); return; }
+  var navAtStart = navClone(navCur);
   var name = (t.artist1 || (t.artist || "").split(",")[0] || "").trim();
   if (!name){ toast("Artist unavailable for this song"); return; }
   toast("Loading artist…");
@@ -4641,6 +4988,7 @@ function goToArtist(t){
       return r.id && normEntityName(r.name || r.title) === normEntityName(name);
     })[0];
     if (!hit){ toast("Couldn't find artist " + name); return; }
+    if (!navEq(navAtStart, navCur)) return; /* user moved on */
     t.artistId = String(hit.id);
     openArtist(hit.id);
   }).catch(function(){ toast("Couldn't load artist " + name); });
@@ -4649,6 +4997,7 @@ function goToAlbum(t){
   if (!t || (!t.id && !t.album)){ toast("Album unavailable for this song"); return; }
   leavePlayerForNav();
   if (t.albumId){ openRealAlbum(t.albumId); return; }
+  var navAtStart = navClone(navCur);
   var album = (t.album || "").trim();
   var artist = (t.artist1 || (t.artist || "").split(",")[0] || "").trim();
   if (!album){ toast("Album unavailable for this song"); return; }
@@ -4661,6 +5010,7 @@ function goToAlbum(t){
       return artist && normEntityName(r.subtitle).indexOf(normEntityName(artist)) !== -1;
     })[0] || exact[0];
     if (!hit){ toast("Couldn't find album " + album); return; }
+    if (!navEq(navAtStart, navCur)) return; /* user moved on */
     t.albumId = String(hit.id);
     openRealAlbum(hit.id);
   }).catch(function(){ toast("Couldn't load album " + album); });
@@ -4782,10 +5132,10 @@ function renderHelp(){
     '<div class="account-head">'
     + '<button class="icon-btn" id="helpBack" aria-label="Close help">'+ICONS.close+'</button>'
     + '<h2>Help and feedback</h2></div><div class="section">'
-    + item("Reold account", "Library, liked songs, playlists and history sync to your account automatically. Turn off Cloud sync in Settings and nothing is saved to the cloud. Downloads always stay on this device.")
+    + item("Reold account", "Your library, liked songs, playlists and history follow your account. Turn off Sync in Settings to keep everything only on this device. Downloads always stay on this device.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
-    + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
-    + item("Notifications", "The bell keeps your download, sleep-timer, update and connection alerts in one place.")
+    + item("Lyrics", "Synced lyrics highlight each line as it is sung. Tap a line to jump to that part of the song.")
+    + item("Notifications", "The bell shows download, sleep timer, update and connection alerts.")
     + (showKeyboardShortcuts()
         ? item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
         : '')
@@ -4815,7 +5165,7 @@ function renderSettings(){
     : notifPerm === "default"
       ? "Downloads, sleep timer and app updates \u00b7 asks your device first"
     : (typeof isStandalone === "function" && isStandalone())
-      ? "Not supported on this device \u2014 the inbox still records events"
+      ? "Not supported on this device"
       : "Install Svara to your home screen first, then turn this on";
   $("#settingsBody").innerHTML =
     '<div class="account-head">'
@@ -4829,7 +5179,7 @@ function renderSettings(){
     + '<div class="grow"><div>Skip disliked songs</div><div class="sub">Disliked songs never play in queues, mixes or autoplay \u00b7 tapping one still plays it</div></div>'
     + '<span class="switch'+(state.settings.skipDisliked !== false?" on":"")+'" aria-hidden="true"></span></button>'
     + '<button class="settings-row" data-setting-ytm aria-pressed="'+(state.settings.ytmSearch !== false)+'">'
-    + '<div class="grow"><div>YouTube search</div><div class="sub">Videos and songs from YouTube Music in search \u00b7 they pause in the miniplayer/background and can\'t be downloaded</div></div>'
+    + '<div class="grow"><div>YouTube search</div><div class="sub">Include videos and songs from YouTube \u00b7 videos pause outside the player and can\'t be downloaded</div></div>'
     + '<span class="switch'+(state.settings.ytmSearch !== false?" on":"")+'" aria-hidden="true"></span></button>'
     + '<button class="settings-row" data-open-sleep><div class="grow"><div>Sleep timer</div>'
     + '<div class="sub" id="sleepSettingSub">'+sleepStatusText()+'</div></div>'+ICONS.chevron+'</button>'
@@ -4839,11 +5189,11 @@ function renderSettings(){
     + '<span class="switch'+(state.settings.lyricsFollow?" on":"")+'" aria-hidden="true"></span></button>'
     + '<div class="settings-group">Quality</div>'
     + '<div class="settings-row"><div class="grow"><div>Audio quality</div>'
-    + '<div class="sub">Stream bitrate for new songs</div></div>'
+    + '<div class="sub">Quality for new songs</div></div>'
     + '<div class="seg">' + seg("data-setting-quality",q,"320","320k") + seg("data-setting-quality",q,"160","160k") + seg("data-setting-quality",q,"96","96k") + '</div></div>'
     + '<div class="settings-group">Downloads &amp; storage</div>'
     + '<div class="settings-row"><div class="grow"><div>Download quality</div>'
-    + '<div class="sub">Bitrate for offline downloads</div></div>'
+    + '<div class="sub">Quality for downloads</div></div>'
     + '<div class="seg">' + seg("data-setting-dl-quality",dq,"320","320k") + seg("data-setting-dl-quality",dq,"160","160k") + seg("data-setting-dl-quality",dq,"96","96k") + '</div></div>'
     + '<div class="settings-row"><div class="grow"><div>Storage</div>'
     + '<div class="sub" id="storageSettingSub">Downloads on this device</div></div></div>'
@@ -4851,30 +5201,30 @@ function renderSettings(){
     + '<div class="sub">'+Object.keys(state.downloads).length+' songs on this device</div></div></button>'
     + '<div class="settings-group">Notifications</div>'
     + '<button class="settings-row" data-notif-master aria-pressed="'+masterOn+'">'
-    + '<div class="grow"><div>Notifications</div>'
+    + '<div class="grow"><div>Allow notifications</div>'
     + '<div class="sub">'+esc(masterSub)+'</div></div>'
     + '<span class="switch'+(masterOn?" on":"")+'" aria-hidden="true"></span></button>'
     + chanRow("download", "Download complete", "When an offline download finishes")
     + chanRow("sleep", "Sleep timer", "When the timer is set and when playback stops")
     + chanRow("update", "App updates", "When a new version is ready")
     + chanRow("connection", "Connection", "Offline and back-online changes")
-    + '<button class="settings-row" data-open-notifications><div class="grow"><div>Notification inbox</div>'
+    + '<button class="settings-row" data-open-notifications><div class="grow"><div>Notification history</div>'
     + '<div class="sub">'+(unreadNotifications() ? unreadNotifications()+' unread' : 'No unread notifications')+'</div></div>'+ICONS.chevron+'</button>'
     + '<div class="settings-group">Library</div>'
     + '<button class="settings-row" data-clear-history><div class="grow"><div>Clear history</div>'
     + '<div class="sub">'+state.history.length+' songs</div></div></button>'
-    + '<div class="settings-group">Data</div>'
+    + '<div class="settings-group">Your data</div>'
     + '<button class="settings-row" data-setting-cloud-sync aria-pressed="'+(state.settings.cloudSync !== false)+'">'
-    + '<div class="grow"><div>Cloud sync</div>'
+    + '<div class="grow"><div>Sync to account</div>'
     + '<div class="sub">'+(state.settings.cloudSync !== false
         ? (typeof syncError !== "undefined" && syncError ? esc(syncError)
-          : 'Library, liked songs, playlists and history sync to your account automatically')
-        : 'Off \u2014 nothing from this device is saved to the cloud')+'</div></div>'
+          : 'Keep your library, liked songs, playlists and history on your account')
+        : 'Off \u2014 everything stays on this device')+'</div></div>'
     + '<span class="switch'+(state.settings.cloudSync !== false?" on":"")+'" aria-hidden="true"></span></button>'
-    + '<button class="settings-row" data-export-config><div class="grow"><div>Export config</div>'
-    + '<div class="sub">'+esc(typeof configStatusText === "function" ? configStatusText() : "Library, likes, dislikes, playlists and settings as JSON")+'</div></div></button>'
-    + '<button class="settings-row" data-import-config><div class="grow"><div>Import config</div>'
-    + '<div class="sub">Replace this device\'s library and settings from a config file</div></div></button>'
+    + '<button class="settings-row" data-export-config><div class="grow"><div>Export library</div>'
+    + '<div class="sub">'+esc(typeof configStatusText === "function" ? configStatusText() : "Save your library, playlists and settings to a file")+'</div></div></button>'
+    + '<button class="settings-row" data-import-config><div class="grow"><div>Import library</div>'
+    + '<div class="sub">Replace your library and settings from a file</div></div></button>'
     + '<div class="settings-group">About</div>'
     + '<button class="settings-row" data-install-app><div class="grow"><div>Install app</div>'
     + '<div class="sub" id="installSub">Add Svara to your home screen</div></div><span>›</span></button>'
@@ -4885,9 +5235,7 @@ function renderSettings(){
     + '<div class="settings-row"><div class="grow"><div>Svara</div>'
     + '<div class="sub">Music player by Reold</div></div></div>'
     + '<div class="settings-row"><div class="grow"><div>Music &amp; lyrics</div>'
-    + '<div class="sub">JioSaavn catalogue · LyricsDB, Unison, LRCLIB &amp; JioSaavn lyrics · YouTube official videos</div></div></div>'
-    + '<div class="settings-row"><div class="grow"><div>Open source</div>'
-    + '<div class="sub">Built on open web platform APIs; catalogue and lyrics belong to their providers</div></div></div>'
+    + '<div class="sub">Songs, videos and synced lyrics</div></div></div>'
     + '</div>';
   $("#settingsBack").addEventListener("click", goBack);
   if (typeof paintInstallSub === "function") paintInstallSub();
@@ -4896,12 +5244,6 @@ function renderSettings(){
   var storageLine = Object.keys(state.downloads).length + " downloads · "
     + fmtBytes(dlBytes) + " on this device";
   var sub = $("#storageSettingSub"); if (sub) sub.textContent = storageLine;
-  if (navigator.storage && navigator.storage.estimate)
-    navigator.storage.estimate().then(function(e){
-      var el = $("#storageSettingSub"); if (!el) return;
-      el.textContent = storageLine + " · app storage " + fmtBytes(e.usage || 0)
-        + (e.quota ? " of " + fmtBytes(e.quota) : "");
-    }).catch(function(){});
 }
 </script>
 
@@ -5043,7 +5385,7 @@ audio.addEventListener("error", function(){
     t.streamIdx++; /* 320 -> 160 -> 96 … */
     audio.src = t.streamUrls[t.streamIdx];
     if (state.playing) audio.play().catch(function(){});
-  } else { state.playing = false; syncPlayIcons(); toast("Couldn't stream " + t.title); }
+  } else { state.playing = false; syncPlayIcons(); toast("Couldn't play " + t.title); }
 });
 function loadStream(t, autoplay){
   if (t.blobUrl){ audio.src = t.blobUrl; audio.currentTime = 0;
@@ -5060,7 +5402,7 @@ function loadStream(t, autoplay){
     return;
   }
   if (!t.streamUrls) t.streamUrls = decryptURLs(t.enc);
-  if (!t.streamUrls.length){ toast("Couldn't decrypt stream URL"); state.playing = false; syncPlayIcons(); return; }
+  if (!t.streamUrls.length){ toast("Couldn't play this song"); state.playing = false; syncPlayIcons(); return; }
   t.streamIdx = state.settings.quality === "160" ? 1 : state.settings.quality === "96" ? 2 : 0;
   audio.src = t.streamUrls[0];
   audio.currentTime = 0;
@@ -7883,7 +8225,7 @@ function regenerateQueue(chip){
     if (seedRaw.source === "ytm"){
       resolveYtmSaavnMatch(seedRaw).then(function(m){
         if (m) regenerateQueue(chip);
-        else toast("Queue filters need a JioSaavn match for this video");
+        else toast("Queue filters aren't available for this video");
       });
     }
     return;
@@ -7920,7 +8262,7 @@ function regenerateQueue(chip){
       state.autoplaySeed = seed.title;
       autoplayFailedKey = "";
       if (chip === "romance" && romanceError)
-        toast("Couldn't check Romance — queue regenerated without it");
+        toast("Queue updated");
       renderQueuePanel(); syncNextButtons();
     })
     .catch(function(){
@@ -9207,6 +9549,12 @@ function animateS(target, velPxPerSec, springy){
   cancelAnimationFrame(snapAnim);
   target = Math.max(0, Math.min(maxS(), target));
   springTarget = target;
+  /* Back-history: mini / full player / queue-lyrics pane are layers.
+     Every settle (drag release, chevron, Escape, pills, handle)
+     funnels through here, so the history stack cannot drift. */
+  if (typeof navPlayerBucket === "function")
+    navPlayerBucket(target <= 0.02 ? "none" : target <= 1.02 ? "player" : "pane",
+      target >= 1.99 ? "max" : "half");
   if (reducedMotion){ springActive = false; springVel = 0; setSPx(sToPx(target)); return; }
   var x = sToPx(s) + (sheetRubber ? -sheetRubber : 0);
   var v = velPxPerSec || 0;
@@ -10219,6 +10567,7 @@ function openOptions(id, mode){
   $("#optionsSheet").setAttribute("aria-hidden","false");
   if (!wasOpen || !isFinite(optY)) setOptY(optClosedY());
   animateOpt(0);
+  navLayerOpened("options");
 }
 function closeOptions(velPxPerSec){
   /* Never trust the argument: the scrim used to pass its click event as
@@ -10226,6 +10575,7 @@ function closeOptions(velPxPerSec){
      every later close path early-returned. */
   if (optClosing) return;
   if (!optOpen && !$("#optionsSheet").classList.contains("open")) return;
+  navLayerClosed("options");
   optOpen = false; optClosing = true;
   animateOpt(optClosedY(), function(){
     if (optOpen) return;
@@ -10271,7 +10621,7 @@ function shareSourceTrack(t){
       "https://www.youtube.com/watch?v=" + t.videoId);
     return;
   }
-  if (!t.perma){ toast("No JioSaavn link for this song"); return; }
+  if (!t.perma){ toast("No link to share for this song"); return; }
   shareText(t.title + " · " + t.artist, t.perma);
 }
 function openDeepLink(){
@@ -10498,7 +10848,7 @@ document.addEventListener("click", function(e){
   if (e.target.closest("[data-setting-cloud-sync]")){
     state.settings.cloudSync = state.settings.cloudSync === false;
     persist(); renderSettings();
-    toast(state.settings.cloudSync ? "Cloud sync on" : "Cloud sync off \u2014 nothing will be saved to the cloud");
+    toast(state.settings.cloudSync ? "Sync on" : "Sync off \u2014 everything stays on this device");
     if (state.settings.cloudSync && typeof cloudSyncNow === "function") cloudSyncNow();
     return; }
   if (e.target.closest("[data-export-config]")){ exportConfig(); return; }
@@ -10823,11 +11173,12 @@ $("#artWrap").addEventListener("keydown", function(e){
 });
 document.addEventListener("keydown", function(e){
   if (e.key === "Escape"){
-    if (createState){ closeCreateSheet(); if (e.target.blur) e.target.blur(); }
-    else if (optOpen || $("#optionsSheet").classList.contains("open")) closeOptions();
-    else if (modalVisible) goBack();
-    else if (s > 0.02) stepBackPlayer();
-    else goBack();
+    /* Same as Back: closes the topmost layer/modal page first, then
+       navigates. The new-playlist and notification dialogs handle
+       Escape themselves (visibility menu / decline) before this. */
+    if (newPlState || notifDialogOpen) return;
+    goBack();
+    if (e.target.blur) e.target.blur();
     return;
   }
   if (e.key === "Tab" && modalVisible && !createState && !optOpen){
@@ -11025,6 +11376,7 @@ function openSleepSheet(){
   $("#optionsSheet").setAttribute("aria-hidden","false");
   if (!wasOpen || !isFinite(optY)) setOptY(optClosedY());
   animateOpt(0);
+  navLayerOpened("options");
 }
 $("#optionsBody").addEventListener("click", function(e){
   var b = e.target.closest("[data-sleep]");
@@ -11440,9 +11792,9 @@ function cloudSyncPush(retried){
         if (syncGen === gen) syncDirty = false;
         syncSaveMeta();
       });
-      syncError = "Sync failed (" + res.status + ") \u2014 will retry";
+      syncError = "Couldn\u2019t sync just now \u2014 we\u2019ll try again";
     })
-    .catch(function(){ syncError = "Sync failed \u2014 will retry when online"; })
+    .catch(function(){ syncError = "Couldn\u2019t sync just now \u2014 we\u2019ll try again"; })
     .then(function(){
       syncBusy = false;
       if (syncDirty && cloudSyncOn()){
@@ -11460,7 +11812,7 @@ function cloudSyncNow(){
       if (syncDirty || syncHasData()) return cloudSyncPush(false);
       return;
     }
-    if (!res.ok){ syncError = "Sync failed (" + res.status + ") \u2014 will retry"; return; }
+    if (!res.ok){ syncError = "Couldn\u2019t sync just now \u2014 we\u2019ll try again"; return; }
     return res.json().then(function(remote){
       syncError = "";
       if ((remote.updatedAt || 0) === syncBase){
@@ -11476,7 +11828,7 @@ function cloudSyncNow(){
       syncBase = remote.updatedAt || 0; syncSaveMeta();
       return cloudSyncPush(false);
     });
-  }).catch(function(){ syncError = "Sync failed \u2014 will retry when online"; });
+  }).catch(function(){ syncError = "Couldn\u2019t sync just now \u2014 we\u2019ll try again"; });
 }
 function scheduleCloudSync(){
   if (syncApplying || !cloudSyncOn()) return;
@@ -11608,7 +11960,7 @@ function scheduleCloudSync(){
   scroller.addEventListener("touchcancel", end, {passive: true});
 })();
 function configStatusText(){
-  return "Library, likes, playlists and settings as a JSON file";
+  return "Save your library, playlists and settings to a file";
 }
 function exportConfig(){
   var env = buildEnvelope(false);
@@ -11617,23 +11969,23 @@ function exportConfig(){
     {type:"application/json"});
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "svara-config-v" + CONFIG_VERSION + "-" +
+  a.download = "svara-library-" +
     new Date().toISOString().slice(0,10) + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-  toast("Config exported");
+  toast("Library exported");
 }
 function importConfigFile(file){
   if (!file) return;
   if (file.size > 10 * 1024 * 1024){
-    toast("That config file is too large"); return; }
+    toast("That file is too large"); return; }
   file.text().then(function(text){
     var cfg = null;
     try { cfg = migrateConfig(JSON.parse(text)); } catch(e){}
     if (cfg && cfg.future){
-      toast("That config was made by a newer version of Svara"); return; }
+      toast("That file was made by a newer version of Svara"); return; }
     if (!cfg || !configHasKnownKeys(cfg.data)){
-      toast("That file isn't a Svara config"); return; }
+      toast("That file isn't a Svara library file"); return; }
     var d = cfg.data;
     var count = function(k){ return Array.isArray(d[k]) ? d[k].length : 0; };
     var summary = count("userPlaylists") + " playlists \u00b7 " +
@@ -11641,8 +11993,8 @@ function importConfigFile(file){
       count("history") + " history. This replaces the library and " +
       "settings on this device. Downloaded audio stays on the device " +
       "it was downloaded on.";
-    openSheetMenu(menuHead("Import config?", summary),
-      menuRow("replace", ICONS.download, "Replace with imported config", true) +
+    openSheetMenu(menuHead("Import library?", summary),
+      menuRow("replace", ICONS.download, "Replace my library", true) +
       menuRow("cancel", ICONS.close, "Cancel"),
       function(pick){
         closeOptions();
@@ -11652,7 +12004,7 @@ function importConfigFile(file){
         configRev = Math.max(configRev, cfg.rev);
         persist();
         refreshAfterConfigApply();
-        toast("Config imported");
+        toast("Library imported");
       });
   }).catch(function(){ toast("Couldn't read that file"); });
 }
@@ -11679,7 +12031,7 @@ function fmtBytes(n){
 /* ---------------- OPFS downloads ---------------- */
 function opfsDir(){
   if (!navigator.storage || !navigator.storage.getDirectory)
-    return Promise.reject(new Error("OPFS not supported in this browser"));
+    return Promise.reject(new Error("Downloads aren't available in this browser"));
   return navigator.storage.getDirectory().then(function(root){
     return root.getDirectoryHandle("downloads", {create:true}); });
 }
@@ -11693,18 +12045,18 @@ function opfsFileUrl(t){
 function downloadTrack(t, done){
   done = done || function(){};
   if (t.source === "ytm"){ toast("Downloads aren't available for YouTube videos"); done(); return; }
-  if (!t.real){ toast("Downloads are for JioSaavn songs — search one first"); done(); return; }
+  if (!t.real){ toast("This song can't be downloaded"); done(); return; }
   if (!navigator.storage || !navigator.storage.getDirectory){
-    toast("OPFS isn't available in this browser/context"); return; }
+    toast("Downloads aren't available in this browser"); return; }
   if (!t.streamUrls) t.streamUrls = decryptURLs(t.enc);
-  if (!t.streamUrls.length){ toast("Couldn't decrypt stream URL"); return; }
+  if (!t.streamUrls.length){ toast("Couldn't download this song"); return; }
   toast("Downloading " + t.title + "…");
   var dqIdx = state.settings.downloadQuality === "160" ? 1
     : state.settings.downloadQuality === "96" ? 2 : 0;
   var ordered = t.streamUrls.slice(dqIdx).concat(t.streamUrls.slice(0, dqIdx));
   var urls = ordered.concat([PROXY_URL + encodeURIComponent(ordered[0])]);
   var attempt = function(i){
-    if (i >= urls.length){ toast("Download failed — network or CORS"); done(); return; }
+    if (i >= urls.length){ toast("Download failed — check your connection and try again"); done(); return; }
     fetch(urls[i]).then(function(res){
       if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
       return opfsDir().then(function(dir){
@@ -11733,7 +12085,7 @@ function downloadTrack(t, done){
       t.blobChecked = false;
       toast("Downloaded · " + fmtBytes(size) + " · plays offline");
       addNotification("download", "Download complete", t.title + " · " + fmtBytes(size) + " · plays offline");
-      renderLibrary(); syncLikeUI(); if (state.view === "playlist" && state.openPlaylist && state.openPlaylist.id === "downloads") openPlaylist("downloads");
+      renderLibrary(); syncLikeUI(); if (state.view === "playlist" && state.openPlaylist && state.openPlaylist.id === "downloads") openPlaylist("downloads", true);
       done();
     }).catch(function(err){
       console.warn("download attempt", i, err); attempt(i+1);
@@ -11750,19 +12102,14 @@ function deleteDownload(t, silent){
       t.blobChecked = false;
       if (!silent) toast("Deleted download: " + t.title);
       renderLibrary(); syncLikeUI();
-      if (state.view === "playlist" && state.openPlaylist && state.openPlaylist.id === "downloads") openPlaylist("downloads");
+      if (state.view === "playlist" && state.openPlaylist && state.openPlaylist.id === "downloads") openPlaylist("downloads", true);
     });
 }
 function updateStorageLine(){
   var el = $("#dlStorage"); if (!el) return;
   var total = Object.keys(state.downloads).reduce(function(a,id){ return a + (state.downloads[id].size||0); },0);
-  var line = Object.keys(state.downloads).length + " songs · " + fmtBytes(total) + " in OPFS";
+  var line = Object.keys(state.downloads).length + " songs · " + fmtBytes(total) + " on this device";
   el.textContent = line;
-  if (navigator.storage && navigator.storage.estimate)
-    navigator.storage.estimate().then(function(e){
-      el.textContent = line + " · origin usage " + fmtBytes(e.usage||0)
-        + (e.quota ? " of " + fmtBytes(e.quota) : "");
-    }).catch(function(){});
 }
 
 /* ---------------- launch entities (home shelves) ---------------- */
@@ -11798,12 +12145,14 @@ function entityRowHTML(e, kind){
 }
 function openRealAlbum(id){
   var seq = ++entitySeq;
+  var navAtStart = navClone(navCur);
   toast("Loading album…");
   jsCall("?_format=json&_marker=0&api_version=4&ctx=web6dot0&__call=content.getAlbumDetails&albumid=" + encodeURIComponent(id))
     .then(function(data){
       if (seq !== entitySeq) return;
+      if (!navEq(navAtStart, navCur)) return; /* user moved on */
       var allIds = (data.list||[]).map(registerReal).filter(Boolean).map(function(t){ return t.id; });
-      if (!allIds.length){ toast("That album came back empty"); return; }
+      if (!allIds.length){ toast("That album is empty"); return; }
       var entry = savedEntity(String(data.id));
       var removed = entry && entry.removedIds ? entry.removedIds : [];
       var ids = allIds.filter(function(x){ return removed.indexOf(x) === -1; });
@@ -11849,8 +12198,8 @@ function notificationPermission(){
 function requestNotificationPermission(){
   if (!("Notification" in window)){
     toast(isStandalone()
-      ? "System notifications aren't supported on this device — inbox still records events"
-      : "Install Svara to your home screen first — inbox still records events");
+      ? "Notifications aren't supported on this device"
+      : "Install Svara to your home screen to turn on notifications");
     if (modalVisible && modalTop() === "settings") renderSettings();
     return;
   }
@@ -11977,10 +12326,12 @@ function openNotifDialog(){
   var dlg = $("#notifDialog");
   dlg.classList.add("open");
   dlg.setAttribute("aria-hidden", "false");
+  navLayerOpened("notif");
   dlg.focus({preventScroll:true});
 }
 function closeNotifDialog(){
   if (!notifDialogOpen) return;
+  navLayerClosed("notif");
   notifDialogOpen = false;
   $("#notifScrim").classList.remove("open");
   var dlg = $("#notifDialog");
@@ -11996,6 +12347,7 @@ function closeNotifDialog(){
 function declineNotifPrompt(){
   state.settings.notifPromptSeen = true;
   persist();
+  navMarkDead("notif");
   closeNotifDialog();
   toast("Okay — enable notifications anytime in Settings");
 }
@@ -12017,6 +12369,7 @@ function maybeShowNotifPrompt(attempt){
 $("#notifAllow").addEventListener("click", function(){
   state.settings.notifPromptSeen = true;
   persist();
+  navMarkDead("notif");
   closeNotifDialog();
   requestNotificationPermission(); /* native dialog, same tap */
 });
@@ -12043,7 +12396,7 @@ document.addEventListener("keydown", function(e){
 }, true);
 function paintInstallSub(){
   var sub = $("#installSub"); if (!sub) return;
-  sub.textContent = isStandalone() ? "Installed · running standalone"
+  sub.textContent = isStandalone() ? "Installed on this device"
     : deferredInstallPrompt ? "Tap to install Svara"
     : /iPad|iPhone|iPod/.test(navigator.userAgent)
       ? "Tap Share, then “Add to Home Screen”"
@@ -12136,8 +12489,8 @@ function registerServiceWorker(){
 if (document.readyState === "complete") registerServiceWorker();
 else window.addEventListener("load", registerServiceWorker);
 window.addEventListener("offline", function(){
-  toast("You're offline — downloads and cached songs still play");
-  addNotification("offline", "You're offline", "Downloads and cached songs still play.");
+  toast("You're offline — downloads still play");
+  addNotification("offline", "You're offline", "Downloads still play.");
 });
 window.addEventListener("online", function(){
   toast("Back online");
