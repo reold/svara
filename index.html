@@ -193,6 +193,7 @@ header{height:calc(48px + var(--sat));display:flex;align-items:center;gap:8px;
   background:radial-gradient(120% 120% at 25% 20%,hsl(28 90% 62%),transparent 55%),linear-gradient(135deg,hsl(262 70% 48%),hsl(190 75% 34%));
   display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff}
 .header-spacer{flex:1}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 
 /* ---------- chips / shelves / cards / rows ---------- */
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:12px 16px;margin:0 -16px;scrollbar-width:none;scroll-padding-inline:16px;scroll-snap-type:x proximity}
@@ -1432,7 +1433,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
 <div id="authGate" role="dialog" aria-modal="true" aria-label="Sign in to Svara">
   <img src="icons/svara.svg" alt="">
   <h1>Svara</h1>
-  <p>Sign in with your Reold account to listen. One account across Svara, Melana and reold.top.</p>
+  <p>Sign in with your Reold account to listen. One Reold account, across all Reold apps.</p>
   <div id="authGateSpin" aria-label="Checking sign-in"></div>
   <button id="authGateBtn" hidden>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
@@ -1455,16 +1456,34 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   btn.addEventListener("click", function(){
     location.href = "https://auth.reold.top/google?return=" + encodeURIComponent(location.href);
   });
-  function pass(){
+  // Real identity from /me (username + profile picture), cached so the
+  // offline PWA still shows it; cleared on a 401. Google avatar is a full
+  // URL, Discord's is a hash the client expands to the CDN URL.
+  window.__reoldAvatarUrl = function(u){
+    if(!u || !u.avatar) return "";
+    if(/^https?:\/\//.test(u.avatar)) return u.avatar;
+    if(u.provider === "discord" && u.id)
+      return "https://cdn.discordapp.com/avatars/" + u.id + "/" + u.avatar + ".png?size=96";
+    return "";
+  };
+  try{ window.__reoldUser = JSON.parse(localStorage.getItem("svara-auth-user") || "null"); }
+  catch(e){ window.__reoldUser = null; }
+  function pass(user){
     try{ localStorage.setItem("svara-auth-ok", String(Date.now())); }catch(e){}
+    if(user && user.username){
+      window.__reoldUser = user;
+      try{ localStorage.setItem("svara-auth-user", JSON.stringify(user)); }catch(e){}
+    }
     document.body.classList.add("auth-ok");
+    try{ window.dispatchEvent(new CustomEvent("reold-user")); }catch(e){}
   }
   function gate(){
-    try{ localStorage.removeItem("svara-auth-ok"); }catch(e){}
+    window.__reoldUser = null;
+    try{ localStorage.removeItem("svara-auth-ok"); localStorage.removeItem("svara-auth-user"); }catch(e){}
     spin.hidden = true; btn.hidden = false;
   }
   fetch("https://auth.reold.top/me", {credentials:"include"})
-    .then(function(r){ if(r.ok) pass(); else gate(); })
+    .then(function(r){ if(r.ok) return r.json().then(pass); gate(); })
     .catch(function(){
       var hint = 0;
       try{ hint = Number(localStorage.getItem("svara-auth-ok") || 0); }catch(e){}
@@ -3273,7 +3292,7 @@ function openPlaylist(id, keepScroll){
   var saved = isEntity && isSavedEntity(String(pl.id).replace(/^(real|album):/,""));
   var canSwipe = !!pl.user || isEntity; /* auto playlists are not editable */
   var metaLine = pl.user
-    ? '<div class="playlist-owner"><span class="avatar" aria-hidden="true">S</span><span><strong>Guest</strong> \u00b7 '
+    ? '<div class="playlist-owner">'+reoldAvatarHTML("")+'<span><strong>'+esc((reoldUser()||{}).username || "Guest")+'</strong> \u00b7 '
       + esc(pl.visibility || "Private") + ' \u00b7 ' + fmtLong(total) + '</span></div>'
     : (pl.desc ? '<p>'+esc(pl.desc)+'</p>' : '')
       + '<div class="meta">'+esc(pl.meta||"Playlist")+' \u00b7 '+fmtLong(total)+'</div>';
@@ -3380,7 +3399,7 @@ function openPlaylistEditMenu(pl, ids, total){
     + menuRow("tracklist", ICONS.trackList, "Track list")
     + menuRow("delete", ICONS.trash, "Delete playlist");
   openSheetMenu(menuHead(pl.title,
-    (pl.visibility || "Private") + " \u00b7 Guest \u00b7 " + fmtLong(total)), rows, function(pick){
+    (pl.visibility || "Private") + " \u00b7 " + ((reoldUser()||{}).username || "Guest") + " \u00b7 " + fmtLong(total)), rows, function(pick){
     closeOptions();
     if (pick === "details") openPlaylistDetails(pl);
     else if (pick === "tracklist") openTrackList(pl, ids);
@@ -4664,14 +4683,18 @@ function renderProfile(){
     + '<button class="icon-btn" id="profileBack" aria-label="Close account">'+ICONS.close+'</button>'
     + '<h2>Account</h2></div>'
     + '<div class="account-user">'
-    + '<div class="avatar" aria-hidden="true">S</div>'
-    + '<div><h3>Guest</h3><p>Local guest</p>'
-    + '<p class="local-note">Everything stays on this device</p></div></div>'
+    + reoldAvatarHTML("")
+    + (reoldUser()
+      ? '<div><h3>'+esc(reoldUser().username)+'</h3>'
+        + (reoldUser().email ? '<p>'+esc(reoldUser().email)+'</p>' : '')
+        + '<p class="local-note">One Reold account, across all Reold apps</p></div></div>'
+      : '<div><h3>Guest</h3><p>Local guest</p>'
+        + '<p class="local-note">Everything stays on this device</p></div></div>')
     + row('data-open-playlist="downloads"', ICONS.download, "Downloads")
     + row('data-open-playlist="history"', ICONS.history, "History")
     + row('data-open-settings', ICONS.gear, "Settings")
     + row('data-open-help', ICONS.help, "Help and feedback")
-    + '<p class="account-foot">Svara &middot; Guest mode</p>';
+    + '<p class="account-foot">Svara &middot; '+(reoldUser() ? 'Reold account' : 'Guest mode')+'</p>';
   var pb = $("#profileBack"); if (pb) pb.addEventListener("click", goBack);
 }
 function renderHelp(){
@@ -4683,7 +4706,7 @@ function renderHelp(){
     '<div class="account-head">'
     + '<button class="icon-btn" id="helpBack" aria-label="Close help">'+ICONS.close+'</button>'
     + '<h2>Help and feedback</h2></div><div class="section">'
-    + item("Guest mode", "No account and no sign-in. Library, history, downloads and settings live on this device only.")
+    + item("Reold account", "One Reold account, across all Reold apps. Library, history, downloads and settings still live on this device only.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
     + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
     + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
@@ -10655,6 +10678,26 @@ $("#tabPanel").addEventListener("wheel", function(){
    still suspend follow via the scroll listener above (native and
    drag-owned scrolls both fire it), wheel via its listener. */
 $("#brandBtn").addEventListener("click", function(){ showView("home"); });
+/* Reold identity (from the gate's /me check): username + profile picture
+   in the header avatar, account page and playlist owner rows. Falls back
+   to the username initial, then the old "S" placeholder signed-out. */
+function reoldUser(){ return window.__reoldUser || null; }
+function reoldAvatarHTML(cls){
+  var u = reoldUser(), url = window.__reoldAvatarUrl ? window.__reoldAvatarUrl(u) : "";
+  if(url) return '<span class="avatar '+cls+'" aria-hidden="true"><img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer"></span>';
+  var initial = u && u.username ? u.username.trim().charAt(0).toUpperCase() : "S";
+  return '<span class="avatar '+cls+'" aria-hidden="true">'+esc(initial)+'</span>';
+}
+function applyReoldIdentity(){
+  var u = reoldUser(), btn = $("#avatarBtn");
+  if(!btn) return;
+  var url = window.__reoldAvatarUrl ? window.__reoldAvatarUrl(u) : "";
+  if(url) btn.innerHTML = '<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer">';
+  else btn.textContent = u && u.username ? u.username.trim().charAt(0).toUpperCase() : "S";
+  btn.setAttribute("aria-label", u && u.username ? "Account: " + u.username : "Account");
+}
+window.addEventListener("reold-user", applyReoldIdentity);
+applyReoldIdentity();
 $("#avatarBtn").addEventListener("click", function(){ showView("profile"); });
 $("#bellBtn").addEventListener("click", function(){ showView("notifications"); });
 $("#newPlaylistBtn").addEventListener("click", function(){ openNewSheet(); });
