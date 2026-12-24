@@ -3,7 +3,7 @@
    clientsClaim:false, cleanupOutdatedCaches, NetworkFirst images).
    Shipped at the app root on GitHub Pages so its scope controls the page. */
 "use strict";
-var VERSION = "svara-v28.10";
+var VERSION = "svara-v28.11";
 var SHELL_CACHE = VERSION + "-shell";
 var IMAGE_CACHE = VERSION + "-images";
 var API_CACHE = VERSION + "-api";
@@ -111,8 +111,8 @@ self.addEventListener("fetch", function (event) {
 });
 
 /* Push: every push must show a visible notification (iOS revokes silent
-   subscriptions). No push server/VAPID key exists in this preview yet;
-   these handlers are the client half for when one does. */
+   subscriptions). Devices subscribe from the page (enablePushNotifications
+   in index.html) through the shared Reold notification service. */
 self.addEventListener("push", function (event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {
