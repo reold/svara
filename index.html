@@ -379,6 +379,18 @@ body.is-playing .eq i:nth-child(3){animation-delay:.5s}
 .lib-fab .ic{width:26px;height:26px}
 body.view-library .lib-fab{display:inline-flex}
 body.player-open .lib-fab,body.modal-open .lib-fab{display:none}
+/* Library pull-to-refresh: Material/YTM-style indicator only -- a plain
+   arc dropping over the content, no text, no toast. The refresh itself
+   is silent; nothing ever announces what it is doing. */
+.ptr-indicator{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;z-index:40;
+  width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#1d1d1d;
+  box-shadow:0 4px 16px rgba(0,0,0,.55);display:grid;place-items:center;
+  opacity:0;pointer-events:none;transform:translateY(-52px);will-change:transform,opacity}
+.ptr-indicator .ptr-arc{width:20px;height:20px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.22);border-top-color:#fff}
+.ptr-indicator.spinning .ptr-arc{animation:ptr-spin .7s linear infinite}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ptr-indicator.spinning .ptr-arc{animation-duration:1.6s}}
 #libraryBody.lib-grid .rows{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
 #libraryBody.lib-grid .row{padding:0;min-height:0;align-items:flex-start}
 #libraryBody.lib-grid .row-main-btn{flex-direction:column;align-items:stretch;gap:8px;overflow:visible}
@@ -11346,8 +11358,8 @@ function cloudSyncPush(retried){
     .then(function(){ syncBusy = false; });
 }
 function cloudSyncNow(){
-  if (!cloudSyncOn()) return;
-  syncFetch("GET").then(function(res){
+  if (!cloudSyncOn()) return Promise.resolve();
+  return syncFetch("GET").then(function(res){
     if (res.status === 404){ syncBase = 0; return cloudSyncPush(false); }
     if (!res.ok) return;
     return res.json().then(function(remote){
@@ -11371,6 +11383,98 @@ function scheduleCloudSync(){
   clearTimeout(syncTimer);
   syncTimer = setTimeout(function(){ cloudSyncPush(false); }, 3000);
 }
+/* Library pull-to-refresh, YTM-style and silent: pulling down at the top
+   of Library refreshes the account data in the background. No label, no
+   toast, no announcement -- just the arc, then the library quietly
+   updates in place. Cloud-sync opt-out is strict: opted out, the pull
+   only re-renders local data and makes zero cloud requests.
+   REA note: YTM library composition is server-driven and pull-to-refresh
+   is not in the clean-room specs (unknowns register); this follows the
+   standard Material SwipeRefreshLayout behaviour YTM ships on Android,
+   marked invented, not REA-extracted. */
+(function libraryPullToRefresh(){
+  var scroller = document.getElementById("mainScroll");
+  var app = document.getElementById("app");
+  if (!scroller || !app) return;
+  var ind = document.createElement("div");
+  ind.className = "ptr-indicator";
+  ind.setAttribute("aria-hidden", "true");
+  ind.innerHTML = '<div class="ptr-arc"></div>';
+  app.appendChild(ind);
+  var arc = ind.firstChild;
+  var TRIGGER = 64, MAX_PULL = 104;
+  var startX = 0, startY = 0, pull = 0, tracking = false, engaged = false,
+      refreshing = false;
+  function paint(){
+    var y = -52 + pull;
+    ind.style.transform = "translateY(" + y + "px)";
+    ind.style.opacity = String(Math.min(1, pull / TRIGGER));
+    if (!refreshing)
+      arc.style.transform = "rotate(" + Math.round(pull / TRIGGER * 270) + "deg)";
+  }
+  function settle(animate){
+    ind.style.transition = animate
+      ? "transform .28s cubic-bezier(.2,.8,.25,1),opacity .22s ease" : "";
+    pull = 0; paint();
+    setTimeout(function(){ ind.style.transition = ""; }, 300);
+  }
+  function refresh(){
+    refreshing = true;
+    ind.classList.add("spinning");
+    ind.style.transition = "transform .2s cubic-bezier(.2,.8,.25,1),opacity .15s ease";
+    pull = TRIGGER; paint();
+    var started = Date.now();
+    var done = function(){
+      var wait = Math.max(0, 450 - (Date.now() - started));
+      setTimeout(function(){
+        refreshing = false;
+        ind.classList.remove("spinning");
+        arc.style.transform = "";
+        settle(true);
+      }, wait);
+    };
+    if (cloudSyncOn()){
+      /* Silent: result lands via applySyncData -> refreshAfterConfigApply;
+         failure/offline just retracts, never a toast. */
+      cloudSyncNow().then(done, done);
+    } else {
+      renderLibrary(); /* local only, zero cloud requests */
+      done();
+    }
+  }
+  scroller.addEventListener("touchstart", function(e){
+    if (refreshing || e.touches.length !== 1) { tracking = false; return; }
+    if (state.view !== "library" || scroller.scrollTop > 0 ||
+        document.body.classList.contains("player-open") ||
+        document.body.classList.contains("modal-open")) { tracking = false; return; }
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    pull = 0; tracking = true; engaged = false;
+  }, {passive: true});
+  scroller.addEventListener("touchmove", function(e){
+    if (!tracking || refreshing || e.touches.length !== 1) return;
+    var dx = e.touches[0].clientX - startX;
+    var dy = e.touches[0].clientY - startY;
+    if (!engaged){
+      if (dy < 8) { if (dy < -8 || Math.abs(dx) > 24) tracking = false; return; }
+      if (Math.abs(dx) > dy) { tracking = false; return; } /* horizontal: chips/shelves */
+      if (scroller.scrollTop > 0) { tracking = false; return; }
+      engaged = true;
+    }
+    if (dy <= 0){ pull = 0; paint(); return; }
+    e.preventDefault(); /* own the overscroll: no native pull/reload */
+    pull = Math.min(MAX_PULL, dy * 0.5); /* resistance */
+    paint();
+  }, {passive: false});
+  function end(){
+    if (!tracking) return;
+    tracking = false;
+    if (!engaged) return;
+    engaged = false;
+    if (pull >= TRIGGER) refresh(); else settle(true);
+  }
+  scroller.addEventListener("touchend", end, {passive: true});
+  scroller.addEventListener("touchcancel", end, {passive: true});
+})();
 function configStatusText(){
   var where = configOpfsState === "unavailable"
     ? "local mirror only (OPFS unavailable on this device)"
