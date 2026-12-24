@@ -1031,7 +1031,7 @@ body.view-artist header{visibility:hidden}
 .artist-radio .ic{width:30px;height:30px}
 .artist-radio[disabled]{opacity:.35;pointer-events:none}
 .artist-tabs{display:flex;gap:34px;padding:10px 2px 0}
-.artist-tab{height:48px;font-size:16px;font-weight:600;color:#fff;position:relative;padding:0 2px}
+.artist-tab{display:flex;align-items:center;height:48px;font-size:16px;font-weight:600;color:#fff;position:relative;padding:0 2px}
 .artist-tab.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff}
 #view-artist .row .art{width:56px;border-radius:4px}
 #view-artist .row-title{font-size:16px}
@@ -2075,7 +2075,7 @@ function rowHTML(t, opts){
     + '<span class="row-main"><span class="row-title">'+esc(t.title)+'</span>'
     + '<span class="row-sub">'+(opts.badge ? '<span class="src-badge">'+opts.badge+'</span>'
         : t.source === "ytm" ? '<span class="src-badge">'+(t.videoType === "ATV" ? "Song" : "\u25b6 Video")+' \u00b7 YouTube'+(t.explicit ? " \u00b7 E" : "")+'</span>' : '')
-    + esc(opts.sub || (t.artist+" · "+t.plays))
+    + esc(opts.sub || (t.plays ? t.artist+" · "+t.plays : t.artist))
     + (opts.durInline ? '<span class="row-dur-inline"> · '+esc(opts.durInline)+'</span>' : '')
     + (opts.subTail ? esc(opts.subTail) : '')+'</span></span></button>'
     + '<span class="row-liked" aria-label="Liked">'+ICONS.heartSolid+'</span>'
@@ -2295,7 +2295,7 @@ function openCategory(title, fromPop){
         + '<div class="meta">Category · JioSaavn · ' + got.playlists.length + ' curated playlists</div>'
         + '<div class="playlist-actions">'
         + '<button class="pl-circle" id="categoryDownload" aria-label="Download songs" ' + (tracks.length ? "" : "disabled") + '>' + ICONS.download + '</button>'
-        + '<button class="pl-circle" id="categoryShare" aria-label="Share category">' + ICONS.comment + '</button>'
+        + '<button class="pl-circle" id="categoryShare" aria-label="Share category">' + ICONS.share + '</button>'
         + '<span class="spacer"></span>'
         + '<button class="pl-shuffle" id="categoryShuffle" aria-label="Shuffle play" ' + (tracks.length ? "" : "disabled") + '>' + ICONS.shuffle + '</button>'
         + '<button class="pl-play" id="categoryPlay" aria-label="Play" ' + (tracks.length ? "" : "disabled") + '>' + ICONS.playPause + '</button>'
@@ -2329,7 +2329,7 @@ function openCategory(title, fromPop){
           + tracks.slice(0,20).map(function(t){ return t.title+" — "+t.artist; }).join("\n")); });
       $("#categoryShuffle").addEventListener("click", function(){
         if (!tracks.length) return;
-        state.shuffle = true; syncTransportToggles();
+        state.shuffle = true; state.settings.shuffle = true; persist(); syncTransportToggles();
         playQueue(state.categoryTrackIds, Math.floor(Math.random() * tracks.length), title, {shuffle:true});
       });
       syncPlayingUI();
@@ -3381,7 +3381,7 @@ function openPlaylist(id, keepScroll){
         : '<button class="pl-circle" id="playlistDownload" aria-label="Download playlist" '+(ids.length?"":"disabled")+'>'+ICONS.download+'</button>')
     + (pl.user ? '<button class="pl-circle" id="playlistEdit" aria-label="Edit playlist">'+ICONS.edit+'</button>' : '')
     + (isEntity ? '<button class="pl-circle'+(saved?" saved":"")+'" id="playlistSave" aria-label="'+(saved?"Remove from library":"Save to library")+'" aria-pressed="'+saved+'">'+ICONS.bookmark+'</button>' : '')
-    + '<button class="pl-circle" id="playlistComment" aria-label="Share playlist">'+ICONS.comment+'</button>'
+    + '<button class="pl-circle" id="playlistComment" aria-label="Share playlist">'+ICONS.share+'</button>'
     + '<span class="spacer"></span>'
     + '<button class="pl-shuffle" id="playlistShuffle" aria-label="Shuffle play" '+(ids.length?"":"disabled")+'>'+ICONS.shuffle+'</button>'
     + '<button class="pl-play" id="playlistPlay" aria-label="Play" '+(ids.length?"":"disabled")+'>'+ICONS.playPause+'</button>'
@@ -3420,7 +3420,7 @@ function openPlaylist(id, keepScroll){
     else playQueue(ids, 0, pl.title, {playAll:pl.id !== "disliked"}); });
   $("#playlistShuffle").addEventListener("click", function(){
     if (!ids.length) return;
-    state.shuffle = true; syncTransportToggles();
+    state.shuffle = true; state.settings.shuffle = true; persist(); syncTransportToggles();
     playQueue(ids, Math.floor(Math.random()*ids.length), pl.title, {shuffle:pl.id !== "disliked"});
   });
   var sv = $("#playlistSave"); if (sv) sv.addEventListener("click", function(){ toggleSaveEntity(pl); });
@@ -3765,6 +3765,18 @@ function initEditGripDrag(){
   }
   rowsEl.addEventListener("pointerup", end);
   rowsEl.addEventListener("pointercancel", end);
+  rowsEl.addEventListener("keydown", function(ev){
+    var grip = ev.target.closest ? ev.target.closest("[data-edit-grip]") : null;
+    if (!grip || (ev.key !== "ArrowUp" && ev.key !== "ArrowDown")) return;
+    ev.preventDefault();
+    var staged = editState.staged, id = grip.dataset.editGrip;
+    var idx = staged.indexOf(id), to = idx + (ev.key === "ArrowDown" ? 1 : -1);
+    if (idx < 0 || to < 0 || to >= staged.length) return;
+    staged.splice(idx, 1); staged.splice(to, 0, id);
+    paintTrackList(true);
+    var next = $("#editTrackRows").querySelector('[data-edit-grip="' + id + '"]');
+    if (next) next.focus();
+  });
 }
 
 /* playlist track swipe-delete: horizontal pull on a .playlist-swipe row;
@@ -4784,8 +4796,8 @@ function openArtist(id){
         + '<button class="pl-play" id="artistPlay" aria-label="Play" '
         + (songs.length ? "" : "disabled") + '>' + ICONS.playPause + '</button>'
         + '</div>'
-        + '<div class="artist-tabs" role="tablist" aria-label="Artist">'
-        + '<button class="artist-tab active" role="tab" aria-selected="true">Music</button></div>'
+        + '<div class="artist-tabs" aria-hidden="true">'
+        + '<span class="artist-tab active">Music</span></div>'
         + (songs.length
             ? '<div class="section"><div class="section-head"><h2>Top songs</h2>'
               + '<span style="display:flex;align-items:center;gap:4px">'
@@ -4836,7 +4848,7 @@ function openArtist(id){
       var pa = $("#artistPlayAll"); if (pa) pa.addEventListener("click", playAll);
       $("#artistShuffle").addEventListener("click", function(){
         if (!songs.length) return;
-        state.shuffle = true; syncTransportToggles();
+        state.shuffle = true; state.settings.shuffle = true; persist(); syncTransportToggles();
         playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), name, {shuffle:true});
       });
       $("#artistRadio").addEventListener("click", function(){ if (songs.length) startRadio(songs[0]); });
@@ -4897,7 +4909,7 @@ function openArtistOptions(artist, d, songs, paintFollow){
       closeOptions();
       if (act === "follow"){ toggleFollowArtist(artist); paintFollow(); }
       else if (act === "shuffle"){
-        state.shuffle = true; syncTransportToggles();
+        state.shuffle = true; state.settings.shuffle = true; persist(); syncTransportToggles();
         playQueue(state.artistSongIds, Math.floor(Math.random()*state.artistSongIds.length), artist.name, {shuffle:true});
       }
       else if (act === "radio" && songs.length) startRadio(songs[0]);
@@ -5099,9 +5111,18 @@ function renderHelp(){
     + (showKeyboardShortcuts()
         ? item("Keyboard", "Space/K play \u00b7 \u2190/\u2192 seek \u00b7 Shift+\u2190/\u2192 track \u00b7 L like \u00b7 / search \u00b7 Esc back")
         : '')
-    + item("Feedback", "Send feedback with the song or screen where you saw the problem.")
+    + '<button class="settings-row" id="helpFeedback"><div class="grow"><div>Feedback</div>'
+    + '<div class="sub">Share what went wrong, with the song or screen where you saw it</div></div>'
+    + ICONS.chevron + '</button>'
     + '</div>';
   var hb = $("#helpBack"); if (hb) hb.addEventListener("click", goBack);
+  var fb = $("#helpFeedback");
+  if (fb) fb.addEventListener("click", function(){
+    var cur = currentTrack();
+    shareText("Svara feedback" + (cur && cur.id
+      ? " (while playing " + cur.title + " · " + cur.artist + ")" : "")
+      + ": ", "https://svara.reold.top/");
+  });
 }
 function renderSettings(){
   var q = state.settings.quality, dq = state.settings.downloadQuality || "320";
@@ -5396,6 +5417,51 @@ function loadStream(t, autoplay){
   audio.currentTime = 0;
   if (autoplay && !videoMode) playAudio(t);
 }
+/* Player artwork swap: decode the new cover off-DOM first and only
+   then replace the visible img. Assigning src/srcset directly blanks
+   the mini thumbnail while the 500px cover loads (the swipe preview's
+   150px cover hid this until it hid ~1s after a swipe-switch), and a
+   failed cover left an empty box with the letter suppressed. The old
+   cover stays up until the new one is ready; failure falls back to
+   the letter. Guarded by track id so a fast next swipe wins. */
+function paintPlayerArt(t){
+  var art = $("#playerArt"), artImg = $("#playerArtImg");
+  var letter = $("#playerArtLetter");
+  if (!t.img){
+    art.classList.remove("has-img");
+    artImg.hidden = true;
+    artImg.removeAttribute("src"); artImg.removeAttribute("srcset");
+    letter.style.display = "";
+    return;
+  }
+  var src = saavnImg(t.img, 500), fellBack = false;
+  var apply = function(){
+    if (state.currentId !== t.id) return;
+    art.classList.add("has-img");
+    artImg.src = src;
+    artImg.srcset = fellBack ? "" : saavnSrcset(t.img, [250,500]);
+    artImg.sizes = "(min-width:840px) 420px, 80vw";
+    artImg.hidden = false; letter.style.display = "none";
+  };
+  if (artImg.getAttribute("src") === src && !artImg.hidden){ apply(); return; }
+  var pre = new Image();
+  pre.onload = apply;
+  pre.onerror = function(){
+    if (state.currentId !== t.id) return;
+    /* 500px variant missing: try the cover as delivered before giving up */
+    if (src !== t.img){ src = t.img; fellBack = true; pre.onerror = giveUp; pre.src = src; }
+    else giveUp();
+    function giveUp(){
+      if (state.currentId !== t.id) return;
+      art.classList.remove("has-img");
+      artImg.hidden = true;
+      artImg.removeAttribute("src"); artImg.removeAttribute("srcset");
+      letter.style.display = "";
+    }
+  };
+  pre.src = src;
+  if (pre.complete && pre.naturalWidth) apply();
+}
 function setTrack(id, autoplay){
   if (!id || !REAL[id]){ document.body.classList.add("no-track"); return; }
   var wasHidden = document.body.classList.contains("no-track");
@@ -5413,17 +5479,7 @@ function setTrack(id, autoplay){
     + (t.album ? " · " + t.album : t.source === "ytm" ? " · YouTube" : "");
   var art = $("#playerArt");
   art.style.setProperty("--h1", t.h1); art.style.setProperty("--h2", t.h2);
-  art.classList.toggle("has-img", !!t.img);
-  var artImg = $("#playerArtImg");
-  if (t.img){
-    artImg.src = saavnImg(t.img, 500);
-    artImg.srcset = saavnSrcset(t.img, [250,500]);
-    artImg.sizes = "(min-width:840px) 420px, 80vw";
-    artImg.hidden = false; $("#playerArtLetter").style.display = "none";
-  } else {
-    artImg.hidden = true; artImg.removeAttribute("src"); artImg.removeAttribute("srcset");
-    $("#playerArtLetter").style.display = "";
-  }
+  paintPlayerArt(t);
   $("#playerArtLetter").textContent = t.title.charAt(0);
   /* First show (no history / queue emptied): the sheet was display:none,
      so init/resize measures read a 0-height sheet and left travel/artGeom
@@ -9496,6 +9552,12 @@ function measurePlayerInner(){
   var prevS = Math.min(s, maxS());
   setS(1); /* measure at full player, pane at peek (synchronous, before paint) */
   var sheetRect = sheet.getBoundingClientRect();
+  /* #artWrap and .player-info carry translateX(var(--swipe)) during a
+     carousel swipe; a measure landing mid-swipe (resize/RO/deferred
+     setTrack work) must not bake that offset into artGeom, or the
+     mini thumbnail lands a full travel off-strip once --swipe resets
+     (owner: thumbnail disappears after swipe-switch). */
+  var swipeOff = parseFloat(sheet.style.getPropertyValue("--swipe")) || 0;
   var artRect = elArt.getBoundingClientRect();
   var prevArtGeom = artGeom;
   var topbar = $(".player-topbar");
@@ -9520,7 +9582,7 @@ function measurePlayerInner(){
      artwork + seek/transport zone. On short webviews the artwork
      caps below full width (centred) so the pane keeps ~190px. */
   var sheetW = sheet.offsetWidth, sheetH = sheet.offsetHeight;
-  var artLeft0 = artRect.left - sheetRect.left, artTop0 = artRect.top - sheetRect.top;
+  var artLeft0 = artRect.left - sheetRect.left - swipeOff, artTop0 = artRect.top - sheetRect.top;
   var seekRect = $(".seek-wrap").getBoundingClientRect();
   var transportRect = $(".transport").getBoundingClientRect();
   var expandSize = Math.min(sheetW, sheetH - 102 - 190);
@@ -9543,7 +9605,7 @@ function measurePlayerInner(){
   root.setProperty("--tabs-travel", travel2 + "px");
   root.setProperty("--compact-y", compactTop + "px");
   var miniX = isDesktop() ? 24 : 16;
-  var artLeft = artRect.left - sheetRect.left, artTop = artRect.top - sheetRect.top;
+  var artLeft = artRect.left - sheetRect.left - swipeOff, artTop = artRect.top - sheetRect.top;
   artGeom = artRect.width ? {
     dxMini: miniX - artLeft, dyMini: 10 - artTop,
     dxCompact: 16 - artLeft, dyCompact: (compactTop + 12) - artTop,
@@ -9905,8 +9967,9 @@ function mapHalfGate(rawPx, d){
          swap the track data underneath it, then reset in the same frame.
          Commit happens only here, on settle (spec §9). */
       state.qIndex = idx;
+      hidePreviews(); setSwipe(0);
       setTrack(state.queue[idx], wasPlaying);
-      hidePreviews(); setSwipe(0); swipeCommitting = false;
+      swipeCommitting = false;
     });
   }
   function flush(){
@@ -11092,11 +11155,15 @@ $("#miniText").addEventListener("click", function(){
   if (q > 0.5) animateS(1); else expandPlayer();
 });
 $("#shuffleBtn").addEventListener("click", function(){
-  state.shuffle = !state.shuffle; syncTransportToggles();
+  state.shuffle = !state.shuffle;
+  state.settings.shuffle = state.shuffle; persist();
+  syncTransportToggles();
   toast(state.shuffle ? "Shuffle on" : "Shuffle off");
 });
 $("#repeatBtn").addEventListener("click", function(){
-  state.repeat = (state.repeat + 1) % 3; syncTransportToggles();
+  state.repeat = (state.repeat + 1) % 3;
+  state.settings.repeat = state.repeat; persist();
+  syncTransportToggles();
   toast(state.repeat===0 ? "Repeat off" : state.repeat===1 ? "Repeat all" : "Repeat one");
   if (state.repeat === 0) maybeAutoplayExtend(false);
 });
@@ -11176,15 +11243,18 @@ $("#bellBtn").addEventListener("click", function(){ showView("notifications"); }
 $("#newPlaylistBtn").addEventListener("click", function(){ openNewSheet(); });
 $("#libSortBtn").addEventListener("click", function(){
   state.libSort = state.libSort === "recent" ? "az" : state.libSort === "az" ? "za" : "recent";
+  state.settings.libSort = state.libSort; persist();
   renderLibrary(); syncPlayingUI();
 });
 $("#libGridBtn").addEventListener("click", function(){
-  state.libGrid = !state.libGrid; renderLibrary(); syncPlayingUI();
+  state.libGrid = !state.libGrid;
+  state.settings.libGrid = state.libGrid; persist();
+  renderLibrary(); syncPlayingUI();
 });
 $("#shuffleLibraryBtn").addEventListener("click", function(){
   var ids = libraryTracks().map(function(t){return t.id;});
   if (!ids.length){ toast("Your library is empty — play a song first"); return; }
-  state.shuffle = true; syncTransportToggles();
+  state.shuffle = true; state.settings.shuffle = true; persist(); syncTransportToggles();
   if (playQueue(ids, Math.floor(Math.random()*ids.length), "Library", {shuffle:true}))
     expandPlayer();
 });
@@ -11555,6 +11625,12 @@ function applyConfigData(d){
   state.searchSource = ["all","jiosaavn","youtube"].indexOf(settings.searchSource) !== -1
     ? settings.searchSource : "jiosaavn";
   state.ytmFilter = settings.ytmFilter === "songs" ? "songs" : "videos";
+  state.libSort = ["recent","az","za"].indexOf(settings.libSort) !== -1
+    ? settings.libSort : "recent";
+  state.libGrid = !!settings.libGrid;
+  state.shuffle = !!settings.shuffle;
+  state.repeat = [0,1,2].indexOf(settings.repeat) !== -1 ? settings.repeat : 0;
+  if (typeof syncTransportToggles === "function") syncTransportToggles();
   SAVED_ENTITIES = Array.isArray(d.savedEntities)
     ? d.savedEntities.filter(function(e){ return e && e.rawId && e.title; }) : [];
   FOLLOWED_ARTISTS = Array.isArray(d.followedArtists)
@@ -12446,11 +12522,23 @@ document.addEventListener("click", function(e){
     toast("Use your browser menu → Install app / Add to Home Screen");
   }
 });
+/* Update banner (kept from the pre-vanilla PWA prompt flow): a new
+   service worker waits, never skipWaiting on its own, so playback is
+   never interrupted; it applies only on Reload here or the next
+   natural reload. Later dismisses this worker only -- a newer update
+   found later in the same session shows the banner again. */
+var updateDismissedFor = null, updateShownFor = null;
 function showUpdateBar(){
+  var waiting = swRegistration && swRegistration.waiting;
+  if (waiting && waiting === updateDismissedFor) return;
   $("#updateBar").classList.add("show");
-  addNotification("update", "Update available", "Reload when you're ready — playback won't be interrupted.");
+  if (waiting && waiting !== updateShownFor){
+    updateShownFor = waiting;
+    addNotification("update", "Update available", "Reload when you're ready — playback won't be interrupted.");
+  }
 }
 $("#updateLater").addEventListener("click", function(){
+  updateDismissedFor = swRegistration && swRegistration.waiting;
   $("#updateBar").classList.remove("show");
   toast("Update will apply next time you reload");
 });
@@ -12489,6 +12577,8 @@ function watchRegistration(reg){
   document.addEventListener("visibilitychange", function(){
     if (document.visibilityState === "visible") check();
   });
+  window.addEventListener("focus", check);
+  setInterval(check, 60 * 60 * 1000); /* long listening sessions too */
 }
 function registerServiceWorker(){
   if (!("serviceWorker" in navigator)) return;

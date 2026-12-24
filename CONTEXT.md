@@ -278,3 +278,17 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   capped toast at half the viewport, wrapping long messages to 3
   lines. width:max-content + max-width min(100vw-32px,560px),
   Undo inline.
+- 2026-12-24 full fake/no-op audit (SW svara-v28.18): every button/
+  toggle/menu/setting traced to a real handler+effect (199 button
+  templates + data-* delegation). Fixed: artist single "Music" tab was
+  a dead button (now label), Help>Feedback had no channel (now real
+  share/clipboard), playlist/category share used a comment icon,
+  edit-tracklist grip had no keyboard reorder, library sort/grid and
+  shuffle/repeat were session-only (now persisted in settings), row
+  sub trailing "·" with no play count. Swipe-switch thumbnail
+  vanishing: artwork now decode-then-swap (old cover stays until new
+  ready, letter on failure), measurePlayer subtracts --swipe so a
+  mid-swipe measure cannot poison artGeom, commit resets swipe before
+  setTrack. Update banner was NOT dropped in the vanilla rebuild
+  (waiting SW + Reload/Later, playback never interrupted); hardened
+  with hourly/focus update checks and per-worker Later dismissal.
