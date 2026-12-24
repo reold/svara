@@ -315,3 +315,13 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   Settings > Audio source (Svara default / YouTube opt-in, confident
   match only, automatic fallback) plus one last-resort YouTube
   attempt when every Svara quality errors. Downloads unchanged.
+- 2026-12-24 comments placement YTM-exact (SW svara-v28.21): player
+  tabs are Up next / Comments / Lyrics only -- Related tab removed
+  (render branch, fetchRelated, retry handler all deleted). Comments
+  chip (chat icon + label + real count once known) sits in the action
+  carousel after Like/Dislike, before Lyrics, matching YTM. Tapping
+  chip or tab raises the pane full (animateS(2)) with the player
+  condensed to the compact row on top; drag down/handle returns to
+  full player -- same sheet as queue/lyrics, as in YTM's redesigned
+  comments panel. REA specs still have no comments surface; this
+  follows YTM's shipped behaviour, not extracted constants.
