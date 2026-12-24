@@ -1488,6 +1488,48 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   try{ window.__reoldUser = JSON.parse(localStorage.getItem("svara-auth-user") || "null"); }
   catch(e){ window.__reoldUser = null; }
   function pass(user){
+    /* Account switch: a different verified email than the one this
+       device's library/sync state belongs to must never see or upload
+       the previous account's library. Wipe local account data (keeping
+       the device-local cloud-sync opt-out) and reload clean; the new
+       account's library then pulls from its own cloud blob. No stored
+       email = first login, keep the pre-account local library. */
+    if(user && user.email){
+      var meta = null;
+      try{ meta = JSON.parse(localStorage.getItem("svara-sync-meta") || "null"); }catch(e){}
+      var prevEmail = meta && meta.email ? String(meta.email).toLowerCase() : "";
+      var email = String(user.email).toLowerCase();
+      if(prevEmail && prevEmail !== email){
+        var optOut = false;
+        try{
+          var cfg = JSON.parse(localStorage.getItem("svara-test:v1") || "null");
+          var d = cfg && (cfg.data || cfg);
+          optOut = !!(d && d.settings && d.settings.cloudSync === false);
+        }catch(e){}
+        try{
+          localStorage.removeItem("svara-test:v1");
+          if(optOut) localStorage.setItem("svara-test:v1", JSON.stringify(
+            {app:"svara-test", version:2, rev:1, updatedAt:Date.now(),
+             data:{settings:{cloudSync:false}}}));
+          localStorage.setItem("svara-sync-meta", JSON.stringify(
+            {base:0, dirty:false, email:email}));
+          localStorage.setItem("svara-auth-ok", String(Date.now()));
+          localStorage.setItem("svara-auth-user", JSON.stringify(user));
+        }catch(e){}
+        var done = function(){ location.reload(); };
+        if(navigator.storage && navigator.storage.getDirectory)
+          navigator.storage.getDirectory()
+            .then(function(root){ return root.removeEntry("svara-config.json"); })
+            .then(done, done);
+        else done();
+        return;
+      }
+      if(!prevEmail){
+        try{ localStorage.setItem("svara-sync-meta", JSON.stringify(
+          {base:(meta && +meta.base) || 0, dirty:!!(meta && meta.dirty),
+           email:email})); }catch(e){}
+      }
+    }
     try{ localStorage.setItem("svara-auth-ok", String(Date.now())); }catch(e){}
     if(user && user.username){
       window.__reoldUser = user;
@@ -4816,7 +4858,8 @@ function renderSettings(){
     + '<button class="settings-row" data-setting-cloud-sync aria-pressed="'+(state.settings.cloudSync !== false)+'">'
     + '<div class="grow"><div>Cloud sync</div>'
     + '<div class="sub">'+(state.settings.cloudSync !== false
-        ? 'Library, liked songs, playlists and history sync to your account automatically'
+        ? (typeof syncError !== "undefined" && syncError ? esc(syncError)
+          : 'Library, liked songs, playlists and history sync to your account automatically')
         : 'Off \u2014 nothing from this device is saved to the cloud')+'</div></div>'
     + '<span class="switch'+(state.settings.cloudSync !== false?" on":"")+'" aria-hidden="true"></span></button>'
     + '<button class="settings-row" data-export-config><div class="grow"><div>Export config</div>'
@@ -11272,13 +11315,24 @@ function reconcileOpfsConfig(){
    push. Server 409s a stale base; client re-merges and retries once. */
 var SYNC_URL = "https://sync.reold.top/svara";
 var syncBase = 0, syncDirty = false, syncTimer = 0, syncBusy = false, syncApplying = false;
+var syncEmail = "", syncGen = 0, syncError = "";
 try {
   var syncMeta = JSON.parse(localStorage.getItem("svara-sync-meta") || "{}");
   syncBase = +syncMeta.base || 0; syncDirty = !!syncMeta.dirty;
+  syncEmail = syncMeta.email ? String(syncMeta.email).toLowerCase() : "";
 } catch(e){}
 function syncSaveMeta(){
   try { localStorage.setItem("svara-sync-meta",
-    JSON.stringify({base: syncBase, dirty: syncDirty})); } catch(e){}
+    JSON.stringify({base: syncBase, dirty: syncDirty, email: syncEmail})); } catch(e){}
+}
+/* Defence in depth behind the gate wipe: never sync when the signed-in
+   email differs from the email this device's sync state belongs to. */
+function syncIdentityOk(){
+  var u = window.__reoldUser;
+  var email = u && u.email ? String(u.email).toLowerCase() : "";
+  if (!email) return true; /* identity not resolved yet; gate owns it */
+  if (!syncEmail){ syncEmail = email; syncSaveMeta(); return true; }
+  return syncEmail === email;
 }
 function cloudSyncOn(){ return state.settings.cloudSync !== false; }
 function syncSubset(){
@@ -11337,9 +11391,22 @@ function syncFetch(method, body){
     headers: body ? {"Content-Type": "application/json"} : undefined,
     body: body ? JSON.stringify(body) : undefined });
 }
+function syncHasData(){
+  var d = syncSubset();
+  return !!(d.history.length || d.liked.length || d.disliked.length ||
+    d.userPlaylists.length || d.savedEntities.length ||
+    d.followedArtists.length);
+}
 function cloudSyncPush(retried){
-  if (!cloudSyncOn() || syncBusy) return Promise.resolve();
+  if (!cloudSyncOn() || !syncIdentityOk()) return Promise.resolve();
+  if (syncBusy){ /* a change landed mid-push: retry after, never drop it */
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ cloudSyncPush(false); }, 3000);
+    return Promise.resolve();
+  }
   syncBusy = true;
+  var gen = syncGen; /* snapshot generation: only clear dirty if no
+                        persist happened while this PUT was in flight */
   return syncFetch("PUT", { baseUpdatedAt: syncBase, data: syncSubset() })
     .then(function(res){
       if (res.status === 409 && !retried)
@@ -11349,35 +11416,51 @@ function cloudSyncPush(retried){
           syncBusy = false; return cloudSyncPush(true);
         });
       if (res.ok) return res.json().then(function(r){
-        syncBase = r.updatedAt || syncBase; syncDirty = false; syncSaveMeta();
+        syncBase = r.updatedAt || syncBase; syncError = "";
+        if (syncGen === gen) syncDirty = false;
+        syncSaveMeta();
       });
+      syncError = "Sync failed (" + res.status + ") \u2014 will retry";
     })
-    .catch(function(){ /* offline: dirty flag retries on next persist/load */ })
-    .then(function(){ syncBusy = false; });
+    .catch(function(){ syncError = "Sync failed \u2014 will retry when online"; })
+    .then(function(){
+      syncBusy = false;
+      if (syncDirty && cloudSyncOn()){
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(function(){ cloudSyncPush(false); }, 3000);
+      }
+    });
 }
 function cloudSyncNow(){
-  if (!cloudSyncOn()) return Promise.resolve();
+  if (!cloudSyncOn() || !syncIdentityOk()) return Promise.resolve();
   return syncFetch("GET").then(function(res){
-    if (res.status === 404){ syncBase = 0; return cloudSyncPush(false); }
-    if (!res.ok) return;
+    if (res.status === 404){
+      syncBase = 0; syncSaveMeta();
+      /* first upload only when there is something to upload */
+      if (syncDirty || syncHasData()) return cloudSyncPush(false);
+      return;
+    }
+    if (!res.ok){ syncError = "Sync failed (" + res.status + ") \u2014 will retry"; return; }
     return res.json().then(function(remote){
+      syncError = "";
       if ((remote.updatedAt || 0) === syncBase){
         if (syncDirty) return cloudSyncPush(false);
-        return;
+        return; /* unchanged: no KV write */
       }
       if (!syncDirty){
         applySyncData(remote.data || {}); /* adopt: deletions propagate */
-      } else {
-        applySyncData(mergeSyncData(syncSubset(), remote.data || {}));
+        syncBase = remote.updatedAt || 0; syncSaveMeta();
+        return; /* adopt only -- pushing it back burns a KV write */
       }
+      applySyncData(mergeSyncData(syncSubset(), remote.data || {}));
       syncBase = remote.updatedAt || 0; syncSaveMeta();
       return cloudSyncPush(false);
     });
-  }).catch(function(){});
+  }).catch(function(){ syncError = "Sync failed \u2014 will retry when online"; });
 }
 function scheduleCloudSync(){
   if (syncApplying || !cloudSyncOn()) return;
-  syncDirty = true; syncSaveMeta();
+  syncDirty = true; syncGen++; syncSaveMeta();
   clearTimeout(syncTimer);
   syncTimer = setTimeout(function(){ cloudSyncPush(false); }, 3000);
 }
