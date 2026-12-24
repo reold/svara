@@ -267,3 +267,10 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   a task; pointerdown pre-warms tapped stream and next queue track via
   spare media element (CDN has no CORS for fetch prefetch; skipped on
   save-data/2g); preconnect aac/c.saavncdn.com.
+- 2026-12-24 lyrics type Option 3 Anek (SW svara-v28.16): Anek
+  Latin/Malayalam/Devanagari + Noto Sans Arabic self-hosted subset
+  WOFF2 weight 600 in fonts/ (OFL.txt), unicode-range lazy per
+  script; Korean/CJK system. Per-line lang detection (lyricLang)
+  drives script rules: letter-spacing 0 + taller leading for
+  Indic/Arabic, -.01em Latin, dir=rtl for ar/he. Apple distance
+  blur/opacity/scale keeper untouched.
