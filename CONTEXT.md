@@ -79,7 +79,7 @@ and share deep links fixed to `https://reold.github.io/svara/`
 - Persistence: config v2 envelope (`{app, version, rev, updatedAt, data}`)
   in OPFS `svara-config.json` + localStorage boot mirror, migration,
   export/import in Settings → Data. Downloads in OPFS with offline playback.
-  History/liked/disliked/playlists/recent searches persisted. Cloud sync live 2026-12-24: automatic (pull on load, debounced push on persist) via sync.reold.top keyed by verified account email, Settings opt-out strict/device-local (off = zero sync requests). Library pull-to-refresh silently triggers the same sync (arc indicator only, no text/toast; opted out = local re-render only). PTR is Material/YTM-style invented behaviour, not REA-extracted (YTM library is server-driven, PTR absent from clean-room specs).
+  History/liked/disliked/playlists/recent searches persisted. Cloud sync live 2026-12-24: automatic (pull on load, debounced push on persist) via sync.reold.top keyed by verified account email, Settings opt-out strict/device-local (off = zero sync requests). Library pull-to-refresh silently triggers the same sync (SVG arc indicator only, no text/toast; opted out = local re-render only). Arc draws/turns with pull progress; spin is WAAPI from the pull's end angle (a CSS keyframe with only a `to` state inherited the inline rotation and snapped every loop -- fixed v28.7). PTR is Material/YTM-style invented behaviour, not REA-extracted (YTM library is server-driven, PTR absent from clean-room specs).
 - Playlists: create (Playlist + Mix only in the New sheet), rename, add/remove,
   swipe-delete, edit details/track list, save JioSaavn playlist/album.
   Auto playlists (Liked/History/Downloads/Disliked) are locked.
