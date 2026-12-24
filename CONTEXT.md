@@ -260,3 +260,10 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   Private playlist option was label-only (playlists are not shared with
   anyone; share = track-list text). Removed from create dialog, playlist
   details and meta lines; data field stays "Private" for sync compat.
+- 2026-12-24 tap-to-audio latency (SW svara-v28.15): progressive start
+  was intact (src+play immediately, range, moov up front); regressions
+  were quality ignored (always 320) and history/persist/measure/tint/
+  lyrics/tab-render before play(). Now audio first, heavy work deferred
+  a task; pointerdown pre-warms tapped stream and next queue track via
+  spare media element (CDN has no CORS for fetch prefetch; skipped on
+  save-data/2g); preconnect aac/c.saavncdn.com.
