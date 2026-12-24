@@ -3,7 +3,7 @@
    clientsClaim:false, cleanupOutdatedCaches, NetworkFirst images).
    Shipped at the app root on GitHub Pages so its scope controls the page. */
 "use strict";
-var VERSION = "svara-v28.2";
+var VERSION = "svara-v28.3";
 var SHELL_CACHE = VERSION + "-shell";
 var IMAGE_CACHE = VERSION + "-images";
 var API_CACHE = VERSION + "-api";
