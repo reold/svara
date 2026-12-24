@@ -1073,7 +1073,7 @@ body.tabs-open .tab-bar{pointer-events:auto}
 .comments-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 6px}
 .comments-head strong{font-size:24px;font-weight:600;letter-spacing:-.01em}
 .comments-sort{display:flex;gap:8px;flex:none}
-.comment{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.comment{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08);content-visibility:auto;contain-intrinsic-size:auto 92px}
 .comment:last-child{border-bottom:0}
 .comment-avatar{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;background:var(--surface)}
 .comment-avatar-fallback{display:grid;place-items:center;font-weight:600;color:rgba(255,255,255,.8)}
@@ -1800,7 +1800,7 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.85.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg></button>
           </span>
           <button class="pill" id="actionComments" aria-label="Comments">
-            <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M200-160q-33 0-56.5-23.5T120-240v-480q0-33 23.5-56.5T200-800h560q33 0 56.5 23.5T840-720v480q0 33-23.5 56.5T760-160H360L200-40v-120Zm0-80h143l77 58v-58h340v-480H200v480Zm80-240h400v-80H280v80Zm0-160h400v-80H280v80Z"/></svg><span>Comments</span><span id="commentsCount" hidden></span></button>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg><span>Comments</span><span id="commentsCount" hidden></span></button>
           <button class="pill" id="actionLyrics">
             <svg class="ic" viewBox="0 -960 960 960" aria-hidden="true"><path d="M140-300v-520 520ZM80-80v-740q0-24.75 17.625-42.375T140-880h480q24.75 0 42.375 17.625T680-820v59q-17 9-32.357 21T620-713v-107H140v520h480v-187q12.286 15 27.643 27Q663-448 680-439v139q0 24.75-17.625 42.375T620-240H240L80-80Zm160-330h160v-60H240v60Zm519.882-80Q714-490 682-522.118q-32-32.117-32-78Q650-646 682.061-678q32.061-32 77.863-32 10.076 0 22.576 3t27.5 8v-221h150v60h-90v260q0 45.833-32.118 77.917-32.117 32.083-78 32.083ZM240-530h280v-60H240v60Zm0-120h280v-60H240v60Z"/></svg><span>Lyrics</span></button>
           <button class="pill" id="actionSave">
@@ -5386,6 +5386,14 @@ audio.addEventListener("ended", function(){
 });
 audio.addEventListener("error", function(){
   var t = currentTrack();
+  if (t.source === "ytm" && audio.src && !videoMode){
+    if (t.ytFallbackTried){ state.playing = false; syncPlayIcons();
+      toast("Couldn't play " + t.title); return; }
+    t.ytFallbackTried = true;
+    delete ytAudioCache[t.videoId]; ytmAudioFor = "";
+    loadYtSongAudio(t, state.time || 0, state.playing);
+    return;
+  }
   if (!t.real || !audio.src || t.blobUrl) return;
   if (t.ytAudioActive){
     /* YouTube stream died (expired/blocked): fall back to Svara. */
@@ -5503,6 +5511,42 @@ function tryYtAudio(t, autoplay){
     return true;
   }).catch(function(){ return false; });
 }
+/* YTM-origin Song mode: the same videoId's progressive audio stream
+   (itag 251/140) in the audio element -- no embed, background/lock
+   playback like any song. While Video plays the stream is preloaded
+   parked in the audio element at the video position, so switching
+   to Song (tap or screen-off) is a play() call, not a fetch. */
+var ytmAudioFor = "";
+function applyYtSongAudio(t, url, pos, autoplay){
+  if (audio.src !== url) audio.src = url;
+  t.ytAudioActive = true; ytmAudioFor = t.id;
+  var seek = function(){ try { audio.currentTime = pos; } catch(e){} };
+  if (audio.readyState >= 1) seek();
+  else audio.addEventListener("loadedmetadata", seek, {once:true});
+  if (autoplay && state.playing && !videoMode) playAudio(t);
+}
+function loadYtSongAudio(t, pos, autoplay){
+  var hit = ytAudioCache[t.videoId];
+  if (hit && Date.now() - hit.at < 3 * 3600 * 1000){
+    applyYtSongAudio(t, hit.url, pos, autoplay); return;
+  }
+  ytAudioUrl(t.videoId).then(function(url){
+    if (state.currentId !== t.id || videoMode) return;
+    if (!url){ state.playing = false; syncPlayIcons();
+      toast("Couldn't play " + t.title); return; }
+    applyYtSongAudio(t, url, pos, autoplay);
+  });
+}
+function preloadYtSongAudio(t, pos){
+  ytAudioUrl(t.videoId).then(function(url){
+    if (!url || state.currentId !== t.id || !videoMode) return;
+    if (audio.src !== url) audio.src = url;
+    t.ytAudioActive = true; ytmAudioFor = t.id;
+    var seek = function(){ try { audio.currentTime = pos; } catch(e){} };
+    if (audio.readyState >= 1) seek();
+    else audio.addEventListener("loadedmetadata", seek, {once:true});
+  });
+}
 function loadStream(t, autoplay, skipYt){
   if (t.blobUrl){ audio.src = t.blobUrl; audio.currentTime = 0;
     if (autoplay && !videoMode) playAudio(t);
@@ -5615,7 +5659,8 @@ function setTrack(id, autoplay){
   if (autoplay) state.playing = true;
   onTrackChangedForVideo(t, autoplay);
   if (t.source === "ytm"){
-    audio.pause(); /* embed is the playback; no audio stream exists */
+    if (!videoMode) loadYtSongAudio(t, 0, autoplay);
+    else audio.pause(); /* embed plays; audio stream preloads parked */
     resolveYtmSaavnMatch(t).then(function(m){
       if (m && state.currentId === t.id){
         paintSongVideoToggle(); maybeAutoplayExtend(false);
@@ -5960,9 +6005,10 @@ function togglePlay(){
   var t = currentTrack();
   if (!t.id){ toast("Pick a song first"); return; }
   if (!videoMode && !t.real && t.source !== "ytm") return;
-  if (t.source === "ytm" && !videoMode){
+  if (t.source === "ytm" && !videoMode && ytmAudioFor !== t.id){
     toggleIntentAt = Date.now(); toggleIntentPlaying = true;
-    onTrackChangedForVideo(t, true); return; }
+    state.playing = true; syncPlayIcons();
+    loadYtSongAudio(t, state.time || 0, true); return; }
   /* Decide from intent (state.playing), never audio.paused: paused still
      reads true while a stream loads/buffers, so a pause tap used to
      re-enter the play branch and the icon only caught up on the audio
@@ -6109,7 +6155,7 @@ function replayCurrent(){
     ytCommand("seekTo", [0, true]); ytCommand("playVideo");
     videoPlaying = true; state.playing = true;
     syncPlayIcons(); updateProgressUI(); syncNextButtons(); return; }
-  if (currentTrack().real){ audio.currentTime = 0; playAudio(currentTrack()); }
+  if (audio.src){ audio.currentTime = 0; playAudio(currentTrack()); }
   state.playing = true; syncPlayIcons(); updateProgressUI(); syncNextButtons();
 }
 function stopAtQueueEnd(){
@@ -6386,10 +6432,10 @@ setInterval(function(){
   if (videoMode && t.source === "ytm" && videoPlaying
       && typeof isDesktop === "function" && !isDesktop()
       && typeof s !== "undefined" && s < 0.5){
-    pauseEmbedForBackground();
+    switchToSongForBackground();
     if (!t._miniPauseToasted){
       t._miniPauseToasted = true;
-      toast("YouTube videos pause in the miniplayer — expand to keep watching");
+      toast("Switched to song — expand the player for video");
     }
   }
   if (videoMode && t.id){
@@ -7932,11 +7978,11 @@ function paintSongVideoToggle(){
   var song = $("#modeSong"), video = $("#modeVideo");
   if (!toggle || !song || !video) return;
   /* Only a confident match earns the switcher: idle/searching/none/error
-     all keep it out of the layout entirely. A YTM-origin item earns it
-     only with a strict JioSaavn counterpart to switch Song to. */
+     all keep it out of the layout entirely. A YTM-origin item always
+     earns it: Song is its own progressive audio stream. */
   var cur = currentTrack();
   var confident = videoMatchState === "found" && !!videoMatch
-    && (cur.source !== "ytm" || !!cur.jiosaavnMatchId);
+    && (cur.source !== "ytm" || !!cur.videoId);
   toggle.hidden = !confident;
   song.classList.toggle("active", !videoMode);
   song.setAttribute("aria-selected", String(!videoMode));
@@ -8054,13 +8100,11 @@ function enterVideoMode(autoplay){
       {event:"listening", id:"ytFrame", channel:"widget"}),
       "https://www.youtube-nocookie.com");
   });
+  if (t.source === "ytm") preloadYtSongAudio(t, videoPos);
   paintSongVideoToggle(); syncPlayIcons(); syncPlayingUI(); updateProgressUI();
 }
 function exitVideoMode(resumeAudio){
   if (!videoMode){ paintSongVideoToggle(); return; }
-  if (resumeAudio && currentTrack().source === "ytm"){
-    paintSongVideoToggle(); return; /* Song switch swaps tracks instead */
-  }
   var pos = videoPlaying
     ? videoPos + (Date.now() - videoPosAt) / 1000 : videoPos;
   var wasPlaying = videoPlaying;
@@ -8071,13 +8115,20 @@ function exitVideoMode(resumeAudio){
   var t = currentTrack();
   if (resumeAudio && t.id){
     state.time = Math.max(0, Math.min(pos, (t.dur || pos) - 0.25));
-    if (audio.src) audio.currentTime = state.time;
     state.playing = wasPlaying;
-    if (wasPlaying){
-      if (!audio.src) loadStream(t, true);
-      else playAudio(t);
-      /* loadStream resets currentTime; restore the video position */
+    if (t.source === "ytm"){
+      /* Parked stream is already loaded at ~this position: play()
+         now, seek exact -- zero-gap. Cold cache falls back to a
+         resolve-then-play at the same position. */
+      loadYtSongAudio(t, state.time, wasPlaying);
+    } else {
       if (audio.src) audio.currentTime = state.time;
+      if (wasPlaying){
+        if (!audio.src) loadStream(t, true);
+        else playAudio(t);
+        /* loadStream resets currentTime; restore the video position */
+        if (audio.src) audio.currentTime = state.time;
+      }
     }
   }
   paintSongVideoToggle(); syncPlayIcons(); syncPlayingUI(); updateProgressUI();
@@ -8092,8 +8143,8 @@ function onTrackChangedForVideo(t, autoplay){
     videoMatch = {videoId:t.videoId, title:t.title,
       channel:t.channel || t.artist, score:100, tier:0, atvId:""};
     videoMatchState = "found";
-    videoWanted = true;
-    enterVideoMode(autoplay);
+    if (videoWanted) enterVideoMode(autoplay);
+    /* else Song: setTrack loads the audio stream */
     paintSongVideoToggle();
     return;
   }
@@ -8122,20 +8173,21 @@ function handleYtEmbedError(code){
     syncPlayIcons(); syncPlayingUI(); updateProgressUI();
   }
 }
-function pauseEmbedForBackground(){
-  if (!videoMode || !videoPlaying) return;
-  ytCommand("pauseVideo");
-  videoPlaying = false; state.playing = false;
-  var t = currentTrack();
-  if (t.source === "ytm"){
-    $("#miniArtist").textContent = t.artist + " · YouTube · Paused";
-    $("#compactArtist").textContent = t.artist + " · YouTube · Paused";
-  }
-  syncPlayIcons(); syncPlayingUI();
+/* Screen off / app backgrounded while Video plays: switch to Song
+   zero-gap -- the audio stream is already parked in the audio
+   element at the video position (YTM) or is the parked Svara/YouTube
+   stream (matched track), so this is seek + play(), no fetch, and
+   playback continues on the lock screen. Paused video switches too,
+   staying paused, so resume is audio. */
+function switchToSongForBackground(){
+  if (!videoMode) return;
+  videoWanted = false;
+  exitVideoMode(true);
 }
 document.addEventListener("visibilitychange", function(){
-  if (document.hidden) pauseEmbedForBackground();
+  if (document.hidden) switchToSongForBackground();
 });
+window.addEventListener("pagehide", switchToSongForBackground);
 window.addEventListener("message", function(e){
   if (!videoMode) return;
   if (e.origin !== "https://www.youtube-nocookie.com" &&
@@ -8158,6 +8210,12 @@ window.addEventListener("message", function(e){
     return;
   }
   if (data.event !== "infoDelivery" || !data.info) return;
+  if (audio.src && audio.paused && typeof data.info.currentTime === "number"
+      && Math.abs(audio.currentTime - data.info.currentTime) > 10
+      && Date.now() - (window.__parkSyncAt || 0) > 8000){
+    window.__parkSyncAt = Date.now();
+    try { audio.currentTime = data.info.currentTime; } catch(e){}
+  }
   if (sleepEndsAt && tickSleepTimer()) return;
   var info = data.info;
   if (typeof info.duration === "number" && info.duration > 0
@@ -8202,17 +8260,6 @@ window.addEventListener("message", function(e){
 });
 $("#modeSong").addEventListener("click", function(){
   videoWanted = false;
-  var t = currentTrack();
-  if (t.source === "ytm" && t.jiosaavnMatchId && REAL[t.jiosaavnMatchId]){
-    var pos = state.time, wasPlaying = state.playing;
-    exitVideoMode(false);
-    state.queue[state.qIndex] = t.jiosaavnMatchId;
-    setTrack(t.jiosaavnMatchId, wasPlaying);
-    state.time = Math.min(pos, currentTrack().dur || pos);
-    if (audio.src) audio.currentTime = state.time;
-    updateProgressUI(); renderTabPanel();
-    return;
-  }
   if (videoMode) exitVideoMode(true);
   paintSongVideoToggle();
 });
@@ -8561,16 +8608,41 @@ function applyCommentsPage(cs, page){
 function loadMoreComments(){
   var cs = commentsState;
   if (cs.loading || !cs.next) return;
-  cs.loading = true; renderCommentsPanel(true);
+  cs.loading = true;
+  var from = cs.items.length;
+  var btn = $("#tabPanel [data-comments-more]");
+  if (btn){ btn.disabled = true; btn.textContent = "Loading\u2026"; }
   fetchCommentsPage(cs.next).then(function(page){
     if (commentsState !== cs) return;
     applyCommentsPage(cs, page); cs.loading = false;
-    if (state.tab === "comments") renderCommentsPanel(true);
+    if (state.tab === "comments") appendCommentsPanel(cs, from);
   }).catch(function(){
     if (commentsState !== cs) return;
     cs.loading = false; cs.error = "more";
-    if (state.tab === "comments") renderCommentsPanel(true);
+    if (state.tab === "comments") appendCommentsPanel(cs, from);
   });
+}
+/* Append only the new page: rebuilding the whole list innerHTML on
+   every page re-decoded every avatar and re-laid-out every comment,
+   which is what made long comment threads scroll jankily. */
+function appendCommentsPanel(cs, from){
+  var panel = $("#tabPanel"), list = panel.querySelector(".comments-list");
+  if (!list){ renderCommentsPanel(true); return; }
+  var foot = panel.querySelector(".comments-foot");
+  var html = cs.items.slice(from).map(commentHTML).join("");
+  if (html) list.insertAdjacentHTML("beforeend", html);
+  if (foot) foot.outerHTML = commentsFootHTML(cs);
+  syncPlayingUI(); updatePaneGestureClass();
+}
+function commentsFootHTML(cs){
+  return '<div class="comments-foot">'
+    + (cs.error === "more"
+        ? '<button class="pill-btn outline" data-comments-more>Try loading more again</button>'
+      : cs.next
+        ? '<button class="pill-btn outline" data-comments-more'+(cs.loading?' disabled':'')+'>'
+          + (cs.loading ? 'Loading\u2026' : 'Load more') + '</button>'
+        : '<span style="color:rgba(255,255,255,.55);font-size:13px">That\'s all the comments</span>')
+    + '</div>';
 }
 function setCommentsSort(sort){
   var cs = commentsState, token = cs.sortTokens[sort];
@@ -8590,7 +8662,7 @@ function setCommentsSort(sort){
 function commentHTML(c){
   var initial = esc((c.author.replace(/^@/, "")[0] || "?").toUpperCase());
   var avatar = c.avatar
-    ? '<img class="comment-avatar" src="'+esc(c.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;comment-avatar comment-avatar-fallback&quot;>'+initial+'</span>\'">'
+    ? '<img class="comment-avatar" width="36" height="36" decoding="async" src="'+esc(c.avatar.replace(/=s\d+/, "=s72"))+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;comment-avatar comment-avatar-fallback&quot;>'+initial+'</span>\'">'
     : '<span class="comment-avatar comment-avatar-fallback" aria-hidden="true">'+initial+'</span>';
   var stats = [];
   if (c.likes && c.likes !== "0") stats.push(esc(c.likes) + " likes");
@@ -8632,15 +8704,8 @@ function renderCommentsPanel(keepScroll){
     + '</strong>' + sortChips + '</div>';
   var body;
   if (cs.items.length){
-    body = cs.items.map(commentHTML).join("")
-      + '<div class="comments-foot">'
-      + (cs.error === "more"
-          ? '<button class="pill-btn outline" data-comments-more>Try loading more again</button>'
-        : cs.next
-          ? '<button class="pill-btn outline" data-comments-more'+(cs.loading?' disabled':'')+'>'
-            + (cs.loading ? 'Loading…' : 'Load more') + '</button>'
-          : '<span style="color:rgba(255,255,255,.55);font-size:13px">That\'s all the comments</span>')
-      + '</div>';
+    body = '<div class="comments-list">' + cs.items.map(commentHTML).join("")
+      + '</div>' + commentsFootHTML(cs);
   } else if (cs.loading){
     body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   } else if (cs.error === "nomatch" || cs.error === "none"){
@@ -9539,11 +9604,16 @@ function syncLyricHighlight(frac){
   }
 }
 function setTab(tab){ state.tab = tab; lastLyric = -2; lastWordKey = ""; cancelWordFill(); renderTabPanel(); }
+var commentsScrollRaf = 0;
 $("#tabPanel").addEventListener("scroll", function(){
-  var panel = $("#tabPanel");
-  if (state.tab !== "comments") return;
-  if (panel.scrollTop + panel.clientHeight > panel.scrollHeight - 600)
-    loadMoreComments();
+  if (state.tab !== "comments" || commentsScrollRaf) return;
+  commentsScrollRaf = requestAnimationFrame(function(){
+    commentsScrollRaf = 0;
+    var panel = $("#tabPanel");
+    if (state.tab === "comments"
+        && panel.scrollTop + panel.clientHeight > panel.scrollHeight - 600)
+      loadMoreComments();
+  });
 }, {passive:true});
 
 
@@ -11398,7 +11468,7 @@ document.addEventListener("click", function(e){
             && typeof s !== "undefined" && s < 1) expandPlayer();
       }
       if (tapped.source === "ytm"){
-        ytmExplicitPlay = true;
+        ytmExplicitPlay = true; videoWanted = true;
         if (typeof expandPlayer === "function"
             && typeof s !== "undefined" && s < 1) expandPlayer();
       }

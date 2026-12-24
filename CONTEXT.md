@@ -325,3 +325,10 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   full player -- same sheet as queue/lyrics, as in YTM's redesigned
   comments panel. REA specs still have no comments surface; this
   follows YTM's shipped behaviour, not extracted constants.
+
+
+## 2026-12-24 v28.22 — comments icon/perf, screen-off Song switch, YT Song/Video
+- Comments chip icon: hand-drawn path was broken; replaced with Material chat_bubble_outline.
+- Comments scroll: content-visibility:auto per comment, 72px async-decoded avatars, append-only pagination (no full innerHTML rebuild/avatar re-decode per page), rAF-throttled near-bottom check.
+- YTM-origin items always get Song/Video toggle: Song = same videoId's progressive audio stream (itag 251/140 via existing ytAudioUrl), no JioSaavn track swap. Explicit YT tap defaults Video; queue advance respects last Song/Video choice.
+- While Video plays, the audio stream is preloaded parked in the audio element at the video position (periodic re-sync). Screen off/background/pagehide/miniplayer collapse switches to Song zero-gap (seek+play, position preserved) instead of pausing the embed.
