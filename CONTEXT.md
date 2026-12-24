@@ -79,7 +79,7 @@ and share deep links fixed to `https://reold.github.io/svara/`
 - Persistence: config v2 envelope (`{app, version, rev, updatedAt, data}`)
   in OPFS `svara-config.json` + localStorage boot mirror, migration,
   export/import in Settings → Data. Downloads in OPFS with offline playback.
-  History/liked/disliked/playlists/recent searches persisted. No cloud sync yet.
+  History/liked/disliked/playlists/recent searches persisted. Cloud sync live 2026-12-24: automatic (pull on load, debounced push on persist) via sync.reold.top keyed by verified account email, Settings opt-out strict/device-local (off = zero sync requests). Library pull-to-refresh silently triggers the same sync (arc indicator only, no text/toast; opted out = local re-render only). PTR is Material/YTM-style invented behaviour, not REA-extracted (YTM library is server-driven, PTR absent from clean-room specs).
 - Playlists: create (Playlist + Mix only in the New sheet), rename, add/remove,
   swipe-delete, edit details/track list, save JioSaavn playlist/album.
   Auto playlists (Liked/History/Downloads/Disliked) are locked.
@@ -133,10 +133,10 @@ and share deep links fixed to `https://reold.github.io/svara/`
   more lyrics aggregators) on Malayalam/Hindi/global seeds, implement winners
   only. ReccoBeats recommendations already tested and rejected (language-blind);
   Last.fm reading/new keys are Pro-gated.
-- **Later:** Reold account + cloud sync. Single source of authentication for
-  all Reold apps: `auth.reold.workers.dev` (Discord OAuth, Reold-issued JWT)
-  + `reold/reold-shared` components. Svara adopts that JWT; config file syncs
-  per user. Foundation (config v2) is in; cloud sync is not.
+- **Done 2026-12-24:** Reold account + cloud sync. Single auth source
+  `auth.reold.top` (Google + Discord, email-canonical identity, `.reold.top`
+  session cookie); Svara/Melana gated behind it. Svara syncs per verified
+  email via `sync.reold.top` (see Persistence).
 
 ## WHERE
 
