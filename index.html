@@ -2023,7 +2023,7 @@ var state = {
   queue:[], queueSource:"Queue",
   qIndex:0, currentId:null, playing:false, time:0,
   shuffle:false, repeat:0, tab:"queue",
-  recent:[], recentSearches:[], settings:{quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true, skipDisliked:true, ytmSearch:true, searchSource:"jiosaavn", searchSourceChosen:false, ytmFilter:"videos",
+  recent:[], recentSearches:[], settings:{quality:"320", downloadQuality:"320", audioSource:"svara", lyricsFollow:true, autoplay:true, skipDisliked:true, ytmSearch:true, searchSource:"jiosaavn", searchSourceChosen:false, ytmFilter:"videos",
     notifMaster:false, notifPromptSeen:false,
     notifChannels:{download:true,sleep:true,update:true,connection:true}},
   autoplayIds:{}, autoplaySeed:"", autoplayLoading:false, queueFilter:"all",
@@ -5188,6 +5188,9 @@ function renderSettings(){
     + '<div class="grow"><div>Lyrics auto-follow</div>'
     + '<div class="sub">Scroll to the current line; pauses when you scroll</div></div>'
     + '<span class="switch'+(state.settings.lyricsFollow?" on":"")+'" aria-hidden="true"></span></button>'
+    + '<div class="settings-row"><div class="grow"><div>Audio source</div>'
+    + '<div class="sub">Where songs play from \u00b7 YouTube needs a confident match and falls back on its own</div></div>'
+    + '<div class="seg">' + seg("data-setting-audio-source",state.settings.audioSource||"svara","svara","Svara") + seg("data-setting-audio-source",state.settings.audioSource||"svara","youtube","YouTube") + '</div></div>'
     + '<div class="settings-group">Quality</div>'
     + '<div class="settings-row"><div class="grow"><div>Audio quality</div>'
     + '<div class="sub">Quality for new songs</div></div>'
@@ -5382,10 +5385,27 @@ audio.addEventListener("ended", function(){
 audio.addEventListener("error", function(){
   var t = currentTrack();
   if (!t.real || !audio.src || t.blobUrl) return;
+  if (t.ytAudioActive){
+    /* YouTube stream died (expired/blocked): fall back to Svara. */
+    t.ytAudioActive = false;
+    var pos = state.time || 0;
+    loadStream(t, state.playing, true);
+    if (audio.src && pos) audio.currentTime = pos;
+    return;
+  }
   if (t.streamUrls && t.streamIdx < t.streamUrls.length - 1){
     t.streamIdx++; /* 320 -> 160 -> 96 … */
     audio.src = t.streamUrls[t.streamIdx];
     if (state.playing) audio.play().catch(function(){});
+  } else if (!t.ytFallbackTried){
+    /* Every Svara quality failed: one YouTube-audio attempt. */
+    t.ytFallbackTried = true;
+    tryYtAudio(t, state.playing).then(function(ok){
+      if (!ok && state.currentId === t.id){
+        state.playing = false; syncPlayIcons();
+        toast("Couldn't play " + t.title);
+      }
+    });
   } else { state.playing = false; syncPlayIcons(); toast("Couldn't play " + t.title); }
 });
 /* Tap-to-audio: warm the stream on pointerdown (before click) and
@@ -5416,7 +5436,72 @@ document.addEventListener("pointerdown", function(e){
   var id = normId(el.dataset.playTrack);
   if (id && id !== state.currentId) warmAudio(trackById(id));
 }, {passive:true});
-function loadStream(t, autoplay){
+
+/* YouTube progressive audio (opt-in source + last-resort fallback).
+   Keyless Innertube /player as VISIONOS (ANDROID_VR fallback) returns
+   plain googlevideo audio URLs (itag 140 m4a / 251 opus, no cipher,
+   no PoToken). Only the JSON goes through the svara-integrations
+   proxy; the browser streams audio.src directly from googlevideo
+   (media elements need no CORS). Verified 2026-12-24: URLs fetched
+   from a different IP than the proxy's returned 206 range responses,
+   so they are not IP-bound in practice. URLs expire in hours: memory
+   cache only, never persisted. Default source stays Svara; YouTube
+   audio needs the confident Song/Video match (art-track id
+   preferred) and any failure falls back to the normal stream. */
+var ytAudioCache = {};
+function ytAudioUrl(videoId){
+  var hit = ytAudioCache[videoId];
+  if (hit && Date.now() - hit.at < 3 * 3600 * 1000)
+    return Promise.resolve(hit.url);
+  var clients = [
+    {clientName:"VISIONOS", clientVersion:"1.02"},
+    {clientName:"ANDROID_VR", clientVersion:"1.65.10",
+     deviceMake:"Oculus", deviceModel:"Quest 3", osName:"Android",
+     osVersion:"12L", androidSdkVersion:32}];
+  var url = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
+  var attempt = function(i){
+    if (i >= clients.length) return Promise.resolve("");
+    var client = clients[i]; client.hl = "en"; client.gl = "IN";
+    var body = {context:{client:client}, videoId:videoId,
+      playbackContext:{contentPlaybackContext:
+        {html5Preference:"HTML5_PREF_WANTS"}}};
+    return proxyFetch(PROXY_URL + encodeURIComponent(url), {method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(body)})
+      .then(function(r){ if (!r.ok) throw new Error("player " + r.status);
+        return r.json(); })
+      .then(function(data){
+        var fmts = ((data.streamingData || {}).adaptiveFormats || [])
+          .filter(function(f){ return f.url
+            && /^audio\//.test(f.mimeType || ""); });
+        var opusOk = !!audio.canPlayType('audio/webm; codecs="opus"');
+        var want = state.settings.quality === "96"
+          ? [249, 139, 140, 251]
+          : opusOk ? [251, 140, 250, 139] : [140, 251, 139];
+        for (var w = 0; w < want.length; w++){
+          var f = fmts.filter(function(x){ return x.itag === want[w]; })[0];
+          if (f){ ytAudioCache[videoId] = {url:f.url, at:Date.now()};
+            return f.url; }
+        }
+        return attempt(i + 1);
+      })
+      .catch(function(){ return attempt(i + 1); });
+  };
+  return attempt(0);
+}
+function tryYtAudio(t, autoplay){
+  return resolveCommentsVideoId(t).then(function(videoId){
+    if (!videoId) return false;
+    return ytAudioUrl(videoId);
+  }).then(function(url){
+    if (!url || state.currentId !== t.id || videoMode) return false;
+    t.ytAudioActive = true;
+    audio.src = url; audio.currentTime = 0;
+    if (autoplay && state.playing) playAudio(t);
+    return true;
+  }).catch(function(){ return false; });
+}
+function loadStream(t, autoplay, skipYt){
   if (t.blobUrl){ audio.src = t.blobUrl; audio.currentTime = 0;
     if (autoplay && !videoMode) playAudio(t);
     return; }
@@ -5430,6 +5515,16 @@ function loadStream(t, autoplay){
     });
     return;
   }
+  if (!skipYt && state.settings.audioSource === "youtube" && t.real
+      && t.source !== "ytm"){
+    t.ytAudioActive = false;
+    tryYtAudio(t, autoplay).then(function(ok){
+      if (!ok && state.currentId === t.id && !videoMode)
+        loadStream(t, autoplay && state.playing, true);
+    });
+    return;
+  }
+  t.ytAudioActive = false;
   if (!t.streamUrls) t.streamUrls = decryptURLs(t.enc);
   if (!t.streamUrls.length){ toast("Couldn't play this song"); state.playing = false; syncPlayIcons(); return; }
   t.streamIdx = state.settings.quality === "160" ? 1 : state.settings.quality === "96" ? 2 : 0;
@@ -5487,7 +5582,7 @@ function setTrack(id, autoplay){
   var wasHidden = document.body.classList.contains("no-track");
   document.body.classList.remove("no-track");
   state.currentId = id; state.time = 0;
-  var t = currentTrack();
+  var t = currentTrack(); t.ytFallbackTried = false; t.ytAudioActive = false;
   state.recent = [id].concat(state.recent.filter(function(r){return r!==id;})).slice(0,8);
   setMarqueeTitle($("#miniTitle"), t.title);
   setMarqueeTitle($("#compactTitle"), t.title);
@@ -11230,6 +11325,10 @@ document.addEventListener("click", function(e){
     if (typeof requestNotificationPermission === "function")
       requestNotificationPermission();
     return; }
+  var sas = e.target.closest("[data-setting-audio-source]");
+  if (sas){ state.settings.audioSource = sas.dataset.settingAudioSource; persist(); renderSettings();
+    toast(sas.dataset.settingAudioSource === "youtube"
+      ? "YouTube audio for new songs" : "Svara audio for new songs"); return; }
   var sq = e.target.closest("[data-setting-quality]");
   if (sq){ state.settings.quality = sq.dataset.settingQuality; persist(); renderSettings();
     toast("Quality " + sq.dataset.settingQuality + " kbps for new songs"); return; }
@@ -11809,7 +11908,7 @@ function restoreSnapshot(snap){
   REAL[t.id] = t; return t;
 }
 function defaultSettings(){ /* keep in sync with state.settings init */
-  return {quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true,
+  return {quality:"320", downloadQuality:"320", audioSource:"svara", lyricsFollow:true, autoplay:true,
     skipDisliked:true, ytmSearch:true, searchSource:"jiosaavn", searchSourceChosen:false, ytmFilter:"videos", cloudSync:true, notifMaster:false, notifPromptSeen:false,
     notifChannels:{download:true,sleep:true,update:true,connection:true}};
 }
