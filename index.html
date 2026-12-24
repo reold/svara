@@ -1471,8 +1471,8 @@ body.player-open #toast{bottom:calc(28px + var(--bottom-pad))}
   window.__reoldAvatarUrl = function(u){
     if(!u || !u.avatar) return "";
     if(/^https?:\/\//.test(u.avatar)) return u.avatar;
-    if(u.provider === "discord" && u.id)
-      return "https://cdn.discordapp.com/avatars/" + u.id + "/" + u.avatar + ".png?size=96";
+    if(u.provider === "discord" && (u.pid || u.id))
+      return "https://cdn.discordapp.com/avatars/" + (u.pid || u.id) + "/" + u.avatar + ".png?size=96";
     return "";
   };
   try{ window.__reoldUser = JSON.parse(localStorage.getItem("svara-auth-user") || "null"); }
@@ -1938,7 +1938,7 @@ function albums(){ var seen={}, out=[]; libraryTracks().forEach(function(t){
 
 /* ---------------- state ---------------- */
 var state = {
-  view:"home", lastView:"home", mood:"all", libFilters:[], libSort:"recent", libGrid:false, query:"", searchFilter:"all", searchSource:"jiosaavn", ytmFilter:"videos",
+  view:"home", lastView:"home", mood:"all", libFilters:[], libSort:"recent", libGrid:false, query:"", searchFilter:"all", searchSource:"jiosaavn", ytmFilter:"videos", cloudSync:true,
   queue:[], queueSource:"Queue",
   qIndex:0, currentId:null, playing:false, time:0,
   shuffle:false, repeat:0, tab:"queue",
@@ -4723,7 +4723,7 @@ function renderHelp(){
     '<div class="account-head">'
     + '<button class="icon-btn" id="helpBack" aria-label="Close help">'+ICONS.close+'</button>'
     + '<h2>Help and feedback</h2></div><div class="section">'
-    + item("Reold account", "Library, history, downloads and settings still live on this device only.")
+    + item("Reold account", "Library, liked songs, playlists and history sync to your account automatically. Turn off Cloud sync in Settings and nothing is saved to the cloud. Downloads always stay on this device.")
     + item("Downloads", "Downloaded songs are stored on this device and play offline. Manage them under Account \u2192 Downloads or Settings \u2192 Downloads & storage.")
     + item("Lyrics", "Lyrics come from LyricsDB, Unison, LRCLIB or JioSaavn, credited under the last line; word-synced lines highlight as they are sung.")
     + item("Notifications", "The bell records download, sleep-timer, update and connection events on this device \u2014 there is no push server.")
@@ -4803,6 +4803,12 @@ function renderSettings(){
     + '<button class="settings-row" data-clear-history><div class="grow"><div>Clear history</div>'
     + '<div class="sub">'+state.history.length+' songs</div></div></button>'
     + '<div class="settings-group">Data</div>'
+    + '<button class="settings-row" data-setting-cloud-sync aria-pressed="'+(state.settings.cloudSync !== false)+'">'
+    + '<div class="grow"><div>Cloud sync</div>'
+    + '<div class="sub">'+(state.settings.cloudSync !== false
+        ? 'Library, liked songs, playlists and history sync to your account automatically'
+        : 'Off \u2014 nothing from this device is saved to the cloud')+'</div></div>'
+    + '<span class="switch'+(state.settings.cloudSync !== false?" on":"")+'" aria-hidden="true"></span></button>'
     + '<button class="settings-row" data-export-config><div class="grow"><div>Export config</div>'
     + '<div class="sub">'+esc(typeof configStatusText === "function" ? configStatusText() : "Library, likes, dislikes, playlists and settings as JSON")+'</div></div></button>'
     + '<button class="settings-row" data-import-config><div class="grow"><div>Import config</div>'
@@ -10424,6 +10430,12 @@ document.addEventListener("click", function(e){
   if (e.target.closest("[data-open-settings]")){ showView("settings"); return; }
   if (e.target.closest("[data-open-help]")){ showView("help"); return; }
   if (e.target.closest("[data-open-sleep]")){ openSleepSheet(); return; }
+  if (e.target.closest("[data-setting-cloud-sync]")){
+    state.settings.cloudSync = state.settings.cloudSync === false;
+    persist(); renderSettings();
+    toast(state.settings.cloudSync ? "Cloud sync on" : "Cloud sync off \u2014 nothing will be saved to the cloud");
+    if (state.settings.cloudSync && typeof cloudSyncNow === "function") cloudSyncNow();
+    return; }
   if (e.target.closest("[data-export-config]")){ exportConfig(); return; }
   if (e.target.closest("[data-import-config]")){
     var input = document.createElement("input");
@@ -11016,7 +11028,7 @@ function restoreSnapshot(snap){
 }
 function defaultSettings(){ /* keep in sync with state.settings init */
   return {quality:"320", downloadQuality:"320", lyricsFollow:true, autoplay:true,
-    skipDisliked:true, ytmSearch:true, searchSource:"jiosaavn", searchSourceChosen:false, ytmFilter:"videos", notifMaster:false, notifPromptSeen:false,
+    skipDisliked:true, ytmSearch:true, searchSource:"jiosaavn", searchSourceChosen:false, ytmFilter:"videos", cloudSync:true, notifMaster:false, notifPromptSeen:false,
     notifChannels:{download:true,sleep:true,update:true,connection:true}};
 }
 function configData(){
@@ -11175,6 +11187,7 @@ function persist(){
   try { localStorage.setItem(LS_KEY, payload); }
   catch(e){ console.warn("config mirror write failed", e); }
   scheduleOpfsWrite(payload);
+  if (typeof scheduleCloudSync === "function") scheduleCloudSync();
 }
 function restorePersist(){
   var raw; try { raw = localStorage.getItem(LS_KEY); } catch(e){}
@@ -11238,10 +11251,130 @@ function reconcileOpfsConfig(){
       scheduleOpfsWrite(JSON.stringify(buildEnvelope(false)));
   });
 }
+
+/* ---------------- cloud sync (sync.reold.top, keyed by account email) ----
+   Automatic, YTM-style: pull+merge on load, debounced push on every
+   persist(). Opt-out (Settings -> Cloud sync, default on) is strict and
+   device-local: off means zero sync requests, nothing saved to cloud.
+   Conflict model: track the server version this device last agreed with
+   (base). Remote newer + local clean -> adopt remote (deletions stick).
+   Both changed -> union merge (liked/disliked/playlists/history), then
+   push. Server 409s a stale base; client re-merges and retries once. */
+var SYNC_URL = "https://sync.reold.top/svara";
+var syncBase = 0, syncDirty = false, syncTimer = 0, syncBusy = false, syncApplying = false;
+try {
+  var syncMeta = JSON.parse(localStorage.getItem("svara-sync-meta") || "{}");
+  syncBase = +syncMeta.base || 0; syncDirty = !!syncMeta.dirty;
+} catch(e){}
+function syncSaveMeta(){
+  try { localStorage.setItem("svara-sync-meta",
+    JSON.stringify({base: syncBase, dirty: syncDirty})); } catch(e){}
+}
+function cloudSyncOn(){ return state.settings.cloudSync !== false; }
+function syncSubset(){
+  var d = configData();
+  var settings = Object.assign({}, d.settings); delete settings.cloudSync;
+  return { history: d.history, liked: d.liked, likedIds: d.likedIds,
+    disliked: d.disliked, dislikedIds: d.dislikedIds, settings: settings,
+    savedEntities: d.savedEntities, followedArtists: d.followedArtists,
+    userPlaylists: d.userPlaylists };
+}
+function unionBy(listA, listB, keyFn){
+  var seen = {}, out = [];
+  (listA || []).concat(listB || []).forEach(function(x){
+    if (!x) return; var k = keyFn(x);
+    if (k == null || seen[k]) return; seen[k] = 1; out.push(x);
+  });
+  return out;
+}
+function mergeSyncData(local, remote){
+  var dislikedIds = unionBy(local.dislikedIds, remote.dislikedIds, function(x){ return x; });
+  var dislikedSet = {}; dislikedIds.forEach(function(id){ dislikedSet[id] = 1; });
+  var liked = unionBy(local.liked, remote.liked, function(t){ return t.rawId || t.id; })
+    .filter(function(t){ return !dislikedSet[t.rawId] && !dislikedSet[t.id]; });
+  var playlists = {};
+  (remote.userPlaylists || []).concat(local.userPlaylists || []).forEach(function(pl){
+    if (!pl || !pl.id) return;
+    if (!playlists[pl.id]){ playlists[pl.id] = pl; return; }
+    var cur = playlists[pl.id];
+    cur.tracks = unionBy(cur.tracks, pl.tracks, function(t){ return t && (t.rawId || t.id); });
+  });
+  return {
+    history: unionBy(local.history, remote.history, function(t){ return t.rawId || t.id; }).slice(0, 50),
+    liked: liked,
+    likedIds: liked.map(function(t){ return t.rawId || t.id; }),
+    disliked: unionBy(local.disliked, remote.disliked, function(t){ return t.rawId || t.id; }),
+    dislikedIds: dislikedIds,
+    settings: remote.settings || local.settings,
+    savedEntities: unionBy(local.savedEntities, remote.savedEntities, function(e){ return e.rawId; }),
+    followedArtists: unionBy(local.followedArtists, remote.followedArtists, function(a){ return a.id; }),
+    userPlaylists: Object.keys(playlists).map(function(id){ return playlists[id]; })
+  };
+}
+function applySyncData(subset){
+  var full = configData();
+  Object.keys(subset).forEach(function(k){ full[k] = subset[k]; });
+  var cloudSync = state.settings.cloudSync;
+  syncApplying = true;
+  applyConfigData(full);
+  state.settings.cloudSync = cloudSync; /* opt-out is device-local */
+  configInternalPersist = true; persist(); configInternalPersist = false;
+  syncApplying = false;
+  refreshAfterConfigApply();
+}
+function syncFetch(method, body){
+  return fetch(SYNC_URL, { method: method, credentials: "include",
+    headers: body ? {"Content-Type": "application/json"} : undefined,
+    body: body ? JSON.stringify(body) : undefined });
+}
+function cloudSyncPush(retried){
+  if (!cloudSyncOn() || syncBusy) return Promise.resolve();
+  syncBusy = true;
+  return syncFetch("PUT", { baseUpdatedAt: syncBase, data: syncSubset() })
+    .then(function(res){
+      if (res.status === 409 && !retried)
+        return res.json().then(function(remote){
+          applySyncData(mergeSyncData(syncSubset(), remote.data || {}));
+          syncBase = remote.updatedAt || 0; syncSaveMeta();
+          syncBusy = false; return cloudSyncPush(true);
+        });
+      if (res.ok) return res.json().then(function(r){
+        syncBase = r.updatedAt || syncBase; syncDirty = false; syncSaveMeta();
+      });
+    })
+    .catch(function(){ /* offline: dirty flag retries on next persist/load */ })
+    .then(function(){ syncBusy = false; });
+}
+function cloudSyncNow(){
+  if (!cloudSyncOn()) return;
+  syncFetch("GET").then(function(res){
+    if (res.status === 404){ syncBase = 0; return cloudSyncPush(false); }
+    if (!res.ok) return;
+    return res.json().then(function(remote){
+      if ((remote.updatedAt || 0) === syncBase){
+        if (syncDirty) return cloudSyncPush(false);
+        return;
+      }
+      if (!syncDirty){
+        applySyncData(remote.data || {}); /* adopt: deletions propagate */
+      } else {
+        applySyncData(mergeSyncData(syncSubset(), remote.data || {}));
+      }
+      syncBase = remote.updatedAt || 0; syncSaveMeta();
+      return cloudSyncPush(false);
+    });
+  }).catch(function(){});
+}
+function scheduleCloudSync(){
+  if (syncApplying || !cloudSyncOn()) return;
+  syncDirty = true; syncSaveMeta();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function(){ cloudSyncPush(false); }, 3000);
+}
 function configStatusText(){
   var where = configOpfsState === "unavailable"
     ? "local mirror only (OPFS unavailable on this device)"
-    : "OPFS + local mirror, no cloud";
+    : "OPFS + local mirror" + (cloudSyncOn() ? " + cloud sync" : ", cloud sync off");
   return "Version " + CONFIG_VERSION + " \u00b7 rev " + configRev +
     " \u00b7 " + where;
 }
@@ -11696,6 +11829,7 @@ if (state.history.length && REAL[state.history[0].id]){
 }
 updateProgressUI(); syncTransportToggles();
 reconcileOpfsConfig();
+setTimeout(function(){ if (typeof cloudSyncNow === "function") cloudSyncNow(); }, 1500);
 loadHome();
 openDeepLink();
 measurePlayer(); setS(0);
