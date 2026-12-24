@@ -305,3 +305,13 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   header, avatar/author/time/likes/replies as text (no fake
   like/reply buttons). Verified live against a known-comments video:
   20/page, count, pagination, newest sort all real.
+- 2026-12-24 YouTube progressive audio (SW svara-v28.20): feasibility
+  verified live -- keyless Innertube /player as VISIONOS (ANDROID_VR
+  fallback) returns plain googlevideo itag 140/251 URLs, no cipher or
+  PoToken; only JSON via svara-integrations proxy, browser streams
+  audio.src direct (no CORS needed for media). URLs fetched from a
+  different IP than the proxy returned 206 ranges (not IP-bound in
+  practice); expiry hours, so memory cache only. Integrated as
+  Settings > Audio source (Svara default / YouTube opt-in, confident
+  match only, automatic fallback) plus one last-resort YouTube
+  attempt when every Svara quality errors. Downloads unchanged.
