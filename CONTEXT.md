@@ -347,3 +347,6 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
   opus 251 (canPlayType lies on iOS); YTM Song audio failure falls
   back to JioSaavn match, then embed, before any toast; missing
   node-forge reloads once and retries stream decrypt.
+
+## 2026-12-25 v28.24 — sign out icon
+- Owner photo: account-menu Sign out icon looked wrong/mirrored. Root cause: hand-assembled logout path (arrow offset above centre, stray vertical bar at right). Replaced with official Material Symbols logout path (door frame left, arrow exiting right, centred). SW bumped to svara-v28.24.
