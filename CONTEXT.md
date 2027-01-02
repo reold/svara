@@ -350,3 +350,6 @@ Svara is gated behind Reold Google sign-in: overlay injected right after `<body>
 
 ## 2026-12-25 v28.24 — sign out icon
 - Owner photo: account-menu Sign out icon looked wrong/mirrored. Root cause: hand-assembled logout path (arrow offset above centre, stray vertical bar at right). Replaced with official Material Symbols logout path (door frame left, arrow exiting right, centred). SW bumped to svara-v28.24.
+
+## 2027-01-02 v28.25 — account data export/delete
+- Settings > Your data gains Export my data (GET sync.reold.top/svara/export, JSON download) and Delete cloud data (confirm sheet, DELETE /svara). Account data never expires; deletion is user-initiated only. Delete keeps the device copy and turns sync off on that device so nothing re-uploads; sync opt-out alone deletes nothing. SW bumped to svara-v28.25.
