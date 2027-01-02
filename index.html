@@ -5234,6 +5234,10 @@ function renderSettings(){
     + '<div class="sub">'+esc(typeof configStatusText === "function" ? configStatusText() : "Save your library, playlists and settings to a file")+'</div></div></button>'
     + '<button class="settings-row" data-import-config><div class="grow"><div>Import library</div>'
     + '<div class="sub">Replace your library and settings from a file</div></div></button>'
+    + '<button class="settings-row" data-export-account><div class="grow"><div>Export my data</div>'
+    + '<div class="sub">Download everything saved to your account</div></div></button>'
+    + '<button class="settings-row" data-delete-cloud><div class="grow"><div>Delete cloud data</div>'
+    + '<div class="sub">Remove your library from your account \u00b7 this device keeps its copy</div></div></button>'
     + '<div class="settings-group">About</div>'
     + '<button class="settings-row" data-install-app><div class="grow"><div>Install app</div>'
     + '<div class="sub" id="installSub">Add Svara to your home screen</div></div><span>›</span></button>'
@@ -11359,6 +11363,8 @@ document.addEventListener("click", function(e){
     if (state.settings.cloudSync && typeof cloudSyncNow === "function") cloudSyncNow();
     return; }
   if (e.target.closest("[data-export-config]")){ exportConfig(); return; }
+  if (e.target.closest("[data-export-account]")){ exportAccountData(); return; }
+  if (e.target.closest("[data-delete-cloud]")){ confirmDeleteCloudData(); return; }
   if (e.target.closest("[data-import-config]")){
     var input = document.createElement("input");
     input.type = "file";
@@ -12508,6 +12514,71 @@ function exportConfig(){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   toast("Library exported");
+}
+var accountDataBusy = false;
+function accountSignedIn(){
+  var u = typeof reoldUser === "function" ? reoldUser() : null;
+  return !!(u && u.email);
+}
+function exportAccountData(){
+  if (accountDataBusy) return;
+  if (!accountSignedIn()){ toast("Sign in to export your account data"); return; }
+  accountDataBusy = true;
+  fetch(SYNC_URL + "/export", { credentials: "include" })
+    .then(function(res){
+      if (res.status === 401) throw new Error("signin");
+      if (res.status === 404) throw new Error("empty");
+      if (!res.ok) throw new Error("failed");
+      return res.blob();
+    })
+    .then(function(blob){
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "svara-account-data-" +
+        new Date().toISOString().slice(0,10) + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+      toast("Account data exported");
+    })
+    .catch(function(err){
+      toast(err && err.message === "signin"
+        ? "Sign in again to export your account data"
+        : err && err.message === "empty"
+          ? "Nothing is saved to your account yet"
+          : "Couldn\u2019t export just now \u2014 try again");
+    })
+    .then(function(){ accountDataBusy = false; });
+}
+function confirmDeleteCloudData(){
+  if (accountDataBusy) return;
+  if (!accountSignedIn()){ toast("Sign in to delete your cloud data"); return; }
+  openSheetMenu(menuHead("Delete cloud data?",
+      "This removes your library, liked songs, playlists and history " +
+      "from your account. This device keeps its copy, and sync turns " +
+      "off here so nothing is saved back. Turning sync off on its own " +
+      "does not delete anything."),
+    menuRow("delete", ICONS.trash || ICONS.close, "Delete cloud data", true) +
+    menuRow("cancel", ICONS.close, "Cancel"),
+    function(pick){
+      closeOptions();
+      if (pick !== "delete") return;
+      accountDataBusy = true;
+      fetch(SYNC_URL, { method: "DELETE", credentials: "include" })
+        .then(function(res){
+          if (res.status === 401) throw new Error("signin");
+          if (!res.ok) throw new Error("failed");
+          state.settings.cloudSync = false;
+          syncBase = 0; syncDirty = false; syncError = ""; syncSaveMeta();
+          persist(); renderSettings();
+          toast("Cloud data deleted \u00b7 sync is off on this device");
+        })
+        .catch(function(err){
+          toast(err && err.message === "signin"
+            ? "Sign in again to delete your cloud data"
+            : "Couldn\u2019t delete just now \u2014 try again");
+        })
+        .then(function(){ accountDataBusy = false; });
+    });
 }
 function importConfigFile(file){
   if (!file) return;
