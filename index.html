@@ -3330,7 +3330,7 @@ function openSheetMenu(headHTML, rowsHTML, onPick){
 function menuHead(title, sub){
   return '<div class="options-head" style="display:block;padding:14px 16px">'
     + '<div class="row-title" style="font-size:22px;font-weight:700">' + esc(title) + '</div>'
-    + (sub ? '<div class="row-sub">' + esc(sub) + '</div>' : '') + '</div>';
+    + (sub ? '<div class="row-sub" style="white-space:normal;overflow:visible;text-overflow:clip;margin-top:6px">' + esc(sub) + '</div>' : '') + '</div>';
 }
 function menuRow(pick, icon, label, danger){
   return '<button class="opt-row'+(danger?" danger":"")+'" data-menu-pick="'+pick+'">'
